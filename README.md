@@ -32,7 +32,7 @@ Requires Node.js ^20.19 or >=22.12 (Vite 8). The dev server (`npm run dev`) runs
 ## Conventions
 
 - TypeScript, vanilla DOM (no client framework), zod at system boundaries (localStorage records, share-code decode), vitest, tests colocated.
-- Imports via the `@/` alias in `src/`; features only through their `index.ts` barrels. Code under `api/` must not import anything that uses the `@/` alias at runtime (Vercel zero-config builds do not support tsconfig path mappings).
+- Imports via the `@/` alias in `src/`; features only through their `index.ts` barrels. Code under `api/` is the exception: it must not use the `@/` alias at runtime (Vercel zero-config builds do not support tsconfig path mappings) and must import by explicit `.js` file path, never a directory barrel (its Node ESM runtime rejects directory imports).
 - The app is fully standalone at runtime: fonts are self-hosted, the OG renderer's fonts are inlined, and no third-party requests are made.
 
 ## Deployment

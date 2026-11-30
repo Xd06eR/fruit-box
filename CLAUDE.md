@@ -10,6 +10,7 @@
 ## Traps
 
 - `api/` runs on Vercel's Node runtime with web-standard fetch handlers; zero-config builds do NOT support tsconfig path mappings, so no runtime `@/` alias imports there (type-only imports are erased). Wasm assets resolve via `require.resolve` of package export-map subpaths so bundlers trace them.
+- Vercel compiles `api/` to unbundled ESM: every relative import in the api graph must be an explicit file path with a `.js` extension (e.g. `../src/features/records/shareCode.js`), never a directory or barrel import — Node ESM throws `ERR_UNSUPPORTED_DIR_IMPORT` at cold start. `tsc`, vitest, and vite all accept the `.js` style, so local checks do not catch a violation.
 - satori emits one SVG `<mask>` per rounded element and resvg scales superlinearly in masks (806 masks once cost 10.3s per render). In `api/ogCard.ts` the apples and gingham are embedded images. Never compose per-cell artwork from rounded divs.
 - satori is not a browser: it sizes border-box (add padding outside the content size), flex lines compress when content exceeds a fixed container (give grid cells `flexShrink: 0`), absolute + `textAlign: center` does not center text (use flex centering), and it reads TTF only (no woff2).
 - Testing the official [Game Saien's Fruit Box](https://en.gamesaien.com/game/fruit_box/): headless Chromium crashes its CreateJS input pipeline; use chrome-devtools-mcp real Chrome.

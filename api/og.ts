@@ -1,6 +1,6 @@
-import { decodeShareCode } from '../src/features/records'
+import { decodeShareCode } from '../src/features/records/shareCode.js'
 
-import { renderCardImage } from './ogRender'
+import { renderCardImage } from './ogRender.js'
 
 export const handler = {
   async fetch(request: Request): Promise<Response> {

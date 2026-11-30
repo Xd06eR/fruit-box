@@ -1,5 +1,5 @@
-import { BALOO2_EXTRABOLD_TTF } from './baloo2ExtraBold'
-import { NUNITO_EXTRABOLD_TTF } from './nunitoExtraBold'
+import { BALOO2_EXTRABOLD_TTF } from './baloo2ExtraBold.js'
+import { NUNITO_EXTRABOLD_TTF } from './nunitoExtraBold.js'
 
 export interface OgFont {
   name: string

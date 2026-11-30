@@ -3,8 +3,8 @@ import { createRequire } from 'node:module'
 
 import type { SharePayload } from '../src/features/records'
 
-import { appleSvgImage, buildCardElement, OG_HEIGHT, OG_WIDTH, setAppleRasterizer } from './ogCard'
-import { loadFonts } from './ogFonts'
+import { appleSvgImage, buildCardElement, OG_HEIGHT, OG_WIDTH, setAppleRasterizer } from './ogCard.js'
+import { loadFonts } from './ogFonts.js'
 
 // Loaded through Node's own require: satori's CJS build has a namespace-like
 // module.exports ({ default, init }) that bundler ESM interop double-wraps.

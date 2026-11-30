@@ -1,4 +1,6 @@
-import { decodeShareCode } from '../src/features/records'
+// Node ESM on Vercel rejects directory imports, so the codec is imported by
+// file path instead of through the records barrel.
+import { decodeShareCode } from '../src/features/records/shareCode.js'
 
 export interface ResultMeta {
   title: string
