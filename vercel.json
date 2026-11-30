@@ -3,7 +3,7 @@
   "rewrites": [{ "source": "/r/:code", "destination": "/api/result?code=:code" }],
   "functions": {
     "api/og.ts": {
-      "includeFiles": "node_modules/{satori,@resvg/resvg-wasm}/**"
+      "includeFiles": "node_modules/**/*.wasm"
     }
   }
 }
