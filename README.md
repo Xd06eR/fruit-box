@@ -27,7 +27,7 @@ Requires Node.js ^20.19 or >=22.12 (Vite 8). The dev server (`npm run dev`) runs
 | [docs/adr/](docs/adr/) | decision snapshots |
 | [DESIGN.md](DESIGN.md) | visual design system |
 | [OPEN-QUESTIONS.md](OPEN-QUESTIONS.md) | live register of design questions |
-| `vercel.json` | rewrite `/r/:code` → `/api/result?code=:code` |
+| `vercel.json` | rewrite `/r/:code` → `/api/result?code=:code`; `includeFiles` for the OG renderer's untraced assets |
 
 ## Conventions
 
