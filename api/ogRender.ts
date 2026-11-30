@@ -1,26 +1,19 @@
 import { readFileSync } from 'node:fs'
 import { createRequire } from 'node:module'
 
+import * as resvgWasm from '@resvg/resvg-wasm'
+import satoriRender, { init as initSatori } from 'satori/standalone'
+
 import type { SharePayload } from '../src/features/records'
 
 import { appleSvgImage, buildCardElement, OG_HEIGHT, OG_WIDTH, setAppleRasterizer } from './ogCard.js'
 import { loadFonts } from './ogFonts.js'
 
-// Loaded through Node's own require: satori's CJS build has a namespace-like
-// module.exports ({ default, init }) that bundler ESM interop double-wraps.
+// Package imports must stay static: Vercel's file tracing ignores
+// createRequire, and an untraced dependency only fails at cold start. The
+// wasm binaries are untraceable by nature, so vercel.json includeFiles
+// force-includes them and createRequire remains only to resolve their paths.
 const require = createRequire(import.meta.url)
-type SatoriStandalone = typeof import('satori/standalone')
-const satoriRequired = require('satori/standalone') as SatoriStandalone & {
-  default: SatoriStandalone['default'] | SatoriStandalone
-}
-const satoriRender = (
-  typeof satoriRequired.default === 'function'
-    ? satoriRequired.default
-    : (satoriRequired as unknown as { default: { default: SatoriStandalone['default'] } }).default.default
-) as SatoriStandalone['default']
-const initSatori = satoriRequired.init
-const resvgWasm = require('@resvg/resvg-wasm') as typeof import('@resvg/resvg-wasm')
-
 const YOGA_WASM_PATH = require.resolve('satori/yoga.wasm')
 const RESVG_WASM_PATH = require.resolve('@resvg/resvg-wasm/index_bg.wasm')
 
