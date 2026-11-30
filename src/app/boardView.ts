@@ -2,6 +2,21 @@ import type { Board, Rect } from '@/features/game'
 
 const SVG_NS = 'http://www.w3.org/2000/svg'
 
+// Throw tuning at reference scale (s = 1); the rationale lives in DESIGN.md §Motion.
+const THROW_GRAVITY = 2000
+const VX_MIN = 50
+const VX_MAX = 500
+const VY_MIN = 100
+const VY_MAX = 800
+// Minimum launch angle 45°: tan(45°) = 1, so horizontal speed may not exceed vertical.
+const MIN_LAUNCH_TAN = 1
+const SPIN_BASE_DEG = 34
+const SPIN_EXPONENT = 0.5
+// Speed bands: three disjoint equal-width bands, 20% slow / 60% normal / 20% fast.
+const BAND_COUNT = 3
+const BAND_SLOW_EDGE = 0.2
+const BAND_NORMAL_EDGE = 0.8
+
 export interface BoardViewOptions {
   interactive?: boolean
   timer?: boolean
@@ -182,18 +197,23 @@ export class BoardView {
     const x0 = cellRect.left - clothRect.left + cellRect.width / 2
     const y0 = cellRect.top - clothRect.top + cellRect.height / 2
     const s = clothRect.width / 512
-    const g = 2200 * s
+    const g = THROW_GRAVITY * s
 
+    // Every apple rises: vertical launch speed is uniform in [VY_MIN, VY_MAX],
+    // never downward. Sampled first because it caps the horizontal speed.
+    const vyMag = VY_MIN + Math.random() * (VY_MAX - VY_MIN)
+    const vy = -vyMag * s
+    // The 45° minimum launch angle forbids low+fast: a low arc caps vx at vy.
+    const vxCap = Math.min(VX_MAX, Math.max(VX_MIN, vyMag / MIN_LAUNCH_TAN))
+    // Three disjoint speed bands over [VX_MIN, vxCap]: 20% slow / 60% normal / 20% fast.
     const roll = Math.random()
-    const tier =
-      roll < 0.55
-        ? { vxMin: 300, vxMax: 800, vyUp: 900, vyDown: 120, spin: 540 }
-        : roll < 0.9
-          ? { vxMin: 150, vxMax: 500, vyUp: 650, vyDown: 60, spin: 360 }
-          : { vxMin: 200, vxMax: 650, vyUp: 780, vyDown: 90, spin: 450 }
-    const vx = (Math.random() < 0.5 ? -1 : 1) * (tier.vxMin + Math.random() * (tier.vxMax - tier.vxMin)) * s
-    const vy = (Math.random() * (tier.vyUp + tier.vyDown) - tier.vyUp) * s
-    const rotTotal = (Math.random() * 2 - 1) * tier.spin
+    const band = (vxCap - VX_MIN) / BAND_COUNT
+    const lo = roll < BAND_SLOW_EDGE ? VX_MIN : roll < BAND_NORMAL_EDGE ? VX_MIN + band : VX_MIN + 2 * band
+    const vxBase = (lo + Math.random() * band) * (Math.random() < 0.5 ? -1 : 1)
+    const vx = vxBase * s
+    // Spin follows a diminishing power curve anchored at SPIN_BASE_DEG for the
+    // slowest apple; its direction matches the direction of travel.
+    const rotTotal = Math.sign(vxBase) * SPIN_BASE_DEG * Math.pow(Math.abs(vxBase) / VX_MIN, SPIN_EXPONENT)
 
     const W = clothRect.width
     const H = clothRect.height

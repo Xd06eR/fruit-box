@@ -4,6 +4,10 @@ The live register of design questions still in flight. Rulings land here as they
 
 Entry statuses: 🟡 OPEN · 🟢 RULED · ⛔ BLOCKED. Per-ruling marker: ⚠️ PROVISIONAL — depends on #NN Q#.
 
-## Open
+## 01. Pop duration in the throw
 
-(none)
+**Status:** 🟡 OPEN
+
+**Context:** the throw's pop (scale 1 → 1.15) spans the first 8% of the flight, so its duration scales with flight time — a 4s flight pops for 0.32s before the apple moves. Flagged as a likely defect during the throw-motion redesign (a fixed 90–120ms was proposed) but never ruled.
+
+**Open:** Q1 — keep the proportional 8% pop, or switch to a fixed duration (candidate 90–120ms)? Recorded per the bake's write-down rule; decide in the preview Motion lab or rule directly. The change touches the `flyAway` keyframes in `boardView.ts` and [DESIGN.md §Motion](DESIGN.md#motion).
