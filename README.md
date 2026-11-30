@@ -1,5 +1,7 @@
 # Fruit Box
 
+**Live:** [fruitbox10.vercel.app](https://fruitbox10.vercel.app)
+
 A web recreation of [Game Saien's Fruit Box](https://en.gamesaien.com/game/fruit_box/): drag a rectangle around apples whose digits total exactly 10 to clear them.
 
 Three refinements over the official: three game modes (Classic, Blitz, Zen), local records with shareable result links, and Open Graph (OG) preview cards for those links. Seed challenges let a friend replay your exact board. Every new game draws a 6-char seed, and a shared result offers "Play this board" (which needs no seed).
