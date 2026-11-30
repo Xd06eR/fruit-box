@@ -1,0 +1,50 @@
+# Game design
+
+Fruit Box is a web recreation of [Game Saien's Fruit Box](https://en.gamesaien.com/game/fruit_box/) (the official game): drag a rectangle around apples whose digits total exactly 10 to clear them. This doc fixes the game rules, modes, seeds, stuck handling, end of game, and board generation. The visual system lives in [DESIGN.md](../../DESIGN.md); records and sharing live in [sharing.md](sharing.md).
+
+## Faithful core
+
+- Board: 17x10 grid (170 cells), each cell a digit 1-9.
+- Move: drag an axis-aligned rectangle; every cell whose center lies inside the dragged rect is enclosed.
+- A move clears the enclosed cells exactly when their digits sum to exactly 10 and at least 2 uncleared cells are enclosed; a rectangle meeting both conditions is a valid rectangle.
+- Cleared cells become gaps: they count as 0 and do not block future rectangles.
+- Scoring: 1 point per cleared apple.
+- Live selection feedback (the official game's behavior): the rubber band (the rectangle that follows the drag) has a fill that turns red the moment the enclosed sum hits exactly 10; no numeric sum is ever shown. Releasing on a non-10 selection has no visual effect (a soft invalid sound only).
+
+## Modes
+
+| Mode | Timer | Undo | Hint |
+|---|---|---|---|
+| Classic | 120s countdown | 3 per game | 3 per game |
+| Blitz | 60s countdown, +1s refunded per valid clear (the timer may exceed 60s) | 3 per game | 3 per game |
+| Zen | untimed | unlimited | unlimited |
+
+## Seeds
+
+- Each game draws a short 6-char seed code (unambiguous alphabet, no 0/O/1/I/L); it appears in the HUD and the end-of-game overlay. Games started from a shared board ("Play this board") have no seed; neither the HUD nor the overlay shows one.
+- The menu has a "Play seed" input: entering a code starts the identical board (Classic mode), for friend challenges. The engine accepts any string as a seed; the menu input caps at 6 characters and uppercases. The unambiguous alphabet applies only to the shareable form.
+- The result page offers "Play this board", reconstructing the exact board from the share payload's digits.
+
+## Stuck handling
+
+- After every clear, detect mechanically stuck (no valid rectangle remains).
+- Stuck banner offers: Undo (disabled when no undos remain) or End game. No shuffle, no hint in the banner.
+- Hint (HUD button, available during play but not offered in the stuck banner) highlights one valid rectangle, choosing the largest area.
+
+## End of game
+
+- Triggered by: timer reaches 0, board fully cleared, or player ends.
+- Overlay shows: score, apples cleared, the seed (when the game has one), "Perfect!" when 170/170, and a New-best marker (only when the score beats the stored best and is above 0); actions: Share result, Reveal solution, Play again, Menu.
+- Reveal button highlights the sampled solution rectangles ([§Board generation](#board-generation)) whose cells are all still uncleared.
+
+## Board generation
+
+- Uniform random digits 1-9 per cell (seeded PRNG, FNV-1a + mulberry32).
+- Solvability floor: regenerate until at least 10 valid rectangles exist, capped at 100 attempts; after the cap, the last draw is accepted as-is.
+- `solution` is a greedy non-overlapping sample of the valid rectangles (smallest first), exposed for the reveal button.
+- Full-clear is not guaranteed: "Perfect!" is a rare achievement.
+
+## Non-goals
+
+- Daily mode and cross-player comparability.
+- Live sum display, combo scoring, streaks, leaderboards, accounts.

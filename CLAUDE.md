@@ -1,0 +1,29 @@
+# Fruit Box — Agent Rules
+
+[AGENTS.md](AGENTS.md) is a symlink to this file; edit here, never there. Every line earns its place: work goes wrong without it, or the same problem has bitten twice.
+
+## Decisions
+
+- Fonts are self-hosted in `public/fonts/` (variable woff2, OFL). The OG card (the result link's preview image) is rendered server-side by satori (`api/og*.ts`), which needs font files inlined as base64 TTF modules under `api/`. Never re-add Google Fonts links; the app makes zero third-party requests.
+- Share = copy the result link to the clipboard. No OS share sheet, no image download.
+
+## Traps
+
+- `api/` runs on Vercel's Node runtime with web-standard fetch handlers; zero-config builds do NOT support tsconfig path mappings, so no runtime `@/` alias imports there (type-only imports are erased). Wasm assets resolve via `require.resolve` of package export-map subpaths so bundlers trace them.
+- satori emits one SVG `<mask>` per rounded element and resvg scales superlinearly in masks (806 masks once cost 10.3s per render). In `api/ogCard.ts` the apples and gingham are embedded images. Never compose per-cell artwork from rounded divs.
+- satori is not a browser: it sizes border-box (add padding outside the content size), flex lines compress when content exceeds a fixed container (give grid cells `flexShrink: 0`), absolute + `textAlign: center` does not center text (use flex centering), and it reads TTF only (no woff2).
+- Testing the official [Game Saien's Fruit Box](https://en.gamesaien.com/game/fruit_box/): headless Chromium crashes its CreateJS input pipeline; use chrome-devtools-mcp real Chrome.
+
+## Visual design
+
+- Always read [DESIGN.md](DESIGN.md) before making any visual or UI decisions.
+- Do not deviate without explicit user approval.
+- When reviewing or QA-ing UI, flag code that does not match [DESIGN.md](DESIGN.md).
+
+## Documentation
+
+- [docs/design/](docs/design/) — canonical design; implementation derives from these.
+- [docs/adr/](docs/adr/) — decision snapshots.
+- [OPEN-QUESTIONS.md](OPEN-QUESTIONS.md) — the design capture surface: rulings land as they are made; entries leave when the design is finalized into `docs/design/`.
+
+Any skill exploring a codebase or producing domain-facing text respects [ADRs](docs/adr/) covering the code being explored.

@@ -1,0 +1,89 @@
+# Design System — Fruit Box
+
+## Product Context
+
+- **What this is:** a web puzzle game recreating [Game Saien's Fruit Box](https://en.gamesaien.com/game/fruit_box/) (the official game) with refinements: drag a rectangle around apples whose digits total exactly 10 to clear them.
+- **Who it's for:** casual puzzle players on desktop and mobile.
+- **Space/industry:** casual web puzzle (Game Saien, Two Dots, NYT Games).
+- **Project type:** web app (game).
+- **Mode per surface:** menu / game / result = Operate (task-focused tool UI); the Open Graph (OG) preview card = Experience (expressive showcase).
+
+## Aesthetic Direction
+
+- **Direction:** Playful/Toy-like × Organic ("orchard crate"): saturated candy colors tamed by warm wood and cream.
+- **Decoration level:** intentional — wood grain gradients, gingham cloth, apple gloss are material, not stickers.
+- **Mood:** a nostalgic web game: apples scattered on a picnic cloth, not tiles in a grid.
+- **Sound:** WebAudio-synthesized effects (no asset files), unlocked on first pointer interaction. Three voices: clear (a pop pitched up by the number of apples in that clear; the throw's sound half), invalid (a soft low blip, the only failed-release signal), and click (UI actions).
+- **Memorable thing:** the throw — cleared apples pop and arc off the board with real projectile motion.
+- **Theme:** light only (daylight orchard). Dark mode is a non-goal.
+
+## Typography
+
+- **Display/Hero:** Baloo 2 ExtraBold — wordmark, headings, big score. Bouncy and chunky, closest to the official wordmark's energy.
+- **Body/UI:** Nunito 400/700/800/900 — buttons, HUD, result pages. Already bundled in the OG renderer, so game and OG card share one voice.
+- **Board digits:** Baloo 2 800 at `46cqw` of the cell, nudged down `translateY(3%)` for optical centering against the stem; round strokes blend the digit into the apple.
+- **Loading:** self-hosted variable woff2 (OFL) in `public/fonts/`; the OG renderer's inlined fonts live in [sharing.md §OG preview image](docs/design/sharing.md#og-preview-image).
+- **Scale:** title `clamp(2.6rem, 9vw, 4rem)`; result score `clamp(2rem, 6vw, 3.2rem)`; overlay title `1.7rem`; buttons `clamp(14px, 1.4vw, 17px)`; score/time chips `clamp(15px, 1.6vw, 20px)`; mode chip `clamp(15px, 1.5vw, 19px)`; seed chip `clamp(13px, 1.3vw, 16px)`; small labels `0.85rem`.
+
+## Color
+
+- **Approach:** committed — warm wood and cream carry the page, apple red owns the pieces, a fresh green gradient owns the timer's remaining-time fill, selection yellow appears only while dragging.
+- **Wood:** hi `#c68b52`, mid `#8f5a2b`, lo `#6f421d`, edge `#4a2a10`, line `#5c3617`; board-frame gradient `#a9713c → #7c4c22`.
+- **Page ground:** fixed radial glow `#fff9ec → #ffeecb → #ffdfae` from top center; paper/inlay `#fffdf4` (buttons, chips, overlay panel); cream `#fff7e6` (toast text).
+- **Ink/muted:** text `#5b3a1e`, secondary `#96774f`.
+- **Cloth:** mint `#f2f9e3`; gingham `rgba(150,200,105,0.22)` as isolated squares (square:gap = 3:1, SVG tile), never stripes and never a 1:1 checkerboard; the tile scales with the board (`1.05cqw`; the cloth is an inline-size container).
+- **Apple:** body ramp `#ffb3a0 → #fb5b48 → #e82c25 → #b80f1a`, body outline `#9c1018` (3 units of the apple's 100-unit viewBox, hidden while selected), leaf gradient `#a5d94f → #4f9b26` with outline `#3f7d1d`, stem `#7c4a22`, lower-body shade `#8f0d16` at 38% opacity. Every apple carries a soft drop shadow (`0 3px 3px rgba(80,35,10,0.28)`); selected apples tighten it (`0 2px 2px`) so it reads as extending onto the yellow edge.
+- **Rubber band:** border cyan `#06b6d4`, 2px, constant; fill yellow `rgba(255,200,40,0.28)` turning red `rgba(232,44,37,0.45)` at sum 10.
+- **Selected apples:** edge `#ffea00` (20-unit stroke on the apple's 100-unit viewBox) with a black hairline `rgba(0,0,0,0.75)` on its outer rim (20.5-unit rim stroke, ≈0.1px visible at game cell size).
+- **Semantic:** warn `#d9481f` (the numeric time chip and the stuck banner), hint `#2b7fff` (blue glow on hinted apples), reveal `#1e9e38` (green glow on revealed apples), focus `#2f7de1`.
+
+## Spacing
+
+- **Steps:** 6.4 / 12 / 20 px (0.4 / 0.75 / 1.25 rem, `--space-1/2/3`).
+- **Density:** comfortable; the board keeps a margin of plain cloth on all four sides so the grid never touches the frame.
+
+## Layout
+
+- **Approach:** hybrid — game screen is grid-disciplined (one HUD row, board takes the rest), menu/result are centered single columns.
+- **Game screen:** HUD (mode chip, seed chip when seeded, score chip, time chip, Undo/Hint/End/Menu) above the board frame; inside the frame the cloth holds the 17×10 grid with a cloth margin on all sides (padding `clamp(22px, 2.4vw, 36px)`; the grid↔timer gap equals the cloth padding, so the timer sits centered in the right margin), apples filling their cells edge to edge (100%), touching like the official game. The timer appears twice: the numeric time chip in the HUD (reads "Zen" when untimed) and a vertical drain track in the cloth's right margin (10px pill, `rgba(74,42,16,0.18)` track, remaining-time fill gradient `#7ed957 → #37a94b`).
+- **Max content width:** game `min(1220px, 100%, (100dvh - 150px) * 1.7)`.
+- **Border radius** in px: cards/panels 22, buttons 16, chips 999, rubber band 4; board frame 26, cloth 16, grid 10; inputs and the mode chip 14.
+
+## Motion
+
+- **Approach:** intentional-functional; 120ms fast transitions, ease-out-expo.
+- **Rubber band:** follows the pointer as a rectangle in pixel space (not snapped to cells); a drag may start anywhere on the board frame (wood, margins, timer), not only on the cloth. The fill flips yellow → red instantly when the enclosed sum hits exactly 10 (no transition, no numeric sum ever shown). Enclosed apples get the yellow edge while dragging.
+- **The throw (clear animation):** each cleared apple pops (scale 1.15) then flies a true parabola — constant gravity scaled to the cloth width (`2200 × cloth width/512` px/s²), random launch direction with a lateral or upward component, two launch-speed tiers (55% super fast, 35% base) plus 10% interpolated between them. The apple exits through the left, right, or bottom cloth edge and is removed only when fully out of view; it never vanishes mid-air. Flight time is clamped to 0.35s–4s over 12 sampled keyframes, with a removal-bounds margin of 0.75× the cell size (so a rotating apple is not culled while still partly visible). The digit rides inside the apple cell, so number and apple fly as one entity.
+- **Controls:** buttons press down physically (3px translate; the hard shadow collapses 4px → 1px); mode cards lift 2px on hover.
+- **Timer:** drains continuously from the top of the vertical track.
+- **Reduced motion:** the throw and transitions are gated behind `prefers-reduced-motion`; cleared apples are removed instantly with no flight.
+
+## Do's and Don'ts
+
+- Do keep the board one continuous cloth: cleared cells return to plain cloth, never to visible socket tiles.
+- Do draw apples as the authored inline SVG: leaf, stem, and small specular highlights kept clear of the digit.
+- Do paint the rim and edge strokes behind the body fill so only their outer halves show, and paint stem and leaf last so the yellow edge never covers them.
+- Do keep the cloth and grid `user-select: none` so a drag never selects text.
+- Do draw the gingham as isolated squares with consistent gaps; stripes and 1:1 checkerboards are defects.
+- Do keep the rubber band's border cyan at all times; only its fill changes state.
+- Do wrap selected apples in the yellow edge with the hairline on the outer rim only; the apple's own dark-red body stroke is removed while selected so the yellow sits on the red body.
+- Don't show numeric sums, scores, or any text during a drag.
+- Don't give a failed release any visual feedback (no flash, no shake); the soft invalid sound is the only signal.
+- Don't use black or dark outlines for contrast anywhere except the 0.1px hairline on the selected-apple edge and the board digit's dark-red legibility shadow; contrast comes from color alone.
+- Don't let cleared apples fade, shrink in place, or vanish mid-air; they always complete a parabola out of the cloth.
+
+## Decisions Log
+
+| Decision | Rationale |
+|----------|-----------|
+| No-grid cloth board | The official reads as apples on a picnic cloth; per-cell socket tiles made ours read as a grid of blocks. |
+| Gingham as isolated squares | The official's cloth is square dots with consistent gaps; stripe-cross patterns compound alpha and read heavy. |
+| Rubber band: cyan border, yellow→red fill | Verified on the official game: yellow while dragging, red at sum 10, no numbers shown. Cyan border stays constant so the fill carries the state. |
+| Selected apples: yellow edge + outer hairline | Official wraps selected apples in a yellow edge with a very thin dark outer line; the apple's own dark-red stroke is removed while selected so the yellow sits on the body. |
+| The throw replaces the pluck | The official pops and flings cleared apples off the board; the earlier pluck (scale-to-zero) was the previous candidate and lost to the official's projectile motion. |
+| Constant gravity, two launch-speed tiers | Gravity is uniform for every apple; only the launch speed varies (55% super fast, 35% base, 10% interpolated between) for texture. |
+| Vertical timer in the cloth's right margin | Official placement; keeps the HUD to one row and the board wide. |
+| Baloo 2 + Nunito | Baloo 2 matches the official wordmark energy; Nunito is already in the OG renderer so game and OG card share one voice. |
+| OG card embeds the game's apple artwork | satori's mask-per-borderRadius cost forbids composed shapes for per-cell artwork; the real artwork rasterized once per size gives pixel parity with the game at zero mask cost. |
+| Single-color wood wordmark | The two-tone variant (red Fruit / green Box, per-letter micro-rotation) was the bolder candidate but lost a live side-by-side against the plain wood title with the white/dark shadow. |
+| Light only | Daylight orchard scene; dark mode adds no value for this product. |
