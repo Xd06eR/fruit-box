@@ -673,10 +673,13 @@ function finish(): void {
   const menu = btn('overlay-menu', 'Menu')
   menu.addEventListener('click', renderMenu)
 
-  // the self-test: hide the overlay and leave the board completely unmarked
+  // the self-test: hide the overlay and leave the board completely unmarked —
+  // solution marks from an earlier Reveal go too, and Reveal re-arms
   const viewBoard = btn('overlay-view', 'View board')
   viewBoard.addEventListener('click', () => {
     playClick()
+    view?.clearMarks()
+    reveal.disabled = false
     overlay.hidden = true
   })
 
