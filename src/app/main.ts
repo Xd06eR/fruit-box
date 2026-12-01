@@ -306,7 +306,6 @@ function renderHud(mode: Mode): HTMLElement {
   hud.append(el('span', 'hud-mode', mode.toUpperCase()))
   if (game?.seed) hud.append(el('span', 'hud-seed', game.seed))
   hud.append(el('span', 'hud-score', ''))
-  hud.append(el('span', 'hud-time', ''))
   const actions = el('div', 'hud-actions')
 
   const undo = btn('hud-undo', 'Undo')
@@ -342,13 +341,7 @@ function renderHud(mode: Mode): HTMLElement {
     finish()
   })
 
-  const menu = btn('hud-menu', 'Menu')
-  menu.addEventListener('click', () => {
-    playClick()
-    renderMenu()
-  })
-
-  actions.append(undo, hint, end, menu)
+  actions.append(undo, hint, end)
   hud.append(actions)
   return hud
 }
@@ -369,14 +362,8 @@ function updateHud(): void {
   const score = hudNode('hud-score')
   score.textContent = `Score ${game.score}/${TOTAL_CELLS}`
   score.setAttribute('role', 'status')
-  const time = hudNode('hud-time')
-  if (game.timeLeft === null) {
-    time.textContent = 'Zen'
-  } else {
-    const seconds = Math.ceil(game.timeLeft / 1000)
-    time.textContent = `${seconds}s`
-    const limit = MODE_TIME_LIMIT[game.mode]
-    if (limit !== undefined) view?.setTimerFill(game.timeLeft / limit)
+  if (game.timeLeft !== null && game.timeGranted !== null) {
+    view?.setTimerFill(game.timeLeft / game.timeGranted)
   }
   const undo = hudNode<HTMLButtonElement>('hud-undo')
   const undoLabel = game.undoLeft === null ? 'unlimited' : String(game.undoLeft)

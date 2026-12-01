@@ -26,6 +26,8 @@ export interface GameState {
   score: number
   applesCleared: number
   timeLeft: number | null
+  // total seconds ever granted this game (limit + refunds): the timer track's scale
+  timeGranted: number | null
   status: 'playing' | 'over'
   stuck: boolean
   undoLeft: number | null
@@ -53,6 +55,7 @@ export function createGame(options: CreateGameOptions): GameState {
     score: 0,
     applesCleared: 0,
     timeLeft: config.timeLimitMs,
+    timeGranted: config.timeLimitMs,
     status: 'playing' as const,
     stuck: false,
     undoLeft: config.quota,
@@ -110,6 +113,8 @@ function applySelection(state: GameState, rect: Rect): { state: GameState; event
       applesCleared: state.applesCleared + cleared,
       timeLeft:
         state.timeLeft === null ? null : state.timeLeft + config.refundMs,
+      timeGranted:
+        state.timeGranted === null ? null : state.timeGranted + config.refundMs,
       status: noMovesLeft && !hasLiveCells(board) ? 'over' : 'playing',
       stuck: noMovesLeft && hasLiveCells(board),
       undos: [...state.undos, { rect, cells: captured }],

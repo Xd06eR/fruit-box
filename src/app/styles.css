@@ -341,8 +341,7 @@ button:focus-visible {
   text-shadow: 0 1px 0 rgba(0, 0, 0, 0.5);
 }
 
-.hud-score,
-.hud-time {
+.hud-score {
   display: inline-flex;
   align-items: center;
   gap: 8px;
@@ -371,10 +370,6 @@ button:focus-visible {
   letter-spacing: 0.12em;
   border-radius: 999px;
   border: 2px solid rgba(255, 232, 184, 0.3);
-}
-
-.hud-time {
-  color: var(--warn);
 }
 
 .hud-actions {
@@ -430,7 +425,7 @@ button:focus-visible {
 }
 
 .timer-v {
-  width: 10px;
+  width: 12px;
   border-radius: 999px;
   background: rgba(74, 42, 16, 0.18);
   border: 2px solid var(--wood-line);
@@ -689,8 +684,7 @@ button:focus-visible {
 }
 
 @media (max-width: 640px) {
-  .hud-score,
-  .hud-time {
+  .hud-score {
     padding: 7px 12px;
   }
 }

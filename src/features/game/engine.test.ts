@@ -90,6 +90,18 @@ describe('applySelection', () => {
     expect(afterClassic.timeLeft).toBe(120_000)
   })
 
+  it('tracks total granted time as the timer scale denominator', () => {
+    const blitz = createGame({ mode: 'blitz', board: SMALL })
+    expect(blitz.timeGranted).toBe(60_000)
+    const afterBlitz = applySelection(blitz, ROW_RECT).state
+    expect(afterBlitz.timeGranted).toBe(61_000)
+
+    const classic = createGame({ mode: 'classic', board: SMALL })
+    expect(applySelection(classic, ROW_RECT).state.timeGranted).toBe(120_000)
+
+    expect(createGame({ mode: 'zen', board: SMALL }).timeGranted).toBeNull()
+  })
+
   it('flags stuck when the remaining board has live cells but no valid move', () => {
     // only move is the [1,9] pair at columns 0-1; the rest sums to 9 and can never make 10
     const board = makeBoard(1, 6, [1, 9, 1, 1, 1, 5])
