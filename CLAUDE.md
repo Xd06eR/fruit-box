@@ -14,6 +14,7 @@
 - satori emits one SVG `<mask>` per rounded element and resvg scales superlinearly in masks (806 masks once cost 10.3s per render). In `api/ogCard.ts` the apples and gingham are embedded images. Never compose per-cell artwork from rounded divs.
 - satori is not a browser: it sizes border-box (add padding outside the content size), flex lines compress when content exceeds a fixed container (give grid cells `flexShrink: 0`), absolute + `textAlign: center` does not center text (use flex centering), and it reads TTF only (no woff2).
 - Testing the official [Game Saien's Fruit Box](https://en.gamesaien.com/game/fruit_box/): headless Chromium crashes its CreateJS input pipeline; use chrome-devtools-mcp real Chrome.
+- Synthetic PointerEvent drags (scripted tests) throw `NotFoundError` at `setPointerCapture` — pointer state is set before the throw, so the drag still completes; expect the console error, don't chase it.
 
 ## Visual design
 

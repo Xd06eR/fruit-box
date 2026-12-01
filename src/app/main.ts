@@ -18,6 +18,8 @@ import type { Records, SharePayload } from '@/features/records'
 import { BoardView } from './boardView'
 import { playClear, playClick, playInvalid } from './sound'
 import { shareResultLink } from './shareLink'
+import { getSettings, initSettings, updateSettings, ZOOM_MAX, ZOOM_MIN, ZOOM_STEP } from './settings'
+import type { Settings } from './settings'
 
 const STORAGE_KEY = 'fruit-box.records.v1'
 const TOTAL_CELLS = BOARD_ROWS * BOARD_COLS
@@ -134,6 +136,8 @@ function renderMenu(): void {
   const seedRow = el('div', 'seed-row')
   const seedInput = document.createElement('input')
   seedInput.className = 'seed-input'
+  seedInput.id = 'seed-code'
+  seedInput.name = 'seed-code'
   seedInput.placeholder = 'Seed code'
   seedInput.maxLength = 6
   seedInput.setAttribute('aria-label', 'Seed code')
@@ -152,7 +156,115 @@ function renderMenu(): void {
   menu.append(seedRow)
   menu.append(el('p', 'seed-hint', 'Play a friend\'s seed (Classic mode)'))
 
+  const settingsBtn = btn('menu-settings', 'Settings')
+  settingsBtn.addEventListener('click', () => {
+    playClick()
+    renderSettings()
+  })
+  menu.append(settingsBtn)
+
   app.append(menu)
+}
+
+function renderSettings(): void {
+  stopTimer()
+  game = null
+  view?.destroy()
+  view = null
+  app.replaceChildren()
+
+  const settings = getSettings()
+  const screen = el('div', 'settings')
+  const title = el('h1', 'title', 'Settings')
+  title.tabIndex = -1
+  screen.append(title)
+
+  const choiceRow = (
+    group: HTMLElement,
+    name: string,
+    value: string,
+    label: string,
+    hint: string,
+    checked: boolean,
+    onPick: () => void,
+  ): void => {
+    const row = el('label', 'settings-choice')
+    const radio = document.createElement('input')
+    radio.type = 'radio'
+    radio.name = name
+    radio.value = value
+    radio.checked = checked
+    radio.addEventListener('change', () => {
+      playClick()
+      onPick()
+    })
+    const text = el('span', 'settings-text')
+    text.append(el('span', 'settings-label', label), el('span', 'settings-hint', hint))
+    row.append(radio, text)
+    group.append(row)
+  }
+
+  const motionGroup = el('fieldset', 'settings-group')
+  motionGroup.append(el('legend', undefined, 'Motion'))
+  const motionOptions: { value: Settings['motion']; label: string; hint: string }[] = [
+    { value: 'auto', label: 'Auto', hint: 'Follows your device\'s motion setting' },
+    { value: 'on', label: 'Reduced', hint: 'No throw animation — apples vanish instantly' },
+    { value: 'off', label: 'Full', hint: 'Play all animations' },
+  ]
+  for (const { value, label, hint } of motionOptions) {
+    choiceRow(motionGroup, 'motion', value, label, hint, settings.motion === value, () =>
+      updateSettings({ motion: value }),
+    )
+  }
+
+  const displayGroup = el('fieldset', 'settings-group')
+  displayGroup.append(el('legend', undefined, 'Display'))
+  const colorOptions: { value: Settings['colors']; label: string; hint: string }[] = [
+    { value: 'normal', label: 'Normal', hint: 'The standard look' },
+    { value: 'light', label: 'Light colors', hint: 'Paler, softer apples that are easier on the eyes' },
+    { value: 'high', label: 'High contrast', hint: 'Darker text and stronger outlines' },
+  ]
+  for (const { value, label, hint } of colorOptions) {
+    choiceRow(displayGroup, 'colors', value, label, hint, settings.colors === value, () =>
+      updateSettings({ colors: value }),
+    )
+  }
+
+  const zoomGroup = el('fieldset', 'settings-group')
+  zoomGroup.append(el('legend', undefined, 'Zoom'))
+  const zoomRow = el('div', 'settings-choice')
+  const zoomText = el('span', 'settings-text')
+  const zoomLabel = el('label', 'settings-label', 'App size') as HTMLLabelElement
+  zoomLabel.htmlFor = 'zoom-range'
+  zoomText.append(zoomLabel, el('span', 'settings-hint', 'Make everything bigger or smaller (50%–200%)'))
+  const zoomRange = document.createElement('input')
+  zoomRange.type = 'range'
+  zoomRange.id = 'zoom-range'
+  zoomRange.name = 'zoom'
+  zoomRange.min = String(ZOOM_MIN)
+  zoomRange.max = String(ZOOM_MAX)
+  zoomRange.step = String(ZOOM_STEP)
+  zoomRange.value = String(settings.zoom)
+  const zoomValue = el('output', 'settings-zoom-value', `${settings.zoom}%`) as HTMLOutputElement
+  zoomValue.htmlFor = 'zoom-range'
+  zoomRange.addEventListener('input', () => {
+    const zoom = Number(zoomRange.value)
+    zoomValue.textContent = `${zoom}%`
+    updateSettings({ zoom })
+  })
+  zoomRange.addEventListener('change', playClick)
+  zoomRow.append(zoomText, zoomRange, zoomValue)
+  zoomGroup.append(zoomRow)
+
+  const back = btn('settings-back', 'Back')
+  back.addEventListener('click', () => {
+    playClick()
+    renderMenu()
+  })
+
+  screen.append(motionGroup, displayGroup, zoomGroup, back)
+  app.append(screen)
+  title.focus()
 }
 
 function startGame(
@@ -479,6 +591,8 @@ function renderResult(payload: SharePayload | null): void {
   app.append(screen)
   play.focus()
 }
+
+initSettings()
 
 const bootPath = RESULT_PATH.exec(location.pathname)
 if (bootPath) {

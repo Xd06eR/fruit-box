@@ -1,5 +1,7 @@
 import type { Board, Rect } from '@/features/game'
 
+import { motionReduced } from './settings'
+
 const SVG_NS = 'http://www.w3.org/2000/svg'
 
 // Throw tuning at reference scale (s = 1); the rationale lives in DESIGN.md §Motion.
@@ -184,8 +186,8 @@ export class BoardView {
     const svg = appleCell.querySelector<SVGElement>('svg')
     if (svg === null) return
 
-    // reduced motion: no flight, the cleared apple simply goes away
-    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    // reduced motion (Settings or OS): no flight, the cleared apple simply goes away
+    if (motionReduced()) {
       appleCell.replaceChildren()
       return
     }

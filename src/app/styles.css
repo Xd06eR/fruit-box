@@ -28,12 +28,82 @@
   --focus: #2f7de1;
   --warn: #d9481f;
   --hint: #2b7fff;
+  --apple-hi: #ffb3a0;
+  --apple-mid: #fb5b48;
+  --apple-lo: #e82c25;
+  --apple-deep: #b80f1a;
+  --apple-shade: #8f0d16;
+  --body-stroke: #9c1018;
+  --zoom: 1;
   --space-1: 0.4rem;
   --space-2: 0.75rem;
   --space-3: 1.25rem;
   --radius-card: 22px;
   --duration-fast: 120ms;
   --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+/* apple artwork takes its colors from the variables above, so the
+   Light colors and High contrast settings only swap variable values */
+.ab-hi {
+  stop-color: var(--apple-hi);
+}
+.ab-mid {
+  stop-color: var(--apple-mid);
+}
+.ab-lo {
+  stop-color: var(--apple-lo);
+}
+.ab-deep {
+  stop-color: var(--apple-deep);
+}
+.apple-shade {
+  fill: var(--apple-shade);
+}
+
+/* Settings: Light colors — softer apples only (the official's Light Colors
+   leaves cloth, frame, and digit untouched), so only apple vars change */
+html[data-colors='light'] {
+  --apple-hi: #ffd0c4;
+  --apple-mid: #fd8a76;
+  --apple-lo: #fd6554;
+  --apple-deep: #e2574f;
+  --apple-shade: #b8564f;
+  --body-stroke: #cf5a52;
+}
+
+/* Settings: High contrast — maximum-strength separation: near-black text and
+   lines, whitened paper, darkened wood, heavier digit shadow and selection
+   fill; colors only, layout untouched */
+html[data-colors='high'] {
+  --ink: #0d0600;
+  --muted: #33200a;
+  --wood-hi: #a06a35;
+  --wood: #6b3f18;
+  --wood-lo: #46280e;
+  --wood-line: #120801;
+  --wood-edge: #0a0400;
+  --paper: #ffffff;
+  --body-stroke: #3d0409;
+}
+
+html[data-colors='high'] .num {
+  text-shadow:
+    0 2px 0 rgba(0, 0, 0, 0.95),
+    0 0 6px rgba(0, 0, 0, 0.9);
+}
+
+html[data-colors='high'] .selection {
+  background: rgba(255, 200, 40, 0.62);
+}
+
+html[data-colors='high'] .selection.sum10 {
+  background: rgba(232, 44, 37, 0.75);
+}
+
+/* Settings: Light colors drops the digit's dark-red legibility shadow */
+html[data-colors='light'] .num {
+  text-shadow: none;
 }
 
 * {
@@ -71,7 +141,9 @@ body {
 }
 
 #app {
-  min-height: 100dvh;
+  /* body zoom scales layout but not dvh, so divide it back out to stay
+     exactly viewport-height at any zoom level */
+  min-height: calc(100dvh / var(--zoom));
   display: flex;
   align-items: center;
   justify-content: center;
@@ -623,13 +695,89 @@ button:focus-visible {
   }
 }
 
-@media (prefers-reduced-motion: reduce) {
-  .cell svg,
-  button {
-    transition: none;
-  }
+/* settings */
 
-  .toast {
-    animation: none;
-  }
+.menu-settings {
+  position: fixed;
+  top: 14px;
+  right: 14px;
+  z-index: 5;
+}
+
+.settings {
+  width: min(92vw, 30rem);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.settings-group {
+  margin: 0;
+  padding: var(--space-2) var(--space-3) var(--space-3);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  background: linear-gradient(180deg, var(--paper), #ffe9bd);
+  border: 2px solid var(--wood-line);
+  border-radius: var(--radius-card);
+}
+
+.settings-group legend {
+  padding: 0 var(--space-1);
+  font-weight: 800;
+}
+
+.settings-choice {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: 44px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.settings-text {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.settings-label {
+  font-weight: 800;
+}
+
+.settings-hint {
+  font-size: 0.85rem;
+  font-weight: 700;
+  color: var(--muted);
+}
+
+.settings-choice input {
+  width: 20px;
+  height: 20px;
+  accent-color: var(--wood);
+}
+
+.settings-choice input[type='range'] {
+  flex: 1;
+  width: auto;
+  height: auto;
+  min-height: 44px;
+}
+
+.settings-zoom-value {
+  min-width: 3.2em;
+  text-align: right;
+  font-weight: 800;
+}
+
+/* motion is resolved by settings.ts onto <html data-motion>: 'auto' follows
+   the OS, 'on'/'off' override it, so the media query itself is not used here */
+html[data-motion='reduce'] .cell svg,
+html[data-motion='reduce'] button {
+  transition: none;
+}
+
+html[data-motion='reduce'] .toast {
+  animation: none;
 }

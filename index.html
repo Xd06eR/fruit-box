@@ -10,10 +10,10 @@
     <svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
       <defs>
         <radialGradient id="apple-body" cx="36%" cy="30%" r="80%">
-          <stop offset="0%" stop-color="#ffb3a0" />
-          <stop offset="38%" stop-color="#fb5b48" />
-          <stop offset="72%" stop-color="#e82c25" />
-          <stop offset="100%" stop-color="#b80f1a" />
+          <stop class="ab-hi" offset="0%" />
+          <stop class="ab-mid" offset="38%" />
+          <stop class="ab-lo" offset="72%" />
+          <stop class="ab-deep" offset="100%" />
         </radialGradient>
         <linearGradient id="leaf-grad" x1="0" y1="0" x2="1" y2="1">
           <stop offset="0" stop-color="#a5d94f" />
@@ -29,14 +29,14 @@
           <path d="M50 24 C49 16 52 11 57 7" fill="none" stroke="#7c4a22" stroke-width="5" stroke-linecap="round" />
           <path d="M53 21 C61 9 77 9 82 14 C78 26 62 30 53 21 Z" fill="url(#leaf-grad)" stroke="#3f7d1d" stroke-width="2" stroke-linejoin="round" />
           <g clip-path="url(#apple-clip)">
-            <ellipse cx="50" cy="88" rx="30" ry="18" fill="#8f0d16" opacity=".38" />
+            <ellipse class="apple-shade" cx="50" cy="88" rx="30" ry="18" opacity=".38" />
           </g>
           <ellipse cx="32" cy="37" rx="4.5" ry="8" fill="#fff" opacity=".5" transform="rotate(-22 32 37)" />
           <circle cx="41" cy="29" r="2.4" fill="#fff" opacity=".55" />
         </symbol>
       </defs>
     </svg>
-    <div id="app"></div>
+    <main id="app"></main>
     <script type="module" src="/src/app/main.ts"></script>
   </body>
 </html>
