@@ -34,8 +34,10 @@ Fruit Box is a web recreation of [Game Saien's Fruit Box](https://en.gamesaien.c
 ## End of game
 
 - Triggered by: timer reaches 0, board fully cleared, or player ends.
-- Overlay shows: score, apples cleared, the seed (when the game has one), "Perfect!" when 170/170, and a New-best marker (only when the score beats the stored best and is above 0); actions: Share result, Reveal solution, Play again, Menu.
-- Reveal button highlights the sampled solution rectangles ([§Board generation](#board-generation)) whose cells are all still uncleared.
+- Overlay shows: score, apples cleared, the seed (when the game has one), "Perfect!" when 170/170, and a New-best marker (only when the score beats the stored best and is above 0); actions: Share result, Reveal solution, Play again, Menu, View board.
+- The overlay hides so the finished board can be inspected: View board hides it leaving the board completely unmarked — the self-test: finding more without the solution (solution marks from an earlier Reveal are cleared, and Reveal re-arms) — and Reveal solution is View board plus the solution marks. Once the game is over the HUD's End button reads Results and, while the overlay is hidden, reopens it, moving focus into the overlay; Undo and Hint are disabled once the game is over, and play-time marks are cleared when the game ends.
+- The post-game board stays live for the self-test: the rubber band still follows a drag and turns red at sum 10, but a release never clears and never plays the invalid sound (the release commits nothing).
+- Reveal marks the sampled solution rectangles ([§Board generation](#board-generation)) whose cells are all still uncleared.
 
 ## Board generation
 

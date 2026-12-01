@@ -31,3 +31,7 @@
 | [0027](0027-single-timer-drain-track.md) | Single timer: the drain track replaces the numeric chip | accepted | [DESIGN.md §Layout](../../DESIGN.md#layout), [DESIGN.md §Motion](../../DESIGN.md#motion) |
 | [0028](0028-total-granted-timer-scale.md) | Total-granted timer scale | accepted | [DESIGN.md §Motion](../../DESIGN.md#motion) |
 | [0029](0029-end-single-in-game-exit.md) | End is the single in-game exit | accepted | [DESIGN.md §Layout](../../DESIGN.md#layout), [game.md §End of game](../design/game.md#end-of-game) |
+| [0030](0030-settings-showcase.md) | Settings showcase: one shared stage for Display and Motion previews | accepted | [DESIGN.md §Settings](../../DESIGN.md#settings), [DESIGN.md §Motion](../../DESIGN.md#motion) |
+| [0031](0031-end-overlay-hides.md) | The end overlay hides: View board, Reveal with marks, and the state-labeled exit | accepted | [game.md §End of game](../design/game.md#end-of-game) |
+| [0032](0032-hint-reveal-marks.md) | Hint and reveal speak rectangle: marching ants and solution outlines | accepted | [DESIGN.md §Color](../../DESIGN.md#color), [DESIGN.md §Motion](../../DESIGN.md#motion) |
+| [0033](0033-cloth-relative-gingham.md) | Gingham tile is cloth-relative: the child-layer fix and the constant ratio | accepted | [DESIGN.md §Color](../../DESIGN.md#color), [DESIGN.md §Settings](../../DESIGN.md#settings) |

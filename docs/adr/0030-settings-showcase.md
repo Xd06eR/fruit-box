@@ -1,0 +1,11 @@
+# 0030 — Settings showcase: one shared stage for Display and Motion previews
+
+**Status:** accepted
+
+**Context.** The Settings screen changed things invisible from the screen itself: the Display group recolors apple artwork and the digit shadow (apples appear only in-game), and the Motion group changes the throw (visible only when clearing). High-contrast ink/paper/wood and Zoom already gave live global feedback; the apple and the throw had none.
+
+**Decision.** One shared showcase below the title — a gingham cloth scrap holding two digit-carrying apples — previews both groups. Display options re-skin it with no code of its own (settings apply globally and instantly, so the stage inherits the live state). Selecting or re-selecting a Motion option plays a one-shot preview: a simulated arrow cursor drags the rubber band diagonally over the pair, the fill flips at sum 10, then the outcome — Full plays the real throw model, Reduced vanishes the apples instantly; the drag gives the vanish its cause. The preview follows committed selection only: applying a setting is instant and free, so selecting is reviewing, one path for pointer, touch, and keyboard. Canonical spec: [DESIGN.md §Settings](../../DESIGN.md#settings), [DESIGN.md §Motion](../../DESIGN.md#motion).
+
+**Considered options.** Per-option inline swatches (rejected: one swatch per option crowds the settings page); a hover/focus temporary preview (rejected: two sources of truth — previewing vs applied — and no hover on touch); a single apple with an outcome-only preview (rejected: an apple vanishing with no cause reads as a glitch); a taller stage giving the throw's arc headroom (rejected: sampling the throw at a fixed fraction of the reference scale made the flight read at near-real-game pace on the small stage, so the stage keeps its compact form).
+
+**Consequences.** The preview's pacing values (sweep, hold, speed factor, vanish beat) are tuned by feel in the live app. The stage's geometry is measured in local px (`offset*`), because `getBoundingClientRect` returns post-zoom px under the app's zoom setting while style and animation px are local — the preview holds at every zoom level. The stage is aria-hidden; the option hints carry the same information.
