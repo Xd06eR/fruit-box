@@ -16,7 +16,7 @@ Fruit Box is a web recreation of [Game Saien's Fruit Box](https://en.gamesaien.c
 | Mode | Timer | Undo | Hint |
 |---|---|---|---|
 | Classic | 120s countdown | 3 per game | 3 per game |
-| Blitz | 60s countdown, +1s refunded per valid clear (the timer may exceed 60s) | 3 per game | 3 per game |
+| Blitz | 60s countdown, +1s refunded per valid clear (the countdown may exceed 60s) | 3 per game | 3 per game |
 | Zen | untimed | unlimited | unlimited |
 
 ## Seeds
@@ -48,4 +48,4 @@ Fruit Box is a web recreation of [Game Saien's Fruit Box](https://en.gamesaien.c
 
 - Daily mode and cross-player comparability.
 - Live sum display, combo scoring, streaks, leaderboards, accounts.
-- Keyboard gameplay, per-cell screen-reader board semantics, deep focus management, and other non-pointer interaction: play is pointer-driven (mouse or touch) by design; accessibility work targets perception (contrast, motion, zoom, accessible names), not alternative input. The board is announced to assistive technology as a single summary image (a remaining-apples count), never per-cell state.
+- Keyboard gameplay, per-cell screen-reader board semantics, deep focus management, and other non-pointer interaction: play is pointer-driven (mouse or touch) by design; accessibility work targets perception (contrast, motion, zoom, accessible names), not alternative input. The board is announced to assistive technology as a single summary image (a remaining-apples count), never per-cell state. The timer track carries no accessible value; time is never announced.

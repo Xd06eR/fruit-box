@@ -28,3 +28,6 @@
 | [0024](0024-shell-meta-description.md) | Shell meta description with marker-replaced result meta | accepted | [sharing.md §Site metadata](../design/sharing.md#site-metadata), [sharing.md §Result route](../design/sharing.md#result-route) |
 | [0025](0025-shell-og-tags.md) | Shell OG tags with the production origin hardcoded | accepted | [sharing.md §Site metadata](../design/sharing.md#site-metadata) |
 | [0026](0026-robots-txt-allow-all.md) | robots.txt served allow-all; no llms.txt | accepted | [sharing.md §Site metadata](../design/sharing.md#site-metadata) |
+| [0027](0027-single-timer-drain-track.md) | Single timer: the drain track replaces the numeric chip | accepted | [DESIGN.md §Layout](../../DESIGN.md#layout), [DESIGN.md §Motion](../../DESIGN.md#motion) |
+| [0028](0028-total-granted-timer-scale.md) | Total-granted timer scale | accepted | [DESIGN.md §Motion](../../DESIGN.md#motion) |
+| [0029](0029-end-single-in-game-exit.md) | End is the single in-game exit | accepted | [DESIGN.md §Layout](../../DESIGN.md#layout), [game.md §End of game](../design/game.md#end-of-game) |
