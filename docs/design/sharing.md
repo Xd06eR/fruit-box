@@ -1,6 +1,6 @@
 # Sharing and records
 
-Records are local-only; sharing is a result link with an OG preview card. This doc fixes the records schema, the share payload codec, the result route, and the OG renderer. The game rules live in [game.md](game.md); the card's visual language lives in [DESIGN.md](../../DESIGN.md).
+Records are local-only; sharing is a result link with an OG preview card. This doc fixes the records schema, the share payload codec, the site metadata, the result route, and the OG renderer. The game rules live in [game.md](game.md); the card's visual language lives in [DESIGN.md](../../DESIGN.md).
 
 ## Records (own record only, no backend)
 
@@ -13,9 +13,16 @@ Records are local-only; sharing is a result link with an OG preview card. This d
 - Share is a result link, not an image: the payload `{mode, score, digits, cleared}` is bit-packed (2 bits mode, 8 bits score, 170 x 4 bits digits, 170 x 1 bit cleared = 860 bits, padded to 108 bytes) and base64url-encoded into a fixed 144-char code.
 - The share button copies `https://<host>/r/<code>` to the clipboard; a toast confirms "Link copied to clipboard" or reports "Share failed". No share sheet, no download, no clipboard image. Two outlets: end-of-game overlay and the menu's per-mode cards (Classic/Blitz/Zen).
 
+## Site metadata
+
+- The shell is the site's only indexable page (result pages carry `noindex`), so its metadata is the site's search and share face. Its description is `Drag a rectangle around apples that total exactly 10. Can you clear the whole box?` — the same sentence `metaFor` returns for an invalid code, pinned to it by a test.
+- The shell's social card: `og:type` website, `og:title` Fruit Box, `og:description` (the description sentence), `og:url`, `og:image` (the generic `/api/og` card), `og:image:width`/`og:image:height` 1200/630, `twitter:card` summary_large_image, and a `canonical` link. Absolute URLs carry the production origin (`https://fruitbox10.vercel.app`) — a static shell cannot template per-deploy origins, so preview deploys point their cards at production.
+- The shell's SEO block (description, OG tags, canonical) sits between `<!-- seo:start -->` and `<!-- seo:end -->` comments in `index.html`; the result route replaces that whole block ([§Result route](#result-route)), so a page never carries two descriptions.
+- `public/robots.txt` is `User-agent: *` + `Allow: /` — nothing disallowed: result pages stay crawlable so social crawlers read their OG tags, and their `noindex` keeps them out of the index. llms.txt is not served.
+
 ## Result route
 
-- `/r/:code` is served by a serverless function (`api/result.ts`) that fetches the app shell same-origin, injects per-result meta (`title`, `description`, `og:type`, `og:title`, `og:description`, `og:image`, `og:image:width`, `og:image:height`, `og:url`, `twitter:card`, `noindex`, plus a `canonical` link), and returns the HTML; responses are cached per code (`public, s-maxage=3600, stale-while-revalidate=86400`). `vercel.json` rewrites `/r/:code` to `/api/result?code=:code`.
+- `/r/:code` is served by a serverless function (`api/result.ts`) that fetches the app shell same-origin, replaces the title marker (the exact `<title>Fruit Box</title>`) and the shell's marked SEO block ([§Site metadata](#site-metadata)) with per-result meta (`title`, `description`, `og:type`, `og:title`, `og:description`, `og:image`, `og:image:width`, `og:image:height`, `og:url`, `twitter:card`, `noindex`, plus a `canonical` link), and returns the HTML. A missing marker throws, failing every `/r/` request closed (500) rather than serving a page with duplicated meta. Responses are cached per code (`public, s-maxage=3600, stale-while-revalidate=86400`). `vercel.json` rewrites `/r/:code` to `/api/result?code=:code`.
 - The same URL in a browser boots the app, which decodes the payload and renders a result page: the real board visuals (non-interactive `BoardView`), mode, score, Play (fresh random board in that mode), Play this board (the shared exact board), and Menu. An invalid code renders a friendly invalid-link state.
 - Links are tied to the origin that issued them: on localhost a link resolves only on that machine while the server runs; deployed to Vercel, it works for anyone.
 

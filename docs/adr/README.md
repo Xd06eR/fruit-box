@@ -24,3 +24,7 @@
 | [0020](0020-vertical-timer-cloth-margin.md) | Vertical timer in the cloth's right margin | accepted | [DESIGN.md §Layout](../../DESIGN.md#layout) |
 | [0021](0021-single-color-wordmark.md) | Single-color wood wordmark | accepted | [DESIGN.md §Typography](../../DESIGN.md#typography) |
 | [0022](0022-light-only-theme.md) | Light theme only | accepted | [DESIGN.md §Aesthetic Direction](../../DESIGN.md#aesthetic-direction) |
+| [0023](0023-pop-fixed-90ms.md) | Pop duration fixed at 90ms | accepted | [DESIGN.md §Motion](../../DESIGN.md#motion) |
+| [0024](0024-shell-meta-description.md) | Shell meta description with marker-replaced result meta | accepted | [sharing.md §Site metadata](../design/sharing.md#site-metadata), [sharing.md §Result route](../design/sharing.md#result-route) |
+| [0025](0025-shell-og-tags.md) | Shell OG tags with the production origin hardcoded | accepted | [sharing.md §Site metadata](../design/sharing.md#site-metadata) |
+| [0026](0026-robots-txt-allow-all.md) | robots.txt served allow-all; no llms.txt | accepted | [sharing.md §Site metadata](../design/sharing.md#site-metadata) |

@@ -7,4 +7,4 @@ Index the folder's docs in this file as they land: a `| Doc | Scope |` table, on
 | Doc | Scope |
 |-----|-------|
 | [game.md](game.md) | Game rules, modes, seeds, stuck handling, end of game, board generation, non-goals |
-| [sharing.md](sharing.md) | Records, share payload codec, result route, OG preview renderer |
+| [sharing.md](sharing.md) | Records, share payload codec, site metadata, result route, OG preview renderer |
