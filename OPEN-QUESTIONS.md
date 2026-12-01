@@ -18,6 +18,7 @@ Facts gathered: Blitz refunds (+1s per clear) can push time past the 60s limit �
 - Rejected: peak-relative scale (full mark tracks the highest timeLeft held) — the user's 51/61 example defines total-granted instead.
 - Rejected: low-time warn color and over-limit color/pulse treatment — the user wants the bar to carry relative time only.
 - R4: Track thickness 12px (was 10px) — picked live from the 10/12/14/16px side-by-side in the preview page. (settles Q4)
+- R5: Undo does not roll back the Blitz refund or the grant, and re-clearing after an undo grants +1s again — accepted: 1s per cycle, bounded by the 3-undo quota (+3s worst case), no exploit. Matches the pre-existing timeLeft semantics; timeGranted mirrors them.
 
 **Open:** none — Q1 → R1, Q2 → R2, Q3 → R3, Q4 → R4. Ready to bake.
 
