@@ -6,6 +6,7 @@
 - **Who it's for:** casual puzzle players on desktop and mobile.
 - **Space/industry:** casual web puzzle (Game Saien, Two Dots, NYT Games).
 - **Project type:** web app (game).
+- **Fidelity stance:** game rules and experience follow the official; visuals are judged on their own merit, never on official fidelity.
 - **Mode per surface:** menu / game / result = Operate (task-focused tool UI); the Open Graph (OG) preview card = Experience (expressive showcase).
 
 ## Aesthetic Direction
@@ -20,8 +21,9 @@
 ## Typography
 
 - **Display/Hero:** Baloo 2 ExtraBold — wordmark, headings, big score. Bouncy and chunky, closest to the official wordmark's energy.
+- **Wordmark:** single-color wood (`--wood`) with the white/dark shadow (`0 2px 0 #fff, 0 5px 0 rgba(74,42,16,0.25)`).
 - **Body/UI:** Nunito 400/700/800/900 — buttons, HUD, result pages. Already bundled in the OG renderer, so game and OG card share one voice.
-- **Board digits:** Baloo 2 800 at `46cqw` of the cell, nudged down `translateY(3%)` for optical centering against the stem; round strokes blend the digit into the apple.
+- **Board digits:** Baloo 2 800 in white at `46cqw` of the cell, nudged down `translateY(3%)` for optical centering against the stem; round strokes blend the digit into the apple. The dark-red legibility shadow's per-state behavior lives in [§Color](#color).
 - **Loading:** self-hosted variable woff2 (OFL) in `public/fonts/`; the OG renderer's inlined fonts live in [sharing.md §OG preview image](docs/design/sharing.md#og-preview-image).
 - **Scale:** title `clamp(2.6rem, 9vw, 4rem)`; result score `clamp(2rem, 6vw, 3.2rem)`; overlay title `1.7rem`; buttons `clamp(14px, 1.4vw, 17px)`; score/time chips `clamp(15px, 1.6vw, 20px)`; mode chip `clamp(15px, 1.5vw, 19px)`; seed chip `clamp(13px, 1.3vw, 16px)`; small labels `0.85rem`.
 
@@ -36,10 +38,14 @@
 - **Rubber band:** border cyan `#06b6d4`, 2px, constant; fill yellow `rgba(255,200,40,0.28)` turning red `rgba(232,44,37,0.45)` at sum 10.
 - **Selected apples:** edge `#ffea00` (20-unit stroke on the apple's 100-unit viewBox) with a black hairline `rgba(0,0,0,0.75)` on its outer rim (20.5-unit rim stroke, ≈0.1px visible at game cell size).
 - **Semantic:** warn `#d9481f` (the numeric time chip and the stuck banner), hint `#2b7fff` (blue glow on hinted apples), reveal `#1e9e38` (green glow on revealed apples), focus `#2f7de1`.
+- **Colors variants (Settings):** the palette above is the Normal state; the Light colors and High contrast states change only color values, the board digit's text-shadow, and the rubber band's fill alphas — layout, artwork shapes, and spacing never change. The digit's Normal-state shadow is `0 2px 0 rgba(122,14,5,0.6), 0 0 4px rgba(122,14,5,0.5)`, a legibility need rather than decoration: the apple gradient's light highlight sits under the digit's top half.
+- **Light colors:** lightens the apple artwork only — the official's Light Colors feature semantics (cloth, frame, and digit color unchanged): body ramp `#ffd0c4 → #fd8a76 → #fd6554 → #e2574f`, body outline `#cf5a52`, lower-body shade `#b8564f`. The digit drops its text-shadow in this state.
+- **High contrast:** maximum-strength separation: text ink `#0d0600`, secondary `#33200a`, paper `#ffffff`, wood darkened (hi `#a06a35`, mid `#6b3f18`, lo `#46280e`), wood line `#120801`, wood edge `#0a0400`, apple body outline `#3d0409`; the board digit's text-shadow strengthens to `0 2px 0 rgba(0,0,0,0.95), 0 0 6px rgba(0,0,0,0.9)`; the rubber band fill strengthens to `rgba(255,200,40,0.62)` yellow and `rgba(232,44,37,0.75)` at sum 10.
 
 ## Spacing
 
 - **Steps:** 6.4 / 12 / 20 px (0.4 / 0.75 / 1.25 rem, `--space-1/2/3`).
+- **Tap-target floor:** interactive controls keep a 44px minimum height.
 - **Density:** comfortable; the board keeps a margin of plain cloth on all four sides so the grid never touches the frame.
 
 ## Layout
@@ -56,7 +62,15 @@
 - **The throw (clear animation):** each cleared apple pops (scale 1.15) then flies a true parabola — constant gravity scaled to the cloth width (`2000 × cloth width/512` px/s²). All speeds below are reference px/s at cloth width 512, scaled like gravity. Every apple rises: the vertical launch speed is uniform in 100–800, never downward, and is sampled first. A 45° minimum launch angle caps the horizontal launch speed at the vertical speed (floored at 50, capped at 500), so a low arc is never fast. The horizontal speed is then drawn from three disjoint bands — equal thirds of [50, cap], 20% slow / 60% normal / 20% fast, uniform within each band — with a 50/50 left/right direction; each apple samples independently, and the ratios are the long-run distribution, not a per-clear quota. The slowest apples rise and drop out of the bottom edge with almost no lateral travel. Spin follows a diminishing power curve (34° × (horizontal launch speed/50)^0.5 over the flight) with direction matching travel (rightward = clockwise). The apple exits through the left, right, or bottom cloth edge and is removed only when fully out of view; it never vanishes mid-air. Flight time is clamped to 0.35s–4s over 12 sampled keyframes, with a removal-bounds margin of 0.75× the cell size (so a rotating apple is not culled while still partly visible). The digit rides inside the apple cell, so number and apple fly as one entity.
 - **Controls:** buttons press down physically (3px translate; the hard shadow collapses 4px → 1px); mode cards lift 2px on hover.
 - **Timer:** drains continuously from the top of the vertical track.
-- **Reduced motion:** the throw and transitions are gated behind `prefers-reduced-motion`; cleared apples are removed instantly with no flight.
+- **Reduced motion:** resolved from the Settings Motion option onto `html[data-motion]` — Auto follows `prefers-reduced-motion`, Reduced and Full override it, and an OS-level change re-resolves only while Auto is selected. The throw and transitions gate on the resolved attribute; when reduced, cleared apples are removed instantly with no flight.
+
+## Settings
+
+- **Screen:** its own screen, never a modal (the app's view switching already covers it); a Settings button fixed at the menu's top-right corner enters, Back returns. Controls are native labeled inputs — radio groups and a range slider with a live output — grouped in fieldsets, each option a short bold label plus one small hint line (0.85rem, weight 700, `--muted` on the paper surface — the mode-card hint's size and weight, recolored for paper).
+- **Motion group** (legend "Motion"): **Auto** ("Follows your device's motion setting"), **Reduced** ("No throw animation — apples vanish instantly"), **Full** ("Play all animations"). Resolution per [§Motion](#motion).
+- **Display group** (legend "Display"): **Normal** ("The standard look"), **Light colors** ("Paler, softer apples that are easier on the eyes"), **High contrast** ("Darker text and stronger outlines"). Palettes per [§Color](#color). One radio trio, not independent toggles: Light colors lowers contrast for eye comfort while High contrast raises it for legibility, so the two intents can never be active at once.
+- **Zoom group** (legend "Zoom"): one row, **App size** ("Make everything bigger or smaller (50%–200%)") — a slider from 50% to 200% in steps of 10, default 100%. Applied as CSS `zoom` on `<body>` so px, rem, cqw, and vw all scale uniformly (root font-size scaling would miss the board's cqw/vw sizes); `#app` divides its `100dvh` min-height by the zoom factor, so the app shell's min-height stays exactly viewport-height at any zoom. 100% applies no zoom.
+- **Persistence:** localStorage `fruit-box.settings.v1`, validated per field with defaults, applied at boot before the first screen renders. Storage tokens: `motion` is `'auto' | 'on' | 'off'` where `'on'` means Reduced and `'off'` means Full; `colors` is `'normal' | 'light' | 'high'`; `zoom` is the percent number. The current shape is the only standard: parsing is tolerant (recognized fields apply, unknown or legacy fields fall to defaults) and settings never carry migration code.
 
 ## Do's and Don'ts
 
@@ -69,21 +83,7 @@
 - Do wrap selected apples in the yellow edge with the hairline on the outer rim only; the apple's own dark-red body stroke is removed while selected so the yellow sits on the red body.
 - Don't show numeric sums, scores, or any text during a drag.
 - Don't give a failed release any visual feedback (no flash, no shake); the soft invalid sound is the only signal.
-- Don't use black or dark outlines for contrast anywhere except the 0.1px hairline on the selected-apple edge and the board digit's dark-red legibility shadow; contrast comes from color alone.
+- Don't use black or dark outlines for contrast anywhere except the 0.1px hairline on the selected-apple edge and the board digit's dark-red legibility shadow (per-state behavior per [§Color](#color)); contrast comes from color alone.
 - Don't let cleared apples fade, shrink in place, or vanish mid-air; they always complete a parabola out of the cloth.
 
-## Decisions Log
-
-| Decision | Rationale |
-|----------|-----------|
-| No-grid cloth board | The official reads as apples on a picnic cloth; per-cell socket tiles made ours read as a grid of blocks. |
-| Gingham as isolated squares | The official's cloth is square dots with consistent gaps; stripe-cross patterns compound alpha and read heavy. |
-| Rubber band: cyan border, yellow→red fill | Verified on the official game: yellow while dragging, red at sum 10, no numbers shown. Cyan border stays constant so the fill carries the state. |
-| Selected apples: yellow edge + outer hairline | Official wraps selected apples in a yellow edge with a very thin dark outer line; the apple's own dark-red stroke is removed while selected so the yellow sits on the body. |
-| The throw replaces the pluck | The official pops and flings cleared apples off the board; the earlier pluck (scale-to-zero) was the previous candidate and lost to the official's projectile motion. |
-| Constant gravity, banded launch speeds | Gravity is uniform; horizontal speed comes from three disjoint bands (20/60/20, equal thirds of [50, cap]) with a 45° minimum launch angle capping horizontal at the vertical speed, so most apples fly at a normal speed and a low arc is never fast. |
-| Vertical timer in the cloth's right margin | Official placement; keeps the HUD to one row and the board wide. |
-| Baloo 2 + Nunito | Baloo 2 matches the official wordmark energy; Nunito is already in the OG renderer so game and OG card share one voice. |
-| OG card embeds the game's apple artwork | satori's mask-per-borderRadius cost forbids composed shapes for per-cell artwork; the real artwork rasterized once per size gives pixel parity with the game at zero mask cost. |
-| Single-color wood wordmark | The two-tone variant (red Fruit / green Box, per-letter micro-rotation) was the bolder candidate but lost a live side-by-side against the plain wood title with the white/dark shadow. |
-| Light only | Daylight orchard scene; dark mode adds no value for this product. |
+Decision history and rationale live in [docs/adr/](docs/adr/README.md); this doc states only what IS.

@@ -48,3 +48,4 @@ Fruit Box is a web recreation of [Game Saien's Fruit Box](https://en.gamesaien.c
 
 - Daily mode and cross-player comparability.
 - Live sum display, combo scoring, streaks, leaderboards, accounts.
+- Keyboard gameplay, per-cell screen-reader board semantics, deep focus management, and other non-pointer interaction: play is pointer-driven (mouse or touch) by design; accessibility work targets perception (contrast, motion, zoom, accessible names), not alternative input. The board is announced to assistive technology as a single summary image (a remaining-apples count), never per-cell state.

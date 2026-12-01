@@ -10,3 +10,17 @@
 | [0006](0006-share-payload-bit-packed.md) | Share payload is bit-packed into a fixed 144-char code | accepted | [sharing.md §Share payload](../design/sharing.md#share-payload) |
 | [0007](0007-throw-launch-model.md) | Throw launch model: banded speeds under a minimum launch angle | accepted | [DESIGN.md §Motion](../../DESIGN.md#motion) |
 | [0008](0008-throw-spin-curve.md) | Throw spin: diminishing power curve matched to travel | accepted | [DESIGN.md §Motion](../../DESIGN.md#motion) |
+| [0009](0009-settings-screen.md) | Settings as its own screen with localStorage persistence | accepted | [DESIGN.md §Settings](../../DESIGN.md#settings) |
+| [0010](0010-motion-override.md) | Motion preference: three-state override resolved onto data-motion | accepted | [DESIGN.md §Motion](../../DESIGN.md#motion), [DESIGN.md §Settings](../../DESIGN.md#settings) |
+| [0011](0011-three-state-colors.md) | Colors as one three-state choice (Normal / Light colors / High contrast) | accepted | [DESIGN.md §Color](../../DESIGN.md#color), [DESIGN.md §Settings](../../DESIGN.md#settings) |
+| [0012](0012-digit-shadow-per-colors-state.md) | Board digit shadow per Colors state | accepted | [DESIGN.md §Color](../../DESIGN.md#color), [DESIGN.md §Do's and Don'ts](../../DESIGN.md#dos-and-donts) |
+| [0013](0013-ui-zoom-css-zoom.md) | UI zoom via CSS zoom on body | accepted | [DESIGN.md §Settings](../../DESIGN.md#settings) |
+| [0014](0014-pointer-only-interaction.md) | Interaction is pointer-only by design | accepted | [game.md §Non-goals](../design/game.md#non-goals) |
+| [0015](0015-no-grid-cloth-board.md) | One continuous cloth, no per-cell tiles | accepted | [DESIGN.md §Aesthetic Direction](../../DESIGN.md#aesthetic-direction), [DESIGN.md §Do's and Don'ts](../../DESIGN.md#dos-and-donts) |
+| [0016](0016-gingham-isolated-squares.md) | Gingham drawn as isolated squares | accepted | [DESIGN.md §Color](../../DESIGN.md#color) |
+| [0017](0017-rubber-band-states.md) | Rubber band: constant cyan border, fill carries the state | accepted | [DESIGN.md §Color](../../DESIGN.md#color), [DESIGN.md §Motion](../../DESIGN.md#motion) |
+| [0018](0018-selected-apple-edge.md) | Selected apples: yellow edge with outer hairline | accepted | [DESIGN.md §Color](../../DESIGN.md#color), [DESIGN.md §Do's and Don'ts](../../DESIGN.md#dos-and-donts) |
+| [0019](0019-throw-replaces-pluck.md) | The throw replaces the pluck | accepted | [DESIGN.md §Motion](../../DESIGN.md#motion) |
+| [0020](0020-vertical-timer-cloth-margin.md) | Vertical timer in the cloth's right margin | accepted | [DESIGN.md §Layout](../../DESIGN.md#layout) |
+| [0021](0021-single-color-wordmark.md) | Single-color wood wordmark | accepted | [DESIGN.md §Typography](../../DESIGN.md#typography) |
+| [0022](0022-light-only-theme.md) | Light theme only | accepted | [DESIGN.md §Aesthetic Direction](../../DESIGN.md#aesthetic-direction) |
