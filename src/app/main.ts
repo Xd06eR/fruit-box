@@ -18,12 +18,14 @@ import type { Records, SharePayload } from '@/features/records'
 import { BoardView } from './boardView'
 import { playClear, playClick, playInvalid } from './sound'
 import { shareResultLink } from './shareLink'
-import { getSettings, initSettings, updateSettings, ZOOM_MAX, ZOOM_MIN, ZOOM_STEP } from './settings'
+import { getSettings, initSettings, motionReduced, updateSettings, ZOOM_MAX, ZOOM_MIN, ZOOM_STEP } from './settings'
 import type { Settings } from './settings'
+import { sampleThrow } from './throw'
 
 const STORAGE_KEY = 'fruit-box.records.v1'
 const TOTAL_CELLS = BOARD_ROWS * BOARD_COLS
 const RESULT_PATH = /^\/r\/([A-Za-z0-9_-]+)$/
+const SVG_NS = 'http://www.w3.org/2000/svg'
 const MODE_TIME_LIMIT: Partial<Record<Mode, number>> = {
   classic: 120_000,
   blitz: 60_000,
@@ -49,6 +51,114 @@ function el(tag: string, className?: string, text?: string): HTMLElement {
 
 function btn(className?: string, text?: string): HTMLButtonElement {
   return el('button', className, text) as HTMLButtonElement
+}
+
+// The Settings motion preview: a full mini clear on the two showcase apples —
+// a simulated pointer drags the band diagonally over the pair, its fill flips
+// at sum 10, then the outcome plays (Full = the real throw model, Reduced =
+// instant vanish; the drag gives the vanish its cause). The reappearance
+// afterwards is stage management. A run token makes re-clicks restart cleanly:
+// stale timers no-op.
+let showcaseRun = 0
+
+// the throw preview's pace, tuned by feel in the live app: 0.625× the 512
+// reference scale, applied as the sampleThrow scaleWidth so the flight reads
+// at near-real-game pace on the small stage
+const SHOWCASE_SPEED = 0.625
+
+// the drag narration's pace, tuned by feel in the live app: a 200ms sweep with
+// a 240ms sum-10 hold
+const SHOWCASE_SWEEP_MS = 200
+const SHOWCASE_HOLD_MS = 240
+
+function playShowcase(stage: HTMLElement, cells: HTMLElement[], band: HTMLElement, pointer: SVGElement): void {
+  const run = ++showcaseRun
+  const live = () => run === showcaseRun
+  for (const cell of cells) {
+    cell.getAnimations().forEach((a) => a.cancel())
+    cell.style.visibility = ''
+    cell.classList.remove('selected')
+  }
+  band.getAnimations().forEach((a) => a.cancel())
+  band.hidden = true
+  band.classList.remove('sum10')
+  pointer.getAnimations().forEach((a) => a.cancel())
+  pointer.setAttribute('hidden', '')
+
+  // geometry in local px via offset*: getBoundingClientRect returns post-zoom
+  // px under the app's zoom setting, while style and WAAPI px are local
+  const row = band.parentElement as HTMLElement
+  const pad = 4
+  const x1 = Math.min(...cells.map((c) => c.offsetLeft)) - pad
+  const y1 = Math.min(...cells.map((c) => c.offsetTop)) - pad
+  const x2 = Math.max(...cells.map((c) => c.offsetLeft + c.offsetWidth)) + pad
+  const y2 = Math.max(...cells.map((c) => c.offsetTop + c.offsetHeight)) + pad
+  const sweepMs = SHOWCASE_SWEEP_MS
+
+  // the human move: the band grows diagonally from the top-left corner while
+  // the pointer cursor travels with the moving corner
+  band.style.left = `${x1}px`
+  band.style.top = `${y1}px`
+  band.style.width = '0px'
+  band.style.height = '0px'
+  band.hidden = false
+  band.animate([{ width: '0px', height: '0px' }, { width: `${x2 - x1}px`, height: `${y2 - y1}px` }], {
+    duration: sweepMs,
+    easing: 'ease-out',
+    fill: 'forwards',
+  })
+  pointer.style.left = `${x1 - 2}px`
+  pointer.style.top = `${y1 - 1}px`
+  pointer.removeAttribute('hidden')
+  pointer.animate([{ transform: 'translate(0px, 0px)' }, { transform: `translate(${x2 - x1}px, ${y2 - y1}px)` }], {
+    duration: sweepMs,
+    easing: 'ease-out',
+    fill: 'forwards',
+  })
+  window.setTimeout(() => {
+    if (!live()) return
+    band.classList.add('sum10')
+    for (const cell of cells) cell.classList.add('selected')
+  }, sweepMs + 10)
+  window.setTimeout(() => {
+    if (!live()) return
+    band.getAnimations().forEach((a) => a.cancel())
+    band.hidden = true
+    band.classList.remove('sum10')
+    pointer.setAttribute('hidden', '')
+    for (const cell of cells) cell.classList.remove('selected')
+    if (motionReduced()) {
+      for (const cell of cells) cell.style.visibility = 'hidden'
+      window.setTimeout(() => {
+        if (!live()) return
+        for (const cell of cells) cell.style.visibility = ''
+      }, 500)
+      return
+    }
+    let maxDuration = 0
+    for (const cell of cells) {
+      const x0 = row.offsetLeft + cell.offsetLeft + cell.offsetWidth / 2
+      const y0 = row.offsetTop + cell.offsetTop + cell.offsetHeight / 2
+      const rr = Math.max(cell.offsetWidth, cell.offsetHeight) * 0.75
+      // sampled at SHOWCASE_SPEED × the 512 reference: the preview reads at
+      // near-real-game speeds, not a miniaturized slow motion (bounds stay
+      // the real stage)
+      const { frames, duration } = sampleThrow(
+        x0,
+        y0,
+        stage.offsetWidth,
+        stage.offsetHeight,
+        rr,
+        512 * SHOWCASE_SPEED,
+      )
+      cell.animate(frames, { duration, fill: 'forwards' })
+      maxDuration = Math.max(maxDuration, duration)
+    }
+    window.setTimeout(() => {
+      if (!live()) return
+      for (const cell of cells) cell.getAnimations().forEach((a) => a.cancel())
+    }, maxDuration + 30)
+  }, sweepMs + SHOWCASE_HOLD_MS)
 }
 
 function loadRecords(): Records {
@@ -179,6 +289,43 @@ function renderSettings(): void {
   title.tabIndex = -1
   screen.append(title)
 
+  // the showcase: two apples on a cloth scrap. Display options re-skin them for
+  // free (settings apply globally); Motion options play a one-shot mini clear.
+  const stage = el('div', 'showcase-stage')
+  // a visual demo only: the radio hints carry the same information for AT
+  stage.setAttribute('aria-hidden', 'true')
+  const stageRow = el('div', 'showcase-row')
+  const makeShowcaseCell = (digit: string): HTMLElement => {
+    const cell = el('div', 'cell showcase-cell')
+    const svg = document.createElementNS(SVG_NS, 'svg')
+    svg.setAttribute('viewBox', '0 0 100 100')
+    svg.setAttribute('aria-hidden', 'true')
+    const use = document.createElementNS(SVG_NS, 'use')
+    use.setAttribute('href', '#apple')
+    svg.appendChild(use)
+    cell.append(svg, el('span', 'num', digit))
+    return cell
+  }
+  const stageCells = [makeShowcaseCell('3'), makeShowcaseCell('7')]
+  const stageBand = el('div', 'selection')
+  stageBand.hidden = true
+  // a Windows-style arrow cursor; the tip sits at the viewBox's top-left
+  const stagePointer = document.createElementNS(SVG_NS, 'svg')
+  stagePointer.setAttribute('class', 'showcase-pointer')
+  stagePointer.setAttribute('viewBox', '0 0 24 24')
+  stagePointer.setAttribute('aria-hidden', 'true')
+  const cursorPath = document.createElementNS(SVG_NS, 'path')
+  cursorPath.setAttribute('d', 'M2 1 L2 18 L6.6 14 L9.6 21.5 L12.3 20.3 L9.3 13 L15.5 13 Z')
+  cursorPath.setAttribute('fill', '#fff')
+  cursorPath.setAttribute('stroke', '#1a1a1a')
+  cursorPath.setAttribute('stroke-width', '1.2')
+  cursorPath.setAttribute('stroke-linejoin', 'round')
+  stagePointer.appendChild(cursorPath)
+  stagePointer.setAttribute('hidden', '')
+  stageRow.append(stageCells[0], stageCells[1], stageBand, stagePointer)
+  stage.append(stageRow)
+  screen.append(stage)
+
   const choiceRow = (
     group: HTMLElement,
     name: string,
@@ -187,6 +334,7 @@ function renderSettings(): void {
     hint: string,
     checked: boolean,
     onPick: () => void,
+    onPreview?: () => void,
   ): void => {
     const row = el('label', 'settings-choice')
     const radio = document.createElement('input')
@@ -194,9 +342,25 @@ function renderSettings(): void {
     radio.name = name
     radio.value = value
     radio.checked = checked
+    // click fires before change on a fresh pick; a re-click of the active option
+    // fires click only. Deferring one task tells the two apart without relying
+    // on event order, so a re-click replays the preview.
+    let changeFired = false
     radio.addEventListener('change', () => {
+      changeFired = true
       playClick()
       onPick()
+      onPreview?.()
+    })
+    radio.addEventListener('click', () => {
+      if (onPreview === undefined) return
+      window.setTimeout(() => {
+        if (!changeFired) {
+          playClick()
+          onPreview()
+        }
+        changeFired = false
+      }, 0)
     })
     const text = el('span', 'settings-text')
     text.append(el('span', 'settings-label', label), el('span', 'settings-hint', hint))
@@ -212,8 +376,15 @@ function renderSettings(): void {
     { value: 'off', label: 'Full', hint: 'Play all animations' },
   ]
   for (const { value, label, hint } of motionOptions) {
-    choiceRow(motionGroup, 'motion', value, label, hint, settings.motion === value, () =>
-      updateSettings({ motion: value }),
+    choiceRow(
+      motionGroup,
+      'motion',
+      value,
+      label,
+      hint,
+      settings.motion === value,
+      () => updateSettings({ motion: value }),
+      () => playShowcase(stage, stageCells, stageBand, stagePointer),
     )
   }
 
@@ -337,6 +508,15 @@ function renderHud(mode: Mode): HTMLElement {
   end.addEventListener('click', () => {
     if (!game) return
     playClick()
+    if (game.status === 'over') {
+      // the same top-right button is the way back to the results once the game is over
+      const overlay = document.querySelector<HTMLElement>('.overlay')
+      if (overlay) {
+        overlay.hidden = false
+        overlay.querySelector<HTMLElement>('.overlay-again')?.focus()
+      }
+      return
+    }
     game = endGame(game)
     finish()
   })
@@ -365,16 +545,18 @@ function updateHud(): void {
   if (game.timeLeft !== null && game.timeGranted !== null) {
     view?.setTimerFill(game.timeLeft / game.timeGranted)
   }
+  const over = game.status === 'over'
   const undo = hudNode<HTMLButtonElement>('hud-undo')
   const undoLabel = game.undoLeft === null ? 'unlimited' : String(game.undoLeft)
   undo.textContent = `Undo${game.undoLeft === null ? ' ∞' : ` (${game.undoLeft})`}`
-  undo.disabled = game.undoLeft === 0
+  undo.disabled = game.undoLeft === 0 || over
   undo.setAttribute('aria-label', `Undo, ${undoLabel} remaining`)
   const hint = hudNode<HTMLButtonElement>('hud-hint')
   const hintLabel = game.hintLeft === null ? 'unlimited' : String(game.hintLeft)
   hint.textContent = `Hint${game.hintLeft === null ? ' ∞' : ` (${game.hintLeft})`}`
-  hint.disabled = game.hintLeft === 0
+  hint.disabled = game.hintLeft === 0 || over
   hint.setAttribute('aria-label', `Hint, ${hintLabel} remaining`)
+  hudNode<HTMLButtonElement>('hud-end').textContent = over ? 'Results' : 'End'
 }
 
 function commit(rect: Rect | null): void {
@@ -445,6 +627,9 @@ function finish(): void {
   if (!game) return
   stopTimer()
   hideBanner()
+  // play-time marks are stale once the game is over: View board shows a clean board
+  view?.clearMarks()
+  updateHud()
   const mode = game.mode
 
   const payload = payloadFromGame(game, currentDigits)
@@ -478,6 +663,8 @@ function finish(): void {
   reveal.addEventListener('click', () => {
     view?.showReveal(liveSolutionRects())
     reveal.disabled = true
+    // reveal = view board + marks: the overlay gets out of the way
+    overlay.hidden = true
   })
 
   const again = btn('overlay-again', 'Play again')
@@ -486,7 +673,14 @@ function finish(): void {
   const menu = btn('overlay-menu', 'Menu')
   menu.addEventListener('click', renderMenu)
 
-  panel.append(share, reveal, again, menu)
+  // the self-test: hide the overlay and leave the board completely unmarked
+  const viewBoard = btn('overlay-view', 'View board')
+  viewBoard.addEventListener('click', () => {
+    playClick()
+    overlay.hidden = true
+  })
+
+  panel.append(share, reveal, again, menu, viewBoard)
   overlay.append(panel)
   overlay.hidden = false
   again.focus()

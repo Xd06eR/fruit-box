@@ -1,25 +1,9 @@
 import type { Board, Rect } from '@/features/game'
 
 import { motionReduced } from './settings'
+import { sampleThrow } from './throw'
 
 const SVG_NS = 'http://www.w3.org/2000/svg'
-
-// Throw tuning at reference scale (s = 1); the rationale lives in DESIGN.md §Motion.
-const THROW_GRAVITY = 2000
-const VX_MIN = 50
-const VX_MAX = 500
-const VY_MIN = 100
-const VY_MAX = 800
-// Minimum launch angle 45°: tan(45°) = 1, so horizontal speed may not exceed vertical.
-const MIN_LAUNCH_TAN = 1
-const SPIN_BASE_DEG = 34
-const SPIN_EXPONENT = 0.5
-// Speed bands: three disjoint equal-width bands, 20% slow / 60% normal / 20% fast.
-const BAND_COUNT = 3
-const BAND_SLOW_EDGE = 0.2
-const BAND_NORMAL_EDGE = 0.8
-// The pop is a fixed-duration feedback beat, independent of flight time.
-const POP_MS = 90
 
 export interface BoardViewOptions {
   interactive?: boolean
@@ -32,6 +16,7 @@ export class BoardView {
   private readonly overlay: HTMLElement
   private readonly timerFill: HTMLElement | null
   private readonly appleCells: HTMLElement[] = []
+  private readonly marks: (HTMLElement | SVGElement)[] = []
   private readonly selected = new Set<number>()
   private readonly flying = new Set<number>()
   private readonly flightTimers = new Map<number, number>()
@@ -116,20 +101,54 @@ export class BoardView {
   }
 
   clearMarks(): void {
-    for (const cell of this.appleCells) {
-      cell.classList.remove('hinted')
+    for (const mark of this.marks) {
+      mark.remove()
     }
+    this.marks.length = 0
   }
 
+  // the hint: marching ants around the suggested rect (static dashes under
+  // Reduced motion, per the CSS); positioned in % so it tracks board resizes
   showHint(rect: Rect): void {
     this.clearMarks()
-    this.mark(rect, 'hinted')
+    const ants = document.createElementNS(SVG_NS, 'svg')
+    ants.setAttribute('class', 'hint-ants')
+    ants.setAttribute('viewBox', '0 0 100 100')
+    ants.setAttribute('preserveAspectRatio', 'none')
+    ants.setAttribute('aria-hidden', 'true')
+    this.placeOver(ants, rect, 2)
+    const outline = document.createElementNS(SVG_NS, 'rect')
+    outline.setAttribute('x', '0')
+    outline.setAttribute('y', '0')
+    outline.setAttribute('width', '100')
+    outline.setAttribute('height', '100')
+    outline.setAttribute('vector-effect', 'non-scaling-stroke')
+    ants.appendChild(outline)
+    this.grid.appendChild(ants)
+    this.marks.push(ants)
   }
 
+  // the reveal: a green outline per remaining solution rect (never overlapping,
+  // per the greedy non-overlapping solution sample); the 2px inset keeps
+  // edge-adjacent outlines from touching, so each rect reads as its own
   showReveal(rects: Rect[]): void {
     for (const rect of rects) {
-      this.mark(rect, 'reveal')
+      const outline = document.createElement('div')
+      outline.className = 'reveal-outline'
+      this.placeOver(outline, rect, 2)
+      this.grid.appendChild(outline)
+      this.marks.push(outline)
     }
+  }
+
+  private placeOver(el: HTMLElement | SVGElement, rect: Rect, insetPx = 0): void {
+    const { board } = this
+    const w = ((rect.c2 - rect.c1 + 1) / board.cols) * 100
+    const h = ((rect.r2 - rect.r1 + 1) / board.rows) * 100
+    el.style.left = `calc(${(rect.c1 / board.cols) * 100}% + ${insetPx}px)`
+    el.style.top = `calc(${(rect.r1 / board.rows) * 100}% + ${insetPx}px)`
+    el.style.width = `calc(${w}% - ${insetPx * 2}px)`
+    el.style.height = `calc(${h}% - ${insetPx * 2}px)`
   }
 
   private ensureTile(index: number, value: number): void {
@@ -200,76 +219,17 @@ export class BoardView {
     const cellRect = appleCell.getBoundingClientRect()
     const x0 = cellRect.left - clothRect.left + cellRect.width / 2
     const y0 = cellRect.top - clothRect.top + cellRect.height / 2
-    const s = clothRect.width / 512
-    const g = THROW_GRAVITY * s
-
-    // Every apple rises: vertical launch speed is uniform in [VY_MIN, VY_MAX],
-    // never downward. Sampled first because it caps the horizontal speed.
-    const vyMag = VY_MIN + Math.random() * (VY_MAX - VY_MIN)
-    const vy = -vyMag * s
-    // The 45° minimum launch angle forbids low+fast: a low arc caps vx at vy.
-    const vxCap = Math.min(VX_MAX, Math.max(VX_MIN, vyMag / MIN_LAUNCH_TAN))
-    // Three disjoint speed bands over [VX_MIN, vxCap]: 20% slow / 60% normal / 20% fast.
-    const roll = Math.random()
-    const band = (vxCap - VX_MIN) / BAND_COUNT
-    const lo = roll < BAND_SLOW_EDGE ? VX_MIN : roll < BAND_NORMAL_EDGE ? VX_MIN + band : VX_MIN + 2 * band
-    const vxBase = (lo + Math.random() * band) * (Math.random() < 0.5 ? -1 : 1)
-    const vx = vxBase * s
-    // Spin follows a diminishing power curve anchored at SPIN_BASE_DEG for the
-    // slowest apple; its direction matches the direction of travel.
-    const rotTotal = Math.sign(vxBase) * SPIN_BASE_DEG * Math.pow(Math.abs(vxBase) / VX_MIN, SPIN_EXPONENT)
-
-    const W = clothRect.width
-    const H = clothRect.height
     // rotation-safe margin: a spinning apple's half-diagonal exceeds its half-width
     const r = Math.max(cellRect.width, cellRect.height) * 0.75
-    let tExit = 4
-    if (vx > 0) tExit = Math.min(tExit, (W + r - x0) / vx)
-    else if (vx < 0) tExit = Math.min(tExit, (x0 + r) / -vx)
-    {
-      const a = 0.5 * g
-      const disc = vy * vy - 4 * a * (y0 - (H + r))
-      if (disc > 0) {
-        const t = (-vy + Math.sqrt(disc)) / (2 * a)
-        if (t > 0) tExit = Math.min(tExit, t)
-      }
-    }
-    tExit = Math.max(0.35, tExit)
-
-    const dur = tExit * 1000
-    // tExit is clamped to >= 0.35s, so the fixed pop always fits inside the flight.
-    const popOff = POP_MS / dur
-    const frames: Keyframe[] = [
-      { transform: 'scale(1)', offset: 0 },
-      { transform: 'scale(1.15)', offset: popOff, easing: 'ease-out' },
-    ]
-    const steps = 12
-    for (let i = 1; i <= steps; i++) {
-      const t = (i / steps) * tExit
-      const x = vx * t
-      const y = vy * t + 0.5 * g * t * t
-      frames.push({
-        transform: `translate(${x}px, ${y}px) rotate(${rotTotal * (i / steps)}deg) scale(1)`,
-        offset: popOff + (1 - popOff) * (i / steps),
-      })
-    }
+    const { frames, duration } = sampleThrow(x0, y0, clothRect.width, clothRect.height, r)
     this.flying.add(index)
-    appleCell.animate(frames, { duration: dur, fill: 'forwards' })
+    appleCell.animate(frames, { duration, fill: 'forwards' })
     const timer = window.setTimeout(() => {
       this.flightTimers.delete(index)
       appleCell.replaceChildren()
       this.flying.delete(index)
-    }, dur + 30)
+    }, duration + 30)
     this.flightTimers.set(index, timer)
-  }
-
-  private mark(rect: Rect, className: string): void {
-    const { board } = this
-    for (let r = rect.r1; r <= rect.r2; r++) {
-      for (let c = rect.c1; c <= rect.c2; c++) {
-        this.appleCells[r * board.cols + c].classList.add(className)
-      }
-    }
   }
 
   private toLocal(e: PointerEvent): { x: number; y: number } {

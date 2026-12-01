@@ -34,6 +34,10 @@
   --apple-deep: #b80f1a;
   --apple-shade: #8f0d16;
   --body-stroke: #9c1018;
+  --leaf-hi: #a5d94f;
+  --leaf-lo: #4f9b26;
+  --leaf-line: #3f7d1d;
+  --stem: #7c4a22;
   --zoom: 1;
   --space-1: 0.4rem;
   --space-2: 0.75rem;
@@ -60,6 +64,12 @@
 .apple-shade {
   fill: var(--apple-shade);
 }
+.leaf-hi {
+  stop-color: var(--leaf-hi);
+}
+.leaf-lo {
+  stop-color: var(--leaf-lo);
+}
 
 /* Settings: Light colors — softer apples only (the official's Light Colors
    leaves cloth, frame, and digit untouched), so only apple vars change */
@@ -70,6 +80,10 @@ html[data-colors='light'] {
   --apple-deep: #e2574f;
   --apple-shade: #b8564f;
   --body-stroke: #cf5a52;
+  --leaf-hi: #cdeba0;
+  --leaf-lo: #7fbc63;
+  --leaf-line: #5e9440;
+  --stem: #a5754a;
 }
 
 /* Settings: High contrast — maximum-strength separation: near-black text and
@@ -85,6 +99,10 @@ html[data-colors='high'] {
   --wood-edge: #0a0400;
   --paper: #ffffff;
   --body-stroke: #3d0409;
+  --leaf-hi: #8fc73a;
+  --leaf-lo: #3d7d1a;
+  --leaf-line: #1e4a0c;
+  --stem: #46280e;
 }
 
 html[data-colors='high'] .num {
@@ -406,12 +424,22 @@ button:focus-visible {
   overflow: hidden;
   container-type: inline-size;
   background-color: #f2f9e3;
+  user-select: none;
+}
+
+/* the gingham lives on a child layer: cqw on the cloth's own background would
+   skip the cloth (an element is never its own query container) and fall back
+   to the viewport, breaking the tile-to-apple ratio the design fixes */
+.board-cloth::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
   background-image: url('data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16"><rect width="12" height="12" fill="rgba(150,200,105,0.22)"/></svg>');
   background-size: 1.05cqw 1.05cqw;
   box-shadow:
     inset 0 3px 12px rgba(60, 90, 30, 0.3),
     inset 0 0 0 2px rgba(255, 255, 255, 0.6);
-  user-select: none;
 }
 
 .board {
@@ -425,6 +453,7 @@ button:focus-visible {
 }
 
 .timer-v {
+  position: relative;
   width: 12px;
   border-radius: 999px;
   background: rgba(74, 42, 16, 0.18);
@@ -502,12 +531,40 @@ button:focus-visible {
   filter: drop-shadow(0 2px 2px rgba(80, 35, 10, 0.28));
 }
 
-.cell.hinted svg {
-  filter: drop-shadow(0 0 6px rgba(43, 127, 255, 0.9));
+/* hint: marching ants around the suggested rect; static dashes under Reduced motion */
+.hint-ants {
+  position: absolute;
+  z-index: 2;
+  overflow: visible;
+  pointer-events: none;
 }
 
-.cell.reveal svg {
-  filter: drop-shadow(0 0 5px rgba(30, 158, 56, 0.9));
+.hint-ants rect {
+  fill: rgba(43, 127, 255, 0.1);
+  stroke: var(--hint);
+  stroke-width: 2;
+  stroke-dasharray: 6 4;
+  animation: hint-march 0.9s linear infinite;
+}
+
+@keyframes hint-march {
+  to {
+    stroke-dashoffset: -10;
+  }
+}
+
+html[data-motion='reduce'] .hint-ants rect {
+  animation: none;
+}
+
+/* reveal: one green outline per remaining solution rect */
+.reveal-outline {
+  position: absolute;
+  z-index: 2;
+  pointer-events: none;
+  border: 2px solid #1e9e38;
+  border-radius: 4px;
+  background: rgba(30, 158, 56, 0.1);
 }
 
 .selection {
@@ -763,6 +820,44 @@ button:focus-visible {
   min-width: 3.2em;
   text-align: right;
   font-weight: 800;
+}
+
+/* the showcase: two apples on a cloth scrap — the material of .board-cloth at
+   stage size, so Display states and the Motion preview read as the real thing.
+   Tile = 0.186 × the 72px cell, the board's cloth-relative tile:cell ratio */
+.showcase-stage {
+  position: relative;
+  align-self: center;
+  padding: 14px;
+  border-radius: 10px;
+  overflow: hidden;
+  background-color: #f2f9e3;
+  background-image: url('data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16"><rect width="12" height="12" fill="rgba(150,200,105,0.22)"/></svg>');
+  background-size: 13.4px 13.4px;
+  box-shadow:
+    inset 0 3px 12px rgba(60, 90, 30, 0.3),
+    inset 0 0 0 2px rgba(255, 255, 255, 0.6);
+  user-select: none;
+}
+
+.showcase-row {
+  position: relative;
+  display: flex;
+}
+
+.showcase-cell {
+  width: 72px;
+  height: 72px;
+}
+
+/* the simulated pointer: a Windows-style arrow cursor whose tip tracks the drag */
+.showcase-pointer {
+  position: absolute;
+  z-index: 3;
+  width: 18px;
+  height: 18px;
+  pointer-events: none;
+  filter: drop-shadow(0 1px 1px rgba(0, 0, 0, 0.35));
 }
 
 /* motion is resolved by settings.ts onto <html data-motion>: 'auto' follows

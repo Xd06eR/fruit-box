@@ -28,8 +28,8 @@
           <stop class="ab-deep" offset="100%" />
         </radialGradient>
         <linearGradient id="leaf-grad" x1="0" y1="0" x2="1" y2="1">
-          <stop offset="0" stop-color="#a5d94f" />
-          <stop offset="1" stop-color="#4f9b26" />
+          <stop class="leaf-hi" offset="0" />
+          <stop class="leaf-lo" offset="1" />
         </linearGradient>
         <clipPath id="apple-clip">
           <path d="M50 27 C44 20 28 18 19 30 C10 42 12 62 23 75 C32 86 44 89 50 82 C56 89 68 86 77 75 C88 62 90 42 81 30 C72 18 56 20 50 27 Z" />
@@ -38,8 +38,8 @@
           <path d="M50 27 C44 20 28 18 19 30 C10 42 12 62 23 75 C32 86 44 89 50 82 C56 89 68 86 77 75 C88 62 90 42 81 30 C72 18 56 20 50 27 Z" fill="none" stroke="var(--edge-rim, transparent)" stroke-width="var(--edge-rim-w, 0)" stroke-linejoin="round" />
           <path d="M50 27 C44 20 28 18 19 30 C10 42 12 62 23 75 C32 86 44 89 50 82 C56 89 68 86 77 75 C88 62 90 42 81 30 C72 18 56 20 50 27 Z" fill="none" stroke="var(--edge, transparent)" stroke-width="var(--edge-w, 0)" stroke-linejoin="round" />
           <path d="M50 27 C44 20 28 18 19 30 C10 42 12 62 23 75 C32 86 44 89 50 82 C56 89 68 86 77 75 C88 62 90 42 81 30 C72 18 56 20 50 27 Z" fill="url(#apple-body)" stroke="var(--body-stroke, #9c1018)" stroke-width="var(--body-stroke-w, 3)" stroke-linejoin="round" />
-          <path d="M50 24 C49 16 52 11 57 7" fill="none" stroke="#7c4a22" stroke-width="5" stroke-linecap="round" />
-          <path d="M53 21 C61 9 77 9 82 14 C78 26 62 30 53 21 Z" fill="url(#leaf-grad)" stroke="#3f7d1d" stroke-width="2" stroke-linejoin="round" />
+          <path d="M50 24 C49 16 52 11 57 7" fill="none" stroke="var(--stem)" stroke-width="5" stroke-linecap="round" />
+          <path d="M53 21 C61 9 77 9 82 14 C78 26 62 30 53 21 Z" fill="url(#leaf-grad)" stroke="var(--leaf-line)" stroke-width="2" stroke-linejoin="round" />
           <g clip-path="url(#apple-clip)">
             <ellipse class="apple-shade" cx="50" cy="88" rx="30" ry="18" opacity=".38" />
           </g>
