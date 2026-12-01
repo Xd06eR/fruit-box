@@ -18,6 +18,8 @@ const SPIN_EXPONENT = 0.5
 const BAND_COUNT = 3
 const BAND_SLOW_EDGE = 0.2
 const BAND_NORMAL_EDGE = 0.8
+// The pop is a fixed-duration feedback beat, independent of flight time.
+const POP_MS = 90
 
 export interface BoardViewOptions {
   interactive?: boolean
@@ -234,9 +236,12 @@ export class BoardView {
     }
     tExit = Math.max(0.35, tExit)
 
+    const dur = tExit * 1000
+    // tExit is clamped to >= 0.35s, so the fixed pop always fits inside the flight.
+    const popOff = POP_MS / dur
     const frames: Keyframe[] = [
       { transform: 'scale(1)', offset: 0 },
-      { transform: 'scale(1.15)', offset: 0.08, easing: 'ease-out' },
+      { transform: 'scale(1.15)', offset: popOff, easing: 'ease-out' },
     ]
     const steps = 12
     for (let i = 1; i <= steps; i++) {
@@ -245,10 +250,9 @@ export class BoardView {
       const y = vy * t + 0.5 * g * t * t
       frames.push({
         transform: `translate(${x}px, ${y}px) rotate(${rotTotal * (i / steps)}deg) scale(1)`,
-        offset: 0.08 + 0.92 * (i / steps),
+        offset: popOff + (1 - popOff) * (i / steps),
       })
     }
-    const dur = tExit * 1000
     this.flying.add(index)
     appleCell.animate(frames, { duration: dur, fill: 'forwards' })
     const timer = window.setTimeout(() => {

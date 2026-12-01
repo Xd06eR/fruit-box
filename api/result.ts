@@ -25,9 +25,16 @@ export function buildResultHtml(html: string, meta: ResultMeta): string {
   ].join('\n    ')
   const titleMarker = '<title>Fruit Box</title>'
   if (!html.includes(titleMarker)) throw new Error('index.html is missing the title marker')
-  if (!html.includes('</head>')) throw new Error('index.html is missing </head>')
   const titled = html.replace(titleMarker, `<title>${escapeHtml(meta.title)}</title>`)
-  return titled.replace('</head>', `    ${metaBlock}\n  </head>`)
+  // The shell's own SEO block is replaced, never appended to: a result page
+  // must carry exactly one description and one set of OG tags.
+  const seoStart = titled.indexOf('<!-- seo:start -->')
+  const seoEnd = titled.indexOf('<!-- seo:end -->')
+  if (seoStart === -1 || seoEnd === -1 || seoEnd < seoStart) {
+    throw new Error('index.html is missing the seo markers')
+  }
+  const blockEnd = seoEnd + '<!-- seo:end -->'.length
+  return `${titled.slice(0, seoStart)}<!-- seo:start -->\n    ${metaBlock}\n    <!-- seo:end -->${titled.slice(blockEnd)}`
 }
 
 function escapeHtml(text: string): string {

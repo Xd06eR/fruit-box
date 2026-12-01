@@ -1,3 +1,5 @@
+import { readFile } from 'node:fs/promises'
+
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
 import { encodeShareCode } from '../src/features/records'
@@ -42,6 +44,10 @@ describe('buildResultHtml', () => {
   <head>
     <meta charset="UTF-8" />
     <title>Fruit Box</title>
+    <!-- seo:start -->
+    <meta name="description" content="Shell description" />
+    <meta property="og:title" content="Fruit Box" />
+    <!-- seo:end -->
   </head>
   <body>
     <div id="app"></div>
@@ -50,7 +56,7 @@ describe('buildResultHtml', () => {
 </html>
 `
 
-  it('replaces the title and injects the meta block without touching the body', () => {
+  it('replaces the title and the shell seo block without touching the body', () => {
     const meta = metaFor(CODE, 'https://fruit-box.example')
     const html = buildResultHtml(fixture, meta)
     expect(html).toContain(`<title>${meta.title}</title>`)
@@ -59,6 +65,10 @@ describe('buildResultHtml', () => {
     expect(html).toContain(`<meta property="og:title" content="${meta.title}" />`)
     expect(html).toContain('<meta name="twitter:card" content="summary_large_image" />')
     expect(html).toContain('<meta name="robots" content="noindex" />')
+    // the shell's own tags are replaced, never duplicated
+    expect(html).not.toContain('Shell description')
+    expect((html.match(/<meta name="description"/g) ?? []).length).toBe(1)
+    expect((html.match(/<meta property="og:title"/g) ?? []).length).toBe(1)
     expect(html.trimEnd().endsWith('</html>')).toBe(true)
     expect(html).toContain('<script type="module" src="/assets/index-abc.js"></script>')
     expect((html.match(/<head>/g) ?? []).length).toBe(1)
@@ -82,7 +92,19 @@ describe('buildResultHtml', () => {
     )
     expect(() =>
       buildResultHtml('<html><head><title>Fruit Box</title>', metaFor(null, 'https://e.example')),
-    ).toThrow(/missing <\/head>/)
+    ).toThrow(/seo markers/)
+  })
+
+  it('keeps the real shell description in sync with the metaFor fallback', async () => {
+    const shell = await readFile(new URL('../index.html', import.meta.url), 'utf8')
+    expect(shell).toContain(`content="${metaFor(null, 'https://e.example').description}"`)
+  })
+
+  it('keeps the real shell markers in place — losing them 500s every /r/ request', async () => {
+    const shell = await readFile(new URL('../index.html', import.meta.url), 'utf8')
+    expect(shell).toContain('<title>Fruit Box</title>')
+    expect(shell).toContain('<!-- seo:start -->')
+    expect(shell).toContain('<!-- seo:end -->')
   })
 })
 
@@ -92,12 +114,11 @@ describe('handler', () => {
     vi.unstubAllGlobals()
   })
 
+  const STUB_SHELL =
+    '<!doctype html><html><head><title>Fruit Box</title><!-- seo:start --><!-- seo:end --></head><body></body></html>'
+
   function stubIndexHtml() {
-    const fetchMock = vi.fn().mockResolvedValue(
-      new Response('<!doctype html><html><head><title>Fruit Box</title></head><body></body></html>', {
-        status: 200,
-      }),
-    )
+    const fetchMock = vi.fn().mockResolvedValue(new Response(STUB_SHELL, { status: 200 }))
     vi.stubGlobal('fetch', fetchMock)
     return fetchMock
   }
@@ -140,11 +161,7 @@ describe('handler', () => {
     const fetchMock = vi
       .fn()
       .mockRejectedValueOnce(new Error('boom'))
-      .mockResolvedValue(
-        new Response('<!doctype html><html><head><title>Fruit Box</title></head><body></body></html>', {
-          status: 200,
-        }),
-      )
+      .mockResolvedValue(new Response(STUB_SHELL, { status: 200 }))
     vi.stubGlobal('fetch', fetchMock)
     const first = await handler.fetch(new Request(`https://fruit-box.example/api/result?code=${CODE}`))
     expect(first.status).toBe(500)
