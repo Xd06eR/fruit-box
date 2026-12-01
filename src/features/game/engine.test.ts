@@ -149,6 +149,18 @@ describe('undoMove', () => {
     expect(state.stuck).toBe(false)
   })
 
+  it('keeps granted time on undo; re-clearing grants again', () => {
+    const blitz = createGame({ mode: 'blitz', board: SMALL })
+    const cleared = applySelection(blitz, ROW_RECT).state
+    expect(cleared.timeGranted).toBe(61_000)
+    const undone = undoMove(cleared).state
+    expect(undone.timeLeft).toBe(61_000)
+    expect(undone.timeGranted).toBe(61_000)
+    const recleared = applySelection(undone, ROW_RECT).state
+    expect(recleared.timeLeft).toBe(62_000)
+    expect(recleared.timeGranted).toBe(62_000)
+  })
+
   it('refuses when the quota is exhausted', () => {
     const board = makeBoard(2, 6, [1, 9, 2, 8, 3, 7, 4, 6, 5, 5, 9, 1])
     let game = createGame({ mode: 'classic', board })
