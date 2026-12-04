@@ -12,15 +12,3 @@ Entry statuses: 🟡 OPEN · 🟢 RULED · ⛔ BLOCKED. Per-ruling marker: ⚠�
 
 **Open:**
 - Q1 — fix the drag band (and audit the throw geometry) in local px, mirroring the showcase's `offset*` approach
-
-## 07. First-run intro prompt
-
-**Status:** 🟢 RULED
-
-**Context:** the baked first-run behavior (ADR-0036) boots straight into the How-to-play screen — a sudden page switch the owner finds weird and confusing. Normal games ask first: a dialog on first boot asking whether the player is new — new players click through to the help page, players who already know the game skip it.
-
-- R1: Form = a dialog on the end-of-game overlay's pattern (dimmed backdrop + centered paper panel), shown over the rendered menu — no blank intermediate screen, no third screen
-- R2: Copy = heading "First time playing Fruit Box?" with two buttons: "How to play" (enters the help screen) and "I know how to play" (closes the dialog onto the menu); no dismiss without choosing — no close button, backdrop and Esc inert — so an unanswered dismiss never leaves the flag ambiguous
-- R3: Marking = both choices set `helpSeen` true (skip answers "not new", entering help answers "new" — the dialog's job is done either way); it never reappears once answered, and clearing storage resets it like any new install; the help screen's own Back keeps marking too (idempotent)
-- R4: Trigger = whenever the menu renders while `helpSeen` is false — the plain boot path, or returning to the menu from the result screen (the result page itself never shows the dialog; a shared link keeps its precedence, and the prompt waits until the new player actually heads to the menu)
-- R5: The dialog is not a screen — the never-a-modal rule (ADR-0009) governs screens (Settings), while overlays over a live screen are the app's established dialog form (the end-of-game overlay)

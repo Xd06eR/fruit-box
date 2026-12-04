@@ -1,4 +1,4 @@
-# 0036 — Help entry: menu button plus first-run auto-show
+# 0036 — Help entry: menu button plus first-run prompt
 
 **Status:** accepted
 
@@ -9,3 +9,5 @@
 **Considered options.** A menu button only (rejected: new players never find it unprompted); first-run only (rejected: no permanent path back); a separate storage key for the flag (rejected: the settings store's tolerant parsing already defaults missing fields, so a new key buys nothing and adds a second persistence path).
 
 **Consequences.** Existing installs see the help screen once on their next boot (the flag defaults false on their stored shape), then never again unless they choose it. The Back mark is idempotent, so menu-entered visits re-mark a flag already set.
+
+**Amendment.** The first-run auto-show clause is replaced by ADR-0037: a first run now lands on the menu with the intro prompt over it, and the help screen is entered from the prompt's How to play choice; the two-entries core, the result-link precedence, and the `helpSeen` fold-in all stand. The Consequences sentence about existing installs seeing the help screen once no longer holds: they see the prompt once instead.
