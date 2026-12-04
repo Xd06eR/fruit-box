@@ -3,11 +3,13 @@
 //   data-motion="reduce|full"  data-colors="light|high" (absent = normal)
 // Zoom is applied as CSS `zoom` on <body> so every unit (px, rem, cqw, vw)
 // scales uniformly — root font-size scaling would miss the board's cqw/vw sizes.
+// Also persists the first-run helpSeen flag: storage only, never an attribute.
 
 export interface Settings {
   motion: 'auto' | 'on' | 'off'
   colors: 'normal' | 'light' | 'high'
   zoom: number
+  helpSeen: boolean
 }
 
 export const ZOOM_MIN = 50
@@ -15,7 +17,7 @@ export const ZOOM_MAX = 200
 export const ZOOM_STEP = 10
 
 const STORAGE_KEY = 'fruit-box.settings.v1'
-const DEFAULTS: Settings = { motion: 'auto', colors: 'normal', zoom: 100 }
+const DEFAULTS: Settings = { motion: 'auto', colors: 'normal', zoom: 100, helpSeen: false }
 
 const osMotion = window.matchMedia('(prefers-reduced-motion: reduce)')
 
@@ -35,6 +37,7 @@ function parseSettings(raw: unknown): Settings {
     motion: s.motion === 'on' || s.motion === 'off' ? s.motion : 'auto',
     colors: s.colors === 'light' || s.colors === 'high' ? s.colors : 'normal',
     zoom: clampZoom(typeof s.zoom === 'number' ? s.zoom : DEFAULTS.zoom),
+    helpSeen: s.helpSeen === true,
   }
 }
 

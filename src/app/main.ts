@@ -16,6 +16,8 @@ import { boardFromPayload, decodeShareCode, parseRecords, payloadFromGame, updat
 import type { Records, SharePayload } from '@/features/records'
 
 import { BoardView } from './boardView'
+import { HELP_SCENES } from './helpScenes'
+import type { HelpSceneSpec } from './helpScenes'
 import { playClear, playClick, playInvalid } from './sound'
 import { shareResultLink } from './shareLink'
 import { getSettings, initSettings, motionReduced, updateSettings, ZOOM_MAX, ZOOM_MIN, ZOOM_STEP } from './settings'
@@ -70,6 +72,35 @@ const SHOWCASE_SPEED = 0.625
 // a 240ms sum-10 hold
 const SHOWCASE_SWEEP_MS = 200
 const SHOWCASE_HOLD_MS = 240
+
+function makeAppleCell(digit: string, extraClass: string): HTMLElement {
+  const cell = el('div', `cell ${extraClass}`)
+  const svg = document.createElementNS(SVG_NS, 'svg')
+  svg.setAttribute('viewBox', '0 0 100 100')
+  svg.setAttribute('aria-hidden', 'true')
+  const use = document.createElementNS(SVG_NS, 'use')
+  use.setAttribute('href', '#apple')
+  svg.appendChild(use)
+  cell.append(svg, el('span', 'num', digit))
+  return cell
+}
+
+// a Windows-style arrow cursor; the tip sits at the viewBox's top-left
+function makePointerCursor(): SVGElement {
+  const pointer = document.createElementNS(SVG_NS, 'svg')
+  pointer.setAttribute('class', 'showcase-pointer')
+  pointer.setAttribute('viewBox', '0 0 24 24')
+  pointer.setAttribute('aria-hidden', 'true')
+  const path = document.createElementNS(SVG_NS, 'path')
+  path.setAttribute('d', 'M2 1 L2 18 L6.6 14 L9.6 21.5 L12.3 20.3 L9.3 13 L15.5 13 Z')
+  path.setAttribute('fill', '#fff')
+  path.setAttribute('stroke', '#1a1a1a')
+  path.setAttribute('stroke-width', '1.2')
+  path.setAttribute('stroke-linejoin', 'round')
+  pointer.appendChild(path)
+  pointer.setAttribute('hidden', '')
+  return pointer
+}
 
 function playShowcase(stage: HTMLElement, cells: HTMLElement[], band: HTMLElement, pointer: SVGElement): void {
   const run = ++showcaseRun
@@ -159,6 +190,98 @@ function playShowcase(stage: HTMLElement, cells: HTMLElement[], band: HTMLElemen
       for (const cell of cells) cell.getAnimations().forEach((a) => a.cancel())
     }, maxDuration + 30)
   }, sweepMs + SHOWCASE_HOLD_MS)
+}
+
+// A help figure: a mid-game scrap staged with the real board components, so the
+// picture is the game's look by construction and the Display settings re-skin
+// it live. Each scene freezes at its teaching beat — the apples never clear.
+function buildHelpScene(spec: HelpSceneSpec): { root: HTMLElement; play: () => void } {
+  const root = el('div', 'help-scene')
+  // a visual aid only: the section text carries the same information
+  root.setAttribute('aria-hidden', 'true')
+  const cellAt: HTMLElement[][] = []
+  const enclosed: HTMLElement[] = []
+  spec.grid.forEach((rowText, r) => {
+    const row = rowText.split(' ').map((token, c) => {
+      const cell = token === '.' ? el('div', 'cell help-cell') : makeAppleCell(token, 'help-cell')
+      const inTarget =
+        r >= spec.target.r1 && r <= spec.target.r2 && c >= spec.target.c1 && c <= spec.target.c2
+      if (inTarget && token !== '.') enclosed.push(cell)
+      root.append(cell)
+      return cell
+    })
+    cellAt.push(row)
+  })
+  const band = el('div', 'selection')
+  band.hidden = true
+  const pointer = makePointerCursor()
+  root.append(band, pointer)
+
+  let run = 0
+  const play = (): void => {
+    run += 1
+    const myRun = run
+    // geometry in local px via offset*: getBoundingClientRect returns post-zoom
+    // px under the app's zoom setting, while style and WAAPI px are local
+    const from = cellAt[spec.target.r1][spec.target.c1]
+    const to = cellAt[spec.target.r2][spec.target.c2]
+    const pad = 4
+    const x1 = from.offsetLeft - pad
+    const y1 = from.offsetTop - pad
+    const x2 = to.offsetLeft + to.offsetWidth + pad
+    const y2 = to.offsetTop + to.offsetHeight + pad
+    for (const a of band.getAnimations()) a.cancel()
+    for (const a of pointer.getAnimations()) a.cancel()
+    band.classList.remove('sum10')
+    for (const cell of enclosed) cell.classList.remove('selected')
+    // the frozen frame sits in percent of the scene so it tracks the fluid
+    // cells through resizes — the same pattern as the game's hint/reveal marks
+    const freeze = (): void => {
+      const w = root.offsetWidth
+      const h = root.offsetHeight
+      band.getAnimations().forEach((a) => a.cancel())
+      pointer.getAnimations().forEach((a) => a.cancel())
+      band.style.left = `${((x1 / w) * 100).toFixed(2)}%`
+      band.style.top = `${((y1 / h) * 100).toFixed(2)}%`
+      band.style.width = `${(((x2 - x1) / w) * 100).toFixed(2)}%`
+      band.style.height = `${(((y2 - y1) / h) * 100).toFixed(2)}%`
+      band.hidden = false
+      if (spec.sum10) band.classList.add('sum10')
+      for (const cell of enclosed) cell.classList.add('selected')
+      pointer.style.left = `${(((x2 - 2) / w) * 100).toFixed(2)}%`
+      pointer.style.top = `${(((y2 - 1) / h) * 100).toFixed(2)}%`
+      pointer.removeAttribute('hidden')
+    }
+    if (motionReduced()) {
+      freeze()
+      return
+    }
+    // the showcase's human move: the band grows diagonally from the top-left
+    // corner while the pointer travels with the moving corner, then the scene
+    // freezes at the beat
+    band.style.left = `${x1}px`
+    band.style.top = `${y1}px`
+    band.style.width = '0px'
+    band.style.height = '0px'
+    band.hidden = false
+    band.animate([{ width: '0px', height: '0px' }, { width: `${x2 - x1}px`, height: `${y2 - y1}px` }], {
+      duration: SHOWCASE_SWEEP_MS,
+      easing: 'ease-out',
+      fill: 'forwards',
+    })
+    pointer.style.left = `${x1 - 2}px`
+    pointer.style.top = `${y1 - 1}px`
+    pointer.removeAttribute('hidden')
+    pointer.animate(
+      [{ transform: 'translate(0px, 0px)' }, { transform: `translate(${x2 - x1}px, ${y2 - y1}px)` }],
+      { duration: SHOWCASE_SWEEP_MS, easing: 'ease-out', fill: 'forwards' },
+    )
+    window.setTimeout(() => {
+      if (myRun !== run) return
+      freeze()
+    }, SHOWCASE_SWEEP_MS + 10)
+  }
+  return { root, play }
 }
 
 function loadRecords(): Records {
@@ -266,12 +389,19 @@ function renderMenu(): void {
   menu.append(seedRow)
   menu.append(el('p', 'seed-hint', 'Play a friend\'s seed (Classic mode)'))
 
+  const menuActions = el('div', 'menu-actions')
+  const helpBtn = btn('menu-help', 'How to play')
+  helpBtn.addEventListener('click', () => {
+    playClick()
+    renderHelp()
+  })
   const settingsBtn = btn('menu-settings', 'Settings')
   settingsBtn.addEventListener('click', () => {
     playClick()
     renderSettings()
   })
-  menu.append(settingsBtn)
+  menuActions.append(helpBtn, settingsBtn)
+  menu.append(menuActions)
 
   app.append(menu)
 }
@@ -295,33 +425,10 @@ function renderSettings(): void {
   // a visual demo only: the radio hints carry the same information for AT
   stage.setAttribute('aria-hidden', 'true')
   const stageRow = el('div', 'showcase-row')
-  const makeShowcaseCell = (digit: string): HTMLElement => {
-    const cell = el('div', 'cell showcase-cell')
-    const svg = document.createElementNS(SVG_NS, 'svg')
-    svg.setAttribute('viewBox', '0 0 100 100')
-    svg.setAttribute('aria-hidden', 'true')
-    const use = document.createElementNS(SVG_NS, 'use')
-    use.setAttribute('href', '#apple')
-    svg.appendChild(use)
-    cell.append(svg, el('span', 'num', digit))
-    return cell
-  }
-  const stageCells = [makeShowcaseCell('3'), makeShowcaseCell('7')]
+  const stageCells = [makeAppleCell('3', 'showcase-cell'), makeAppleCell('7', 'showcase-cell')]
   const stageBand = el('div', 'selection')
   stageBand.hidden = true
-  // a Windows-style arrow cursor; the tip sits at the viewBox's top-left
-  const stagePointer = document.createElementNS(SVG_NS, 'svg')
-  stagePointer.setAttribute('class', 'showcase-pointer')
-  stagePointer.setAttribute('viewBox', '0 0 24 24')
-  stagePointer.setAttribute('aria-hidden', 'true')
-  const cursorPath = document.createElementNS(SVG_NS, 'path')
-  cursorPath.setAttribute('d', 'M2 1 L2 18 L6.6 14 L9.6 21.5 L12.3 20.3 L9.3 13 L15.5 13 Z')
-  cursorPath.setAttribute('fill', '#fff')
-  cursorPath.setAttribute('stroke', '#1a1a1a')
-  cursorPath.setAttribute('stroke-width', '1.2')
-  cursorPath.setAttribute('stroke-linejoin', 'round')
-  stagePointer.appendChild(cursorPath)
-  stagePointer.setAttribute('hidden', '')
+  const stagePointer = makePointerCursor()
   stageRow.append(stageCells[0], stageCells[1], stageBand, stagePointer)
   stage.append(stageRow)
   screen.append(stage)
@@ -434,6 +541,124 @@ function renderSettings(): void {
   })
 
   screen.append(motionGroup, displayGroup, zoomGroup, back)
+  app.append(screen)
+  title.focus()
+}
+
+function renderHelp(): void {
+  stopTimer()
+  game = null
+  view?.destroy()
+  view = null
+  app.replaceChildren()
+
+  const screen = el('div', 'help')
+  const title = el('h1', 'title', 'How to play')
+  title.tabIndex = -1
+  screen.append(title)
+
+  const scenePlays = new Map<Element, () => void>()
+  // each scene auto-plays once when it scrolls into view; Back disconnects
+  const helpObserver = new IntersectionObserver(
+    (entries) => {
+      for (const entry of entries) {
+        if (!entry.isIntersecting) continue
+        helpObserver.unobserve(entry.target)
+        scenePlays.get(entry.target)?.()
+      }
+    },
+    { threshold: 0.5 },
+  )
+  const sceneFigure = (spec: HelpSceneSpec): HTMLElement => {
+    const scene = buildHelpScene(spec)
+    const replay = btn('help-replay', 'Replay animation')
+    replay.addEventListener('click', () => {
+      playClick()
+      scene.play()
+    })
+    const figure = el('div', 'help-figure')
+    figure.append(scene.root, replay)
+    scenePlays.set(scene.root, scene.play)
+    // Reduced motion is the static end frame from first paint, never a
+    // scroll-triggered state jump; the rAF waits for attach, because offset
+    // geometry reads 0 on a detached subtree
+    if (motionReduced()) requestAnimationFrame(() => scene.play())
+    else helpObserver.observe(scene.root)
+    return figure
+  }
+  const section = (heading: string, ...children: (HTMLElement | string)[]): HTMLElement => {
+    const s = el('section', 'help-section')
+    s.append(el('h2', undefined, heading))
+    for (const child of children) {
+      s.append(typeof child === 'string' ? el('p', undefined, child) : child)
+    }
+    return s
+  }
+
+  const modesTable = document.createElement('table')
+  modesTable.className = 'help-table'
+  const headRow = document.createElement('tr')
+  for (const label of ['Mode', 'Time', 'Undo', 'Hint']) {
+    const th = document.createElement('th')
+    th.textContent = label
+    headRow.append(th)
+  }
+  const thead = document.createElement('thead')
+  thead.append(headRow)
+  const tbody = document.createElement('tbody')
+  const modeRows = [
+    ['Classic', '120 seconds', '3 per game', '3 per game'],
+    ['Blitz', '60 seconds · +1s back per clear', '3 per game', '3 per game'],
+    ['Zen', 'Untimed', 'Unlimited', 'Unlimited'],
+  ]
+  for (const row of modeRows) {
+    const tr = document.createElement('tr')
+    for (const cellText of row) {
+      const td = document.createElement('td')
+      td.textContent = cellText
+      tr.append(td)
+    }
+    tbody.append(tr)
+  }
+  modesTable.append(thead, tbody)
+
+  screen.append(
+    section('The goal', 'Clear apples by enclosing groups whose numbers add up to exactly 10.'),
+    section(
+      'The drag',
+      'Press and drag anywhere on the board to draw a rectangle. Every apple inside gets a yellow edge.',
+      sceneFigure(HELP_SCENES.drag),
+    ),
+    section(
+      'The release',
+      'The rectangle turns red the moment the numbers inside total exactly 10 — release to clear them. Any other total clears nothing.',
+      sceneFigure(HELP_SCENES.release),
+    ),
+    section(
+      'Gaps are fine',
+      "Apples don't need to touch. Cleared cells stay empty, count as 0, and never block a rectangle — only the apples inside count.",
+      sceneFigure(HELP_SCENES.gaps),
+    ),
+    section('Scoring', '1 point per cleared apple. Clear all 170 for a Perfect!'),
+    section(
+      'Modes and tools',
+      modesTable,
+      'Hint marks the largest rectangle that still totals 10. When no rectangle remains, the game offers Undo or End.',
+    ),
+    section(
+      'Seeds',
+      "Each game you start from the menu deals from a 6-character seed shown in the HUD. Type a friend's seed on the menu to play the identical board (Classic rules).",
+    ),
+  )
+
+  const back = btn('help-back', 'Back')
+  back.addEventListener('click', () => {
+    playClick()
+    helpObserver.disconnect()
+    updateSettings({ helpSeen: true })
+    renderMenu()
+  })
+  screen.append(back)
   app.append(screen)
   title.focus()
 }
@@ -781,6 +1006,9 @@ initSettings()
 const bootPath = RESULT_PATH.exec(location.pathname)
 if (bootPath) {
   renderResult(decodeShareCode(bootPath[1]))
+} else if (!getSettings().helpSeen) {
+  // Back on the help screen marks it seen
+  renderHelp()
 } else {
   renderMenu()
 }
