@@ -213,15 +213,18 @@ export class BoardView {
       return
     }
 
-    const cloth = appleCell.closest('.board-cloth')
+    const cloth = appleCell.closest<HTMLElement>('.board-cloth')
     if (cloth === null) return
     const clothRect = cloth.getBoundingClientRect()
     const cellRect = appleCell.getBoundingClientRect()
-    const x0 = cellRect.left - clothRect.left + cellRect.width / 2
-    const y0 = cellRect.top - clothRect.top + cellRect.height / 2
+    // WAAPI px are local: derive the applied zoom from the cloth and convert
+    // the post-zoom rect measurements (same rule as toLocal)
+    const scale = clothRect.width / cloth.offsetWidth
+    const x0 = (cellRect.left - clothRect.left + cellRect.width / 2) / scale
+    const y0 = (cellRect.top - clothRect.top + cellRect.height / 2) / scale
     // rotation-safe margin: a spinning apple's half-diagonal exceeds its half-width
-    const r = Math.max(cellRect.width, cellRect.height) * 0.75
-    const { frames, duration } = sampleThrow(x0, y0, clothRect.width, clothRect.height, r)
+    const r = (Math.max(cellRect.width, cellRect.height) * 0.75) / scale
+    const { frames, duration } = sampleThrow(x0, y0, cloth.offsetWidth, cloth.offsetHeight, r)
     this.flying.add(index)
     appleCell.animate(frames, { duration, fill: 'forwards' })
     const timer = window.setTimeout(() => {
@@ -234,25 +237,28 @@ export class BoardView {
 
   private toLocal(e: PointerEvent): { x: number; y: number } {
     const rect = this.grid.getBoundingClientRect()
-    return { x: e.clientX - rect.left, y: e.clientY - rect.top }
+    // clientX and rects are post-zoom px under the app's zoom setting, while
+    // style px are local: derive the applied zoom and convert
+    const scale = rect.width / this.grid.offsetWidth
+    return { x: (e.clientX - rect.left) / scale, y: (e.clientY - rect.top) / scale }
   }
 
   // cells whose centers fall inside the pixel drag rect, as an inclusive cell-space rect
+  // (local px throughout, matching toLocal)
   private dragRect(a: { x: number; y: number }, b: { x: number; y: number }): Rect | null {
     const { board } = this
-    const box = this.grid.getBoundingClientRect()
-    const cellW = box.width / board.cols
-    const cellH = box.height / board.rows
+    const cellW = this.grid.offsetWidth / board.cols
+    const cellH = this.grid.offsetHeight / board.rows
     const x1 = Math.min(a.x, b.x)
     const y1 = Math.min(a.y, b.y)
     const x2 = Math.max(a.x, b.x)
     const y2 = Math.max(a.y, b.y)
-    const clampCol = (v: number) => Math.min(board.cols - 1, Math.max(0, v))
-    const clampRow = (v: number) => Math.min(board.rows - 1, Math.max(0, v))
-    const c1 = clampCol(Math.ceil(x1 / cellW - 0.5))
-    const c2 = clampCol(Math.floor(x2 / cellW - 0.5))
-    const r1 = clampRow(Math.ceil(y1 / cellH - 0.5))
-    const r2 = clampRow(Math.floor(y2 / cellH - 0.5))
+    // intersect with the grid, never clamp: a drag fully outside it (a margin
+    // drag) encloses no cell centers and must select nothing
+    const c1 = Math.max(0, Math.ceil(x1 / cellW - 0.5))
+    const c2 = Math.min(board.cols - 1, Math.floor(x2 / cellW - 0.5))
+    const r1 = Math.max(0, Math.ceil(y1 / cellH - 0.5))
+    const r2 = Math.min(board.rows - 1, Math.floor(y2 / cellH - 0.5))
     if (c1 > c2 || r1 > r2) return null
     return { r1, c1, r2, c2 }
   }
