@@ -404,6 +404,40 @@ function renderMenu(): void {
   menu.append(menuActions)
 
   app.append(menu)
+
+  // the first-run prompt: both choices mark helpSeen; the menu goes inert
+  // while it is up, so the prompt can only leave via an answer
+  if (!getSettings().helpSeen) {
+    const prompt = buildIntroPrompt(menu)
+    menu.inert = true
+    app.append(prompt)
+    prompt.querySelector<HTMLElement>('.intro-learn')?.focus()
+  }
+}
+
+function buildIntroPrompt(menu: HTMLElement): HTMLElement {
+  const overlay = el('div', 'overlay')
+  overlay.setAttribute('role', 'dialog')
+  overlay.setAttribute('aria-label', 'First time playing Fruit Box?')
+  const panel = el('div', 'overlay-panel')
+  panel.append(el('h2', 'overlay-title', 'First time playing Fruit Box?'))
+  const learn = btn('intro-learn', 'How to play')
+  learn.addEventListener('click', () => {
+    playClick()
+    updateSettings({ helpSeen: true })
+    renderHelp()
+  })
+  const skip = btn('intro-skip', 'I know how to play')
+  skip.addEventListener('click', () => {
+    playClick()
+    updateSettings({ helpSeen: true })
+    menu.inert = false
+    overlay.remove()
+    menu.querySelector<HTMLElement>('.mode-play')?.focus()
+  })
+  panel.append(learn, skip)
+  overlay.append(panel)
+  return overlay
 }
 
 function renderSettings(): void {
@@ -1006,9 +1040,6 @@ initSettings()
 const bootPath = RESULT_PATH.exec(location.pathname)
 if (bootPath) {
   renderResult(decodeShareCode(bootPath[1]))
-} else if (!getSettings().helpSeen) {
-  // Back on the help screen marks it seen
-  renderHelp()
 } else {
   renderMenu()
 }
