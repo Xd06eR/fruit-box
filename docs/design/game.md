@@ -1,6 +1,6 @@
 # Game design
 
-Fruit Box is a web recreation of [Game Saien's Fruit Box](https://en.gamesaien.com/game/fruit_box/) (the official game): drag a rectangle around apples whose digits total exactly 10 to clear them. This doc fixes the game rules, modes, seeds, stuck handling, end of game, and board generation. The visual system lives in [DESIGN.md](../../DESIGN.md); records and sharing live in [sharing.md](sharing.md).
+Fruit Box is a web recreation of [Game Saien's Fruit Box](https://en.gamesaien.com/game/fruit_box/) (the official game): drag a rectangle around apples whose digits total exactly 10 to clear them. This doc fixes the game rules, modes, seeds, stuck handling, end of game, and board generation.
 
 ## Faithful core
 

@@ -7,7 +7,7 @@
 - **Space/industry:** casual web puzzle (Game Saien, Two Dots, NYT Games).
 - **Project type:** web app (game).
 - **Fidelity stance:** game rules and experience follow the official; visuals are judged on their own merit, never on official fidelity.
-- **Mode per surface:** menu / game / result = Operate (task-focused tool UI); the Open Graph (OG) preview card = Experience (expressive showcase).
+- **Mode per surface:** menu / game / result = Operate (task-focused tool UI); help = Read (how-to reference); the Open Graph (OG) preview card = Experience (expressive showcase).
 
 ## Aesthetic Direction
 
@@ -67,12 +67,16 @@
 
 ## Settings
 
-- **Screen:** its own screen, never a modal (the app's view switching already covers it); a Settings button fixed at the menu's top-right corner enters, Back returns. Controls are native labeled inputs — radio groups and a range slider with a live output — grouped in fieldsets, each option a short bold label plus one small hint line (0.85rem, weight 700, `--muted` on the paper surface — the mode-card hint's size and weight, recolored for paper).
+- **Controls:** native labeled inputs — radio groups and a range slider with a live output — grouped in fieldsets, each option a short bold label plus one small hint line (0.85rem, weight 700, `--muted` on the paper surface — the mode-card hint's size and weight, recolored for paper).
 - **Showcase:** one shared stage below the title previews the Display and Motion options — a gingham cloth scrap (14px padding, tile 13.4px = 0.186 × the 72px cell, the width-capped timed board's tile-to-cell ratio) holding two 72px digit-carrying apples (3 and 7, a sum-10 pair). The Display options re-skin it live (settings apply globally, so the stage inherits the active state); selecting or re-selecting a Motion option plays a one-shot preview: a simulated 18px arrow cursor drags the rubber band diagonally over the pair (200ms sweep, the band 4px outside the pair, the fill flipping red as the sweep lands and the apples taking the selected edge), holds 240ms from the sweep's end, then plays the outcome — Full plays the real throw model sampled at 0.625× the 512 reference scale, Reduced vanishes the apples instantly and returns them after 500ms; after a Full flight the apples return once both flights end (+30ms). The stage is aria-hidden (the option hints carry the same information), and its geometry is measured in local px so the preview holds at every zoom level.
 - **Motion group** (legend "Motion"): **Auto** ("Follows your device's motion setting"), **Reduced** ("No throw animation — apples vanish instantly"), **Full** ("Play all animations"). Resolution per [§Motion](#motion).
 - **Display group** (legend "Display"): **Normal** ("The standard look"), **Light colors** ("Paler, softer apples that are easier on the eyes"), **High contrast** ("Darker text and stronger outlines"). Palettes per [§Color](#color). One radio trio, not independent toggles: Light colors lowers contrast for eye comfort while High contrast raises it for legibility, so the two intents can never be active at once.
 - **Zoom group** (legend "Zoom"): one row, **App size** ("Make everything bigger or smaller (50%–200%)") — a slider from 50% to 200% in steps of 10, default 100%. Applied as CSS `zoom` on `<body>` so px, rem, cqw, and vw all scale uniformly (root font-size scaling would miss the board's cqw/vw sizes); `#app` divides its `100dvh` min-height by the zoom factor, so the app shell's min-height stays exactly viewport-height at any zoom. 100% applies no zoom.
-- **Persistence:** localStorage `fruit-box.settings.v1`, validated per field with defaults, applied at boot before the first screen renders. Storage tokens: `motion` is `'auto' | 'on' | 'off'` where `'on'` means Reduced and `'off'` means Full; `colors` is `'normal' | 'light' | 'high'`; `zoom` is the percent number. The current shape is the only standard: parsing is tolerant (recognized fields apply, unknown or legacy fields fall to defaults) and settings never carry migration code.
+
+## Help
+
+- **Figures:** The drag, The release, and Gaps are fine each carry a live staged scene built from the real board components (`.cell` with the apple SVG, the `.selection` band, a gingham cloth scrap), so the figure is the game's look by construction and the Display settings re-skin it; no image files, never a drawn illustration. Each scene is an 8×5 grid in a mid-game state (some cells already cleared) with fluid cells (a 532px max scene, the 64px reference cell) and a tile that scales with the scene (2.24% of its width = 0.186 × the reference cell, the width-capped timed board's tile-to-cell ratio). The band hugs its apples' bounding box. The scenes are aria-hidden; the section text carries the same information.
+- **Playback:** a scene sweeps like the Settings showcase — a simulated pointer drags the band from the rectangle's top-left to its bottom-right (200ms, the showcase's sweep) — then freezes at its beat: The drag yellow (4+2+1), The release red (2+3+5), Gaps are fine red across cleared cells (1+2+3+4); the apples never clear. The frozen frame sits in percent of the scene so it tracks resizes. Each scene auto-plays once when half of it scrolls into view and carries a Replay button; under Reduced motion the scene is the static end frame from first paint and the Replay button hides.
 
 ## Do's and Don'ts
 

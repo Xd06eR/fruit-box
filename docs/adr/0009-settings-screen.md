@@ -9,3 +9,5 @@
 **Considered options.** A modal dialog (rejected: it needs focus-trap machinery that the app's existing view switching makes unnecessary); info icons with tooltips carrying the explanations (rejected: hidden until interaction — the hints are short enough to stay visible inline at zero interaction cost).
 
 **Consequences.** Every future user option lands in the same screen and the same persistence path. The storage shape is versioned by its key; migrations between shapes happen at parse time, never by abandoning stored user choices.
+
+**Amendment.** The screen-shape clause (its own screen, never a modal) and the navigation clause (the top-right Settings button, Back returning) now live in [app.md §Settings screen](../design/app.md#settings-screen). The persistence clause now lives in [app.md §Settings store](../design/app.md#settings-store). The controls' visual presentation still lives in [DESIGN.md §Settings](../../DESIGN.md#settings), and every decision recorded above stands.

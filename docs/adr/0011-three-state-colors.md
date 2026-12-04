@@ -9,3 +9,5 @@
 **Considered options.** Independent checkboxes plus a precedence rule (rejected: an explicit legibility intent silently overridden — or silently winning — is worse than making the combination unselectable); recoloring cloth, frame, or digit in Light colors (rejected: the official lightens apples only); a mild darkening pass for High contrast (rejected in a live side-by-side against the maximum-strength candidate: it read as too light to be high contrast at all).
 
 **Consequences.** A future fourth state joins the same radio. Settings storage follows the latest-shape-is-the-standard rule: the parser validates per field and ignores anything the current shape does not recognize, so a stale payload from an older shape yields defaults for the missing fields and no migration code ever exists.
+
+**Amendment.** The storage-shape rule now lives in [app.md §Settings store](../design/app.md#settings-store). The `colors` token record now lives in the same section. The radio-trio decision and the palettes still live in [DESIGN.md §Color](../../DESIGN.md#color) and [DESIGN.md §Settings](../../DESIGN.md#settings), and both stand.

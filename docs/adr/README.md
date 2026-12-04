@@ -10,9 +10,9 @@
 | [0006](0006-share-payload-bit-packed.md) | Share payload is bit-packed into a fixed 144-char code | accepted | [sharing.md §Share payload](../design/sharing.md#share-payload) |
 | [0007](0007-throw-launch-model.md) | Throw launch model: banded speeds under a minimum launch angle | accepted | [DESIGN.md §Motion](../../DESIGN.md#motion) |
 | [0008](0008-throw-spin-curve.md) | Throw spin: diminishing power curve matched to travel | accepted | [DESIGN.md §Motion](../../DESIGN.md#motion) |
-| [0009](0009-settings-screen.md) | Settings as its own screen with localStorage persistence | accepted | [DESIGN.md §Settings](../../DESIGN.md#settings) |
-| [0010](0010-motion-override.md) | Motion preference: three-state override resolved onto data-motion | accepted | [DESIGN.md §Motion](../../DESIGN.md#motion), [DESIGN.md §Settings](../../DESIGN.md#settings) |
-| [0011](0011-three-state-colors.md) | Colors as one three-state choice (Normal / Light colors / High contrast) | accepted | [DESIGN.md §Color](../../DESIGN.md#color), [DESIGN.md §Settings](../../DESIGN.md#settings) |
+| [0009](0009-settings-screen.md) | Settings as its own screen with localStorage persistence | accepted | [DESIGN.md §Settings](../../DESIGN.md#settings); [app.md §Settings screen](../design/app.md#settings-screen); [app.md §Settings store](../design/app.md#settings-store) |
+| [0010](0010-motion-override.md) | Motion preference: three-state override resolved onto data-motion | accepted | [DESIGN.md §Motion](../../DESIGN.md#motion), [DESIGN.md §Settings](../../DESIGN.md#settings); [app.md §Settings store](../design/app.md#settings-store) |
+| [0011](0011-three-state-colors.md) | Colors as one three-state choice (Normal / Light colors / High contrast) | accepted | [DESIGN.md §Color](../../DESIGN.md#color), [DESIGN.md §Settings](../../DESIGN.md#settings); [app.md §Settings store](../design/app.md#settings-store) |
 | [0012](0012-digit-shadow-per-colors-state.md) | Board digit shadow per Colors state | accepted | [DESIGN.md §Color](../../DESIGN.md#color), [DESIGN.md §Do's and Don'ts](../../DESIGN.md#dos-and-donts) |
 | [0013](0013-ui-zoom-css-zoom.md) | UI zoom via CSS zoom on body | accepted | [DESIGN.md §Settings](../../DESIGN.md#settings) |
 | [0014](0014-pointer-only-interaction.md) | Interaction is pointer-only by design | accepted | [game.md §Non-goals](../design/game.md#non-goals) |
@@ -35,3 +35,6 @@
 | [0031](0031-end-overlay-hides.md) | The end overlay hides: View board, Reveal with marks, and the state-labeled exit | accepted | [game.md §End of game](../design/game.md#end-of-game) |
 | [0032](0032-hint-reveal-marks.md) | Hint and reveal speak rectangle: marching ants and solution outlines | accepted | [DESIGN.md §Color](../../DESIGN.md#color), [DESIGN.md §Motion](../../DESIGN.md#motion) |
 | [0033](0033-cloth-relative-gingham.md) | Gingham tile is cloth-relative: the child-layer fix and the constant ratio | accepted | [DESIGN.md §Color](../../DESIGN.md#color), [DESIGN.md §Settings](../../DESIGN.md#settings) |
+| [0034](0034-help-screen.md) | The help screen: one dedicated How-to-play page | accepted | [app.md §Help screen](../design/app.md#help-screen); [DESIGN.md §Help](../../DESIGN.md#help) |
+| [0035](0035-help-figures-staged-scenes.md) | Help figures are live staged scenes with one-shot sweep playback | accepted | [DESIGN.md §Help](../../DESIGN.md#help); [app.md §Help screen](../design/app.md#help-screen) |
+| [0036](0036-help-entry-first-run.md) | Help entry: menu button plus first-run auto-show | accepted | [app.md §Help screen](../design/app.md#help-screen); [app.md §Screens and boot](../design/app.md#screens-and-boot); [app.md §Settings store](../design/app.md#settings-store) |

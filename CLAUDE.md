@@ -19,6 +19,7 @@
 ## Visual design
 
 - Always read [DESIGN.md](DESIGN.md) before making any visual or UI decisions.
+- [DESIGN.md](DESIGN.md) carries visual design only; system design (screens, boot, storage, routing) lives in [docs/design/](docs/design/).
 - Do not deviate without explicit user approval.
 - When reviewing or QA-ing UI, flag code that does not match [DESIGN.md](DESIGN.md).
 

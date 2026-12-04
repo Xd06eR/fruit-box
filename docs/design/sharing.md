@@ -1,6 +1,6 @@
 # Sharing and records
 
-Records are local-only; sharing is a result link with an OG preview card. This doc fixes the records schema, the share payload codec, the site metadata, the result route, and the OG renderer. The game rules live in [game.md](game.md); the card's visual language lives in [DESIGN.md](../../DESIGN.md).
+Records are local-only; sharing is a result link with an OG preview card. This doc fixes the records schema, the share payload codec, the site metadata, the result route, and the OG renderer.
 
 ## Records (own record only, no backend)
 
