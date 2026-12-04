@@ -14,7 +14,7 @@
 | [0010](0010-motion-override.md) | Motion preference: three-state override resolved onto data-motion | accepted | [DESIGN.md §Motion](../../DESIGN.md#motion), [DESIGN.md §Settings](../../DESIGN.md#settings); [app.md §Settings store](../design/app.md#settings-store) |
 | [0011](0011-three-state-colors.md) | Colors as one three-state choice (Normal / Light colors / High contrast) | accepted | [DESIGN.md §Color](../../DESIGN.md#color), [DESIGN.md §Settings](../../DESIGN.md#settings); [app.md §Settings store](../design/app.md#settings-store) |
 | [0012](0012-digit-shadow-per-colors-state.md) | Board digit shadow per Colors state | accepted | [DESIGN.md §Color](../../DESIGN.md#color), [DESIGN.md §Do's and Don'ts](../../DESIGN.md#dos-and-donts) |
-| [0013](0013-ui-zoom-css-zoom.md) | UI zoom via CSS zoom on body | accepted | [DESIGN.md §Settings](../../DESIGN.md#settings) |
+| [0013](0013-ui-zoom-css-zoom.md) | UI zoom via CSS zoom on body | accepted | [DESIGN.md §Settings](../../DESIGN.md#settings); [app.md §Settings store](../design/app.md#settings-store) |
 | [0014](0014-pointer-only-interaction.md) | Interaction is pointer-only by design | accepted | [game.md §Non-goals](../design/game.md#non-goals) |
 | [0015](0015-no-grid-cloth-board.md) | One continuous cloth, no per-cell tiles | accepted | [DESIGN.md §Aesthetic Direction](../../DESIGN.md#aesthetic-direction), [DESIGN.md §Do's and Don'ts](../../DESIGN.md#dos-and-donts) |
 | [0016](0016-gingham-isolated-squares.md) | Gingham drawn as isolated squares | accepted | [DESIGN.md §Color](../../DESIGN.md#color) |

@@ -5,7 +5,7 @@ Fruit Box is a web recreation of [Game Saien's Fruit Box](https://en.gamesaien.c
 ## Faithful core
 
 - Board: 17x10 grid (170 cells), each cell a digit 1-9.
-- Move: drag an axis-aligned rectangle; every cell whose center lies inside the dragged rect is enclosed.
+- Move: drag an axis-aligned rectangle; exactly the cells whose centers lie inside the dragged rect are enclosed; a drag that stays outside the grid encloses nothing.
 - A move clears the enclosed cells exactly when their digits sum to exactly 10 and at least 2 uncleared cells are enclosed; a rectangle meeting both conditions is a valid rectangle.
 - Cleared cells become gaps: they count as 0 and do not block future rectangles.
 - Scoring: 1 point per cleared apple.

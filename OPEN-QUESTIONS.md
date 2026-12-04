@@ -4,28 +4,6 @@ The live register of design questions still in flight. Rulings land here as they
 
 Entry statuses: 🟡 OPEN · 🟢 RULED · ⛔ BLOCKED. Per-ruling marker: ⚠️ PROVISIONAL — depends on #NN Q#.
 
-## 06. Board drag band mispositioned under UI zoom
-
-**Status:** 🟢 RULED
-
-**Context:** with the Settings zoom at anything but 100%, the in-game rubber band draws at the wrong position and size: the drag handlers measure with `getBoundingClientRect()` (post-zoom px) but write `style.left/width` (local px), so at zoom 200% the band renders at twice the pointer's geometry (verified live with real mouse input during the settings-showcase pre-commit review; the selection logic itself is correct — only the band visual is off). The throw's flight geometry (`boardView.flyAway` reads rects for its bounds) shares the mixed-unit pattern. The Settings showcase had the same defect and fixed it with `offset*` local measurements; the board fix follows the same direction.
-
-- R1: One fix covers the drag band and the throw flight — same defect class (post-zoom px measured, local px consumed); at 50% zoom the throw mis-culls and apples vanish mid-air, violating DESIGN.md §Do's and Don'ts.
-- R2: All board geometry in local px, converted once at the boundary — `toLocal` divides by the live-derived factor (grid rect width ÷ `offsetWidth`), `dragRect`'s cell size switches to `offset*`, `flyAway` measures in local px. Mirrors the showcase's established pattern; the derived factor measures the applied zoom, never the stored setting; at 100% the factor is 1, so behavior there is unchanged.
-- R3: Verified live at 50/70/100/130/150/170/200% — synthetic PointerEvent drags asserting the band's local-px geometry against the pointer's, plus throw keyframes asserted within local-px bounds; the layout defect is invisible to the node-environment suite (no layout engine), so no new unit tests.
-
-**Open:** Q1 → settled by R1–R3
-
-## 09. Margin drag selects edge apples
-
-**Status:** 🟢 RULED
-
-**Context:** a drag may start anywhere on the board frame (DESIGN.md §Motion), but `dragRect` clamps its computed cell indices into the grid, so a drag entirely on the margin (cloth padding or wood) is manufactured into the nearest edge row or column and selects those apples — verified live: a drag in the cloth margin below the grid selected 3 bottom-row apples, and such a drag can even clear them when the edge sum hits 10 (user report: "it should not be that").
-
-- R1: A drag encloses only cells whose centers fall inside the pixel rect — `dragRect` intersects its computed range with the grid instead of clamping each endpoint, so a fully-outside drag returns null: no selection, no clear. The band still draws and the frame stays grabbable (the frame-drag ruling stands); a margin drag simply commits nothing.
-
-**Open:** none
-
 ## 10. Zoom breaks the board layout (apples shrink as zoom grows)
 
 **Status:** 🟡 OPEN
