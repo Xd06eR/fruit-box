@@ -13,20 +13,4 @@ Entry statuses: 🟡 OPEN · 🟢 RULED · ⛔ BLOCKED. Per-ruling marker: ⚠�
 **Open:**
 - Q1 — fix direction for the board layout formulas under zoom (unit-consistent formulas vs folding into per-level adaptation)
 
-**Interaction:** #08 owns the zoom control shape and the per-level adaptation plan; this entry's fix likely lands inside that adaptation work.
-
-## 08. Zoom as fixed levels
-
-**Status:** 🟢 RULED
-
-**Context:** the Settings Zoom control is a 50–200% slider in steps of 10. The app is weird at arbitrary sizes (user report) and a per-size layout adaptation is planned; fixed levels (50/75/100/125/150/175/200) are the game-standard shape and bound the adaptation surface to seven known scales.
-
-- R1: Stored off-level values fall to the default 100 — the store's standing rule (unknown or legacy fields fall to defaults) wins over snap-to-nearest, which would be migration code by another name.
-- R2: Scope is the control change only; per-level layout adaptation is separate work — the defect half already lives in #10, whose Q1 owns the fork between unit-consistent formulas and per-level tuning.
-- R3: The control is a dropdown — seven fixed levels (50/75/100/125/150/175/200) as explicit options; discreteness is visible upfront (a slider's snap is discoverable only by dragging), the dropdown is the game-standard scale picker, and the native `<select>` stays inside the settings screen's native-labeled-input vocabulary. The slider and its live output retire; storage stays the percent number.
-- R4: Presentation — the dropdown sits right-aligned in the row at natural height; the row is not a hit area: only the select opens the menu (the "App size" text is a plain span, the select named by `aria-labelledby`, not a `for` label), and the hint drops the range framing ("Make everything bigger or smaller"). The 44px stretched select, the whole-row pointer cursor, and the label activation all read as wrong feedback (user report); the radio rows keep whole-row activation because their row IS the label.
-
-**Open:**
-- Q1 → settled by R3
-- Q2 → settled by R1
-- Q3 → settled by R2
+**Interaction:** #08 baked the zoom control as seven fixed levels (ADR-0013 Amendment); this entry's fix likely lands inside the per-level layout adaptation that fixed-level decision was made to bound.
