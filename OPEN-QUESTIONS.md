@@ -17,11 +17,15 @@ Entry statuses: 🟡 OPEN · 🟢 RULED · ⛔ BLOCKED. Per-ruling marker: ⚠�
 
 ## 08. Zoom as fixed levels
 
-**Status:** 🟡 OPEN
+**Status:** 🟢 RULED
 
 **Context:** the Settings Zoom control is a 50–200% slider in steps of 10. The app is weird at arbitrary sizes (user report) and a per-size layout adaptation is planned; fixed levels (50/75/100/125/150/175/200) are the game-standard shape and bound the adaptation surface to seven known scales.
 
+- R1: Stored off-level values fall to the default 100 — the store's standing rule (unknown or legacy fields fall to defaults) wins over snap-to-nearest, which would be migration code by another name.
+- R2: Scope is the control change only; per-level layout adaptation is separate work — the defect half already lives in #10, whose Q1 owns the fork between unit-consistent formulas and per-level tuning.
+- R3: The control is a dropdown — seven fixed levels (50/75/100/125/150/175/200) as explicit options; discreteness is visible upfront (a slider's snap is discoverable only by dragging), the dropdown is the game-standard scale picker, and the native `<select>` stays inside the settings screen's native-labeled-input vocabulary. The slider and its live output retire; storage stays the percent number.
+
 **Open:**
-- Q1 — control shape at fixed levels: stepped slider vs segmented buttons vs radio group
-- Q2 — stored off-level values (e.g. 130): snap to nearest level vs fall to default 100
-- Q3 — scope: control change only vs including per-level layout adaptation (the weirdness catalog is pending — to be captured at the level set this entry confirms)
+- Q1 → settled by R3
+- Q2 → settled by R1
+- Q3 → settled by R2
