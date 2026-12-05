@@ -1,5 +1,7 @@
 import type { Board, Rect } from '@/features/game'
 
+import { dragRectCells, markGeometry } from './boardGeometry'
+import { isBoardTransposed } from './boardOrientation'
 import { motionReduced } from './settings'
 import { sampleThrow } from './throw'
 
@@ -90,9 +92,9 @@ export class BoardView {
   }
 
   setTimerFill(ratio: number): void {
-    if (this.timerFill) {
-      this.timerFill.style.height = `${Math.max(0, Math.min(1, ratio)) * 100}%`
-    }
+    // the CSS picks the axis (height on the vertical track, width in the
+    // compact horizontal state), so the JS stays orientation-agnostic
+    this.timerFill?.style.setProperty('--fill', `${Math.max(0, Math.min(1, ratio)) * 100}%`)
   }
 
   setBoard(board: Board): void {
@@ -142,13 +144,11 @@ export class BoardView {
   }
 
   private placeOver(el: HTMLElement | SVGElement, rect: Rect, insetPx = 0): void {
-    const { board } = this
-    const w = ((rect.c2 - rect.c1 + 1) / board.cols) * 100
-    const h = ((rect.r2 - rect.r1 + 1) / board.rows) * 100
-    el.style.left = `calc(${(rect.c1 / board.cols) * 100}% + ${insetPx}px)`
-    el.style.top = `calc(${(rect.r1 / board.rows) * 100}% + ${insetPx}px)`
-    el.style.width = `calc(${w}% - ${insetPx * 2}px)`
-    el.style.height = `calc(${h}% - ${insetPx * 2}px)`
+    const g = markGeometry(rect, this.board.cols, this.board.rows, isBoardTransposed())
+    el.style.left = `calc(${g.left}% + ${insetPx}px)`
+    el.style.top = `calc(${g.top}% + ${insetPx}px)`
+    el.style.width = `calc(${g.width}% - ${insetPx * 2}px)`
+    el.style.height = `calc(${g.height}% - ${insetPx * 2}px)`
   }
 
   private ensureTile(index: number, value: number): void {
@@ -243,24 +243,19 @@ export class BoardView {
     return { x: (e.clientX - rect.left) / scale, y: (e.clientY - rect.top) / scale }
   }
 
-  // cells whose centers fall inside the pixel drag rect, as an inclusive cell-space rect
-  // (local px throughout, matching toLocal)
+  // local px throughout, matching toLocal
   private dragRect(a: { x: number; y: number }, b: { x: number; y: number }): Rect | null {
-    const { board } = this
-    const cellW = this.grid.offsetWidth / board.cols
-    const cellH = this.grid.offsetHeight / board.rows
-    const x1 = Math.min(a.x, b.x)
-    const y1 = Math.min(a.y, b.y)
-    const x2 = Math.max(a.x, b.x)
-    const y2 = Math.max(a.y, b.y)
-    // intersect with the grid, never clamp: a drag fully outside it (a margin
-    // drag) encloses no cell centers and must select nothing
-    const c1 = Math.max(0, Math.ceil(x1 / cellW - 0.5))
-    const c2 = Math.min(board.cols - 1, Math.floor(x2 / cellW - 0.5))
-    const r1 = Math.max(0, Math.ceil(y1 / cellH - 0.5))
-    const r2 = Math.min(board.rows - 1, Math.floor(y2 / cellH - 0.5))
-    if (c1 > c2 || r1 > r2) return null
-    return { r1, c1, r2, c2 }
+    return dragRectCells(
+      a.x,
+      a.y,
+      b.x,
+      b.y,
+      this.grid.offsetWidth,
+      this.grid.offsetHeight,
+      this.board.cols,
+      this.board.rows,
+      isBoardTransposed(),
+    )
   }
 
   // live feedback: the band's fill turns red at exactly 10, enclosed apples get the edge

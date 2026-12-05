@@ -166,6 +166,9 @@ body {
   align-items: center;
   justify-content: center;
   padding: clamp(10px, 1.5vw, 18px);
+  /* the unnamed root container: the game screen's own gap is a cqw and an
+     element is never its own query container, so the anchor lives here */
+  container-type: inline-size;
 }
 
 button {
@@ -321,8 +324,16 @@ button:focus-visible {
 .game-screen {
   display: flex;
   flex-direction: column;
-  gap: clamp(10px, 1.4vw, 16px);
-  width: min(1220px, 100%, calc((100dvh - 150px) * 1.7));
+  gap: clamp(8px, 1.2cqw, 16px);
+  /* visibility-first with a playability floor: HUD + board stay on one screen
+     where the height allows; the board never goes narrower than 75% of the
+     available width — below that the height overflow scrolls instead. The dvh
+     term divides out the zoom (the #app min-height rule), so zoom reads as a
+     smaller local viewport */
+  width: min(1220px, 100%, max(calc((100dvh / var(--zoom) - 150px) * 1.7), 75%));
+  /* the named container the compact query keys on (media queries are
+     zoom-blind); the transpose keys on #app's data-board attribute instead */
+  container: game / inline-size;
 }
 
 .hud {
@@ -400,7 +411,7 @@ button:focus-visible {
 .board-host {
   width: 100%;
   aspect-ratio: 17 / 10;
-  padding: clamp(8px, 1.1vw, 16px);
+  padding: clamp(6px, 1.2cqw, 16px);
   background: linear-gradient(180deg, #a9713c 0%, #7c4c22 100%);
   border: 3px solid var(--wood-line);
   border-radius: 26px;
@@ -416,10 +427,10 @@ button:focus-visible {
 .board-cloth {
   position: relative;
   display: flex;
-  gap: clamp(22px, 2.4vw, 36px);
+  gap: clamp(12px, 2.6cqw, 36px);
   width: 100%;
   height: 100%;
-  padding: clamp(22px, 2.4vw, 36px);
+  padding: clamp(12px, 2.6cqw, 36px);
   border-radius: 16px;
   overflow: hidden;
   container-type: inline-size;
@@ -454,7 +465,7 @@ button:focus-visible {
 
 .timer-v {
   position: relative;
-  width: 12px;
+  width: clamp(8px, 1.2cqw, 14px);
   border-radius: 999px;
   background: rgba(74, 42, 16, 0.18);
   border: 2px solid var(--wood-line);
@@ -468,8 +479,70 @@ button:focus-visible {
 
 .timer-v-fill {
   width: 100%;
-  height: 100%;
+  height: var(--fill, 100%);
   background: linear-gradient(90deg, #7ed957, #37a94b);
+}
+
+/* compact state: below the breakpoint the HUD takes two deliberate rows and
+   the timer moves to a horizontal track above the grid (draining from the
+   right — the vertical track's from-the-top rotated), reclaiming its width
+   tax. The named container puts the HUD, cloth, and timer under one
+   breakpoint */
+@container game (max-width: 800px) {
+  .hud {
+    padding: 8px 10px;
+    gap: 8px 10px;
+  }
+  .hud-mode {
+    padding: 8px 12px;
+    letter-spacing: 0.1em;
+  }
+  .hud-score {
+    padding: 7px 12px;
+  }
+  .hud-seed {
+    padding: 7px 10px;
+  }
+  .hud-actions {
+    flex-basis: 100%;
+    justify-content: space-between;
+  }
+  .board-cloth {
+    flex-direction: column;
+  }
+  .timer-v {
+    order: -1;
+    width: 100%;
+    height: clamp(8px, 1.2cqw, 14px);
+    flex-direction: row;
+  }
+  .timer-v-fill {
+    width: var(--fill, 100%);
+    height: 100%;
+  }
+}
+
+/* portrait transpose: clearly-taller-than-wide screens (the data-board
+   attribute, set from the zoom-invariant viewport aspect) show the board as
+   10 cols × 17 rows — grid-auto-flow: column lays the row-major cells
+   transposed. The height-fit term is dropped: no phone fits 17 rows plus the
+   HUD, so width wins and the height scrolls. The gingham tile keeps its
+   pinned 0.1785 tile-to-cell ratio against the wider cells. Scoped to the
+   game screen: the result screen's replay board keeps the landscape
+   presentation */
+#app[data-board='portrait'] .game-screen {
+  width: min(1220px, 100%);
+}
+#app[data-board='portrait'] .game-screen .board-host {
+  aspect-ratio: 10 / 17;
+}
+#app[data-board='portrait'] .game-screen .board-cloth .layer {
+  grid-template-columns: repeat(10, 1fr);
+  grid-template-rows: repeat(17, 1fr);
+  grid-auto-flow: column;
+}
+#app[data-board='portrait'] .game-screen .board-cloth::before {
+  background-size: 1.79cqw 1.79cqw;
 }
 
 .layer {
@@ -737,12 +810,6 @@ html[data-motion='reduce'] .hint-ants rect {
   to {
     opacity: 1;
     transform: translate(-50%, 0);
-  }
-}
-
-@media (max-width: 640px) {
-  .hud-score {
-    padding: 7px 12px;
   }
 }
 

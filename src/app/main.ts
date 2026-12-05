@@ -15,6 +15,7 @@ import type { Board, GameState, Mode, Rect } from '@/features/game'
 import { boardFromPayload, decodeShareCode, parseRecords, payloadFromGame, updateBest } from '@/features/records'
 import type { Records, SharePayload } from '@/features/records'
 
+import { initBoardOrientation } from './boardOrientation'
 import { BoardView } from './boardView'
 import { HELP_SCENES } from './helpScenes'
 import type { HelpSceneSpec } from './helpScenes'
@@ -1037,6 +1038,7 @@ function renderResult(payload: SharePayload | null): void {
 }
 
 initSettings()
+initBoardOrientation()
 
 const bootPath = RESULT_PATH.exec(location.pathname)
 if (bootPath) {
