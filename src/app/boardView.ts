@@ -3,7 +3,7 @@ import type { Board, Rect } from '@/features/game'
 import { dragRectCells, markGeometry } from './boardGeometry'
 import { isBoardTransposed } from './boardOrientation'
 import { motionReduced } from './settings'
-import { sampleThrow } from './throw'
+import { sampleDirections, sampleThrow } from './throw'
 
 const SVG_NS = 'http://www.w3.org/2000/svg'
 
@@ -183,24 +183,29 @@ export class BoardView {
   private render(): void {
     const { board } = this
     let liveCount = 0
+    const clearedNow: number[] = []
     for (let i = 0; i < this.appleCells.length; i++) {
       const value = board.cells[i]
       if (value !== null) {
         liveCount += 1
         this.ensureTile(i, value)
       } else if (this.appleCells[i].querySelector('svg') !== null && !this.flying.has(i)) {
-        this.flyAway(i)
+        clearedNow.push(i)
       }
     }
+    // directions pair up within one clear (one left, one right per pair)
+    const dirs = sampleDirections(clearedNow.length)
+    clearedNow.forEach((index, k) => this.flyAway(index, dirs[k]))
     this.grid.setAttribute(
       'aria-label',
       `Fruit Box board, ${liveCount} of ${board.cells.length} apples remaining`,
     )
   }
 
-  // the throw: the cleared apple (with its digit) pops and flies a true parabola
-  // off the cloth, removed only once it is fully out of view
-  private flyAway(index: number): void {
+  // the throw: the cleared apple (with its digit) rises on a scripted arc,
+  // then real gravity owns the fall off the cloth, removed only once it is
+  // fully out of view
+  private flyAway(index: number, dir: 1 | -1): void {
     const appleCell = this.appleCells[index]
     const svg = appleCell.querySelector<SVGElement>('svg')
     if (svg === null) return
@@ -222,7 +227,7 @@ export class BoardView {
     const y0 = (cellRect.top - clothRect.top + cellRect.height / 2) / scale
     // rotation-safe margin: a spinning apple's half-diagonal exceeds its half-width
     const r = (Math.max(cellRect.width, cellRect.height) * 0.75) / scale
-    const { frames, duration } = sampleThrow(x0, y0, cloth.offsetWidth, cloth.offsetHeight, r)
+    const { frames, duration } = sampleThrow(x0, y0, cloth.offsetWidth, cloth.offsetHeight, r, dir)
     this.flying.add(index)
     appleCell.animate(frames, { duration, fill: 'forwards' })
     const timer = window.setTimeout(() => {

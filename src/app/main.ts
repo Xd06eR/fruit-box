@@ -23,7 +23,7 @@ import { playClear, playClick, playInvalid } from './sound'
 import { shareResultLink } from './shareLink'
 import { getSettings, initSettings, motionReduced, updateSettings, ZOOM_LEVELS } from './settings'
 import type { Settings } from './settings'
-import { sampleThrow } from './throw'
+import { sampleDirections, sampleThrow } from './throw'
 
 const STORAGE_KEY = 'fruit-box.records.v1'
 const TOTAL_CELLS = BOARD_ROWS * BOARD_COLS
@@ -168,7 +168,8 @@ function playShowcase(stage: HTMLElement, cells: HTMLElement[], band: HTMLElemen
       return
     }
     let maxDuration = 0
-    for (const cell of cells) {
+    const dirs = sampleDirections(cells.length)
+    for (const [k, cell] of cells.entries()) {
       const x0 = row.offsetLeft + cell.offsetLeft + cell.offsetWidth / 2
       const y0 = row.offsetTop + cell.offsetTop + cell.offsetHeight / 2
       const rr = Math.max(cell.offsetWidth, cell.offsetHeight) * 0.75
@@ -181,6 +182,7 @@ function playShowcase(stage: HTMLElement, cells: HTMLElement[], band: HTMLElemen
         stage.offsetWidth,
         stage.offsetHeight,
         rr,
+        dirs[k],
         512 * SHOWCASE_SPEED,
       )
       cell.animate(frames, { duration, fill: 'forwards' })
