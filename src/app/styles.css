@@ -525,11 +525,11 @@ button:focus-visible {
 /* portrait transpose: clearly-taller-than-wide screens (the data-board
    attribute, set from the zoom-invariant viewport aspect) show the board as
    10 cols × 17 rows — grid-auto-flow: column lays the row-major cells
-   transposed. The height-fit term is dropped: no phone fits 17 rows plus the
-   HUD, so width wins and the height scrolls. The gingham tile keeps its
-   pinned 0.1785 tile-to-cell ratio against the wider cells. Scoped to the
-   game screen: the result screen's replay board keeps the landscape
-   presentation */
+   transposed. The height-fit term drops out: fitting a 17-row board to
+   height would shrink cells hard for a no-scroll gain only in a narrow band
+   of near-square windows. The gingham tile keeps its pinned 0.1785
+   tile-to-cell ratio against the wider cells. Scoped to the game screen: the
+   result screen's replay board keeps the landscape presentation */
 #app[data-board='portrait'] .game-screen {
   width: min(1220px, 100%);
 }

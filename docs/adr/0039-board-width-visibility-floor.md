@@ -1,0 +1,11 @@
+# 0039 — Board width: visibility-first with a playability floor
+
+**Status:** accepted
+
+**Context.** With adaptation space-driven (ADR-0038), the board's width formula had to pick a priority for short screens: the old height-fit term `(100dvh - 150px) * 1.7` kept HUD and board on one screen but strangled a landscape phone's board to 408px on an 844px-wide viewport, while dropping the term entirely would regress the 1280×800 desktop's exact one-screen fit at 100% zoom.
+
+**Decision.** The board width is `min(1220px, 100%, max(calc((100dvh / var(--zoom) - 150px) * 1.7), 75%))`: the height-fit term wins where it fits (the 1280×800 desktop's exact one-screen fit at 100%; past it the 1220px cap governs), and the 75% floor wins where the height term would strangle — landscape phones and high zoom alike — so the board takes at least 75% of the available width and the height overflow scrolls vertically. In the portrait transpose the height term drops out entirely: a 17-row board fit to height would shrink cells hard for a no-scroll gain only in a narrow band of near-square windows, so width wins and the height overflows to scrolling when it must. Canonical spec: [DESIGN.md §Layout](../../DESIGN.md#layout).
+
+**Considered options.** Pure growth (rejected: dropping the height term regresses the desktop 100% one-screen fit to scrolling); a hard height cap with no floor (rejected: keeps the landscape phone strangled — measured 18px cells); floor values of 65% and 85% (rejected in a live side-by-side, measured: 65% starves the landscape-phone board at 28px cells against the chosen 32.4px, and 85% deepens the scroll to 165px against 118px at 844×390 and to 138px against 68px at 200% zoom on 1280×800); a minimum cell size with horizontal scrolling below it (rejected: hidden columns break the whole-field scanning the game is played by, and sideways scroll fights the drag gesture on touch).
+
+**Consequences.** At 200% zoom on a 1280×800 desktop the 75% floor governs and the cells hold near their 100% size (measured 47.7px against 57.3px) instead of growing — zoom's growth lands on the chrome, text, and HUD. Apple cells are exempt from the 44px tap-target floor ([DESIGN.md §Spacing](../../DESIGN.md#spacing)): 17 columns of 44px would force horizontal scrolling on every phone.

@@ -1,5 +1,5 @@
 // The portrait board transpose: clearly-taller-than-wide screens (viewport
-// aspect below 3/5) show the board as 10 visual cols × 17 visual rows. The
+// aspect 3/5 or below) show the board as 10 visual cols × 17 visual rows. The
 // data-board attribute on #app is the single source of truth — the CSS grid
 // flip keys off it and the drag math (boardGeometry) reads it, so display
 // and math can never disagree. The aspect ratio is zoom-invariant (both axes

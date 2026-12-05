@@ -21,7 +21,7 @@
 | [0017](0017-rubber-band-states.md) | Rubber band: constant cyan border, fill carries the state | accepted | [DESIGN.md §Color](../../DESIGN.md#color), [DESIGN.md §Motion](../../DESIGN.md#motion) |
 | [0018](0018-selected-apple-edge.md) | Selected apples: yellow edge with outer hairline | accepted | [DESIGN.md §Color](../../DESIGN.md#color), [DESIGN.md §Do's and Don'ts](../../DESIGN.md#dos-and-donts) |
 | [0019](0019-throw-replaces-pluck.md) | The throw replaces the pluck | accepted | [DESIGN.md §Motion](../../DESIGN.md#motion) |
-| [0020](0020-vertical-timer-cloth-margin.md) | Vertical timer in the cloth's right margin | accepted | [DESIGN.md §Layout](../../DESIGN.md#layout) |
+| [0020](0020-vertical-timer-cloth-margin.md) | Timer drain track: vertical in the cloth's right margin, horizontal in the compact state | accepted | [DESIGN.md §Layout](../../DESIGN.md#layout), [DESIGN.md §Motion](../../DESIGN.md#motion) |
 | [0021](0021-single-color-wordmark.md) | Single-color wood wordmark | accepted | [DESIGN.md §Typography](../../DESIGN.md#typography) |
 | [0022](0022-light-only-theme.md) | Light theme only | accepted | [DESIGN.md §Aesthetic Direction](../../DESIGN.md#aesthetic-direction) |
 | [0023](0023-pop-fixed-90ms.md) | Pop duration fixed at 90ms | accepted | [DESIGN.md §Motion](../../DESIGN.md#motion) |
@@ -39,3 +39,6 @@
 | [0035](0035-help-figures-staged-scenes.md) | Help figures are live staged scenes with one-shot sweep playback | accepted | [DESIGN.md §Help](../../DESIGN.md#help); [app.md §Help screen](../design/app.md#help-screen) |
 | [0036](0036-help-entry-first-run.md) | Help entry: menu button plus first-run prompt | accepted | [app.md §Help screen](../design/app.md#help-screen), [app.md §Screens and boot](../design/app.md#screens-and-boot), [app.md §Settings store](../design/app.md#settings-store) |
 | [0037](0037-first-run-intro-prompt.md) | The first-run intro prompt | accepted | [app.md §Help screen](../design/app.md#help-screen), [app.md §Screens and boot](../design/app.md#screens-and-boot), [app.md §Settings store](../design/app.md#settings-store) |
+| [0038](0038-space-driven-layout-adaptation.md) | Space-driven layout adaptation | accepted | [DESIGN.md §Layout](../../DESIGN.md#layout); [app.md §Screens and boot](../design/app.md#screens-and-boot) |
+| [0039](0039-board-width-visibility-floor.md) | Board width: visibility-first with a playability floor | accepted | [DESIGN.md §Layout](../../DESIGN.md#layout), [DESIGN.md §Spacing](../../DESIGN.md#spacing) |
+| [0040](0040-portrait-board-transpose.md) | Portrait board transpose | accepted | [DESIGN.md §Layout](../../DESIGN.md#layout); [app.md §Screens and boot](../design/app.md#screens-and-boot), [app.md §Settings store](../design/app.md#settings-store) |
