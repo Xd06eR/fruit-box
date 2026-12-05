@@ -38,8 +38,6 @@ export class BoardView {
     this.grid = document.createElement('div')
     this.grid.className = 'board'
     this.grid.setAttribute('role', 'img')
-    this.grid.style.setProperty('--cols', String(board.cols))
-    this.grid.style.setProperty('--rows', String(board.rows))
 
     this.appleLayer = document.createElement('div')
     this.appleLayer.className = 'layer layer-apples'
