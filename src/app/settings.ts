@@ -12,9 +12,7 @@ export interface Settings {
   helpSeen: boolean
 }
 
-export const ZOOM_MIN = 50
-export const ZOOM_MAX = 200
-export const ZOOM_STEP = 10
+export const ZOOM_LEVELS: readonly number[] = [50, 75, 100, 125, 150, 175, 200]
 
 const STORAGE_KEY = 'fruit-box.settings.v1'
 const DEFAULTS: Settings = { motion: 'auto', colors: 'normal', zoom: 100, helpSeen: false }
@@ -23,9 +21,10 @@ const osMotion = window.matchMedia('(prefers-reduced-motion: reduce)')
 
 let current: Settings = DEFAULTS
 
-function clampZoom(value: number): number {
-  if (!Number.isFinite(value)) return DEFAULTS.zoom
-  return Math.min(ZOOM_MAX, Math.max(ZOOM_MIN, Math.round(value / ZOOM_STEP) * ZOOM_STEP))
+// off-level values fall to the default, never snap: snapping would be
+// migration code by another name
+function parseZoom(value: unknown): number {
+  return typeof value === 'number' && ZOOM_LEVELS.includes(value) ? value : DEFAULTS.zoom
 }
 
 // tolerant parse: recognized fields apply, anything the current shape does
@@ -36,7 +35,7 @@ function parseSettings(raw: unknown): Settings {
   return {
     motion: s.motion === 'on' || s.motion === 'off' ? s.motion : 'auto',
     colors: s.colors === 'light' || s.colors === 'high' ? s.colors : 'normal',
-    zoom: clampZoom(typeof s.zoom === 'number' ? s.zoom : DEFAULTS.zoom),
+    zoom: parseZoom(s.zoom),
     helpSeen: s.helpSeen === true,
   }
 }

@@ -53,13 +53,44 @@ describe('settings helpSeen', () => {
 
   it('defaults helpSeen to false on a stored object that predates the field', async () => {
     stubDom(
-      new Map([['fruit-box.settings.v1', JSON.stringify({ motion: 'on', colors: 'light', zoom: 120 })]]),
+      new Map([['fruit-box.settings.v1', JSON.stringify({ motion: 'on', colors: 'light', zoom: 125 })]]),
     )
     const settings = await import('./settings')
     settings.initSettings()
     expect(settings.getSettings().helpSeen).toBe(false)
     expect(settings.getSettings().motion).toBe('on')
     expect(settings.getSettings().colors).toBe('light')
-    expect(settings.getSettings().zoom).toBe(120)
+    expect(settings.getSettings().zoom).toBe(125)
+  })
+})
+
+describe('settings zoom', () => {
+  beforeEach(() => {
+    vi.resetModules()
+  })
+
+  afterEach(() => {
+    vi.unstubAllGlobals()
+  })
+
+  it('keeps a stored zoom that is one of the fixed levels', async () => {
+    stubDom(new Map([['fruit-box.settings.v1', JSON.stringify({ zoom: 150 })]]))
+    const settings = await import('./settings')
+    settings.initSettings()
+    expect(settings.getSettings().zoom).toBe(150)
+  })
+
+  it('falls back to 100 when the stored zoom is off the fixed levels', async () => {
+    stubDom(new Map([['fruit-box.settings.v1', JSON.stringify({ zoom: 120 })]]))
+    const settings = await import('./settings')
+    settings.initSettings()
+    expect(settings.getSettings().zoom).toBe(100)
+  })
+
+  it('falls back to 100 when the stored zoom is not a number', async () => {
+    stubDom(new Map([['fruit-box.settings.v1', JSON.stringify({ zoom: '150' })]]))
+    const settings = await import('./settings')
+    settings.initSettings()
+    expect(settings.getSettings().zoom).toBe(100)
   })
 })

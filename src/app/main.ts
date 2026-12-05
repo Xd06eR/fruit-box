@@ -20,7 +20,7 @@ import { HELP_SCENES } from './helpScenes'
 import type { HelpSceneSpec } from './helpScenes'
 import { playClear, playClick, playInvalid } from './sound'
 import { shareResultLink } from './shareLink'
-import { getSettings, initSettings, motionReduced, updateSettings, ZOOM_MAX, ZOOM_MIN, ZOOM_STEP } from './settings'
+import { getSettings, initSettings, motionReduced, updateSettings, ZOOM_LEVELS } from './settings'
 import type { Settings } from './settings'
 import { sampleThrow } from './throw'
 
@@ -546,26 +546,27 @@ function renderSettings(): void {
   zoomGroup.append(el('legend', undefined, 'Zoom'))
   const zoomRow = el('div', 'settings-choice')
   const zoomText = el('span', 'settings-text')
-  const zoomLabel = el('label', 'settings-label', 'App size') as HTMLLabelElement
-  zoomLabel.htmlFor = 'zoom-range'
-  zoomText.append(zoomLabel, el('span', 'settings-hint', 'Make everything bigger or smaller (50%–200%)'))
-  const zoomRange = document.createElement('input')
-  zoomRange.type = 'range'
-  zoomRange.id = 'zoom-range'
-  zoomRange.name = 'zoom'
-  zoomRange.min = String(ZOOM_MIN)
-  zoomRange.max = String(ZOOM_MAX)
-  zoomRange.step = String(ZOOM_STEP)
-  zoomRange.value = String(settings.zoom)
-  const zoomValue = el('output', 'settings-zoom-value', `${settings.zoom}%`) as HTMLOutputElement
-  zoomValue.htmlFor = 'zoom-range'
-  zoomRange.addEventListener('input', () => {
-    const zoom = Number(zoomRange.value)
-    zoomValue.textContent = `${zoom}%`
-    updateSettings({ zoom })
+  // a span, not a label: clicking the text must not open the dropdown —
+  // the select is the row's only hit area (unlike the radio rows)
+  const zoomLabel = el('span', 'settings-label', 'App size')
+  zoomLabel.id = 'zoom-select-label'
+  zoomText.append(zoomLabel, el('span', 'settings-hint', 'Make everything bigger or smaller'))
+  const zoomSelect = document.createElement('select')
+  zoomSelect.id = 'zoom-select'
+  zoomSelect.name = 'zoom'
+  zoomSelect.setAttribute('aria-labelledby', 'zoom-select-label')
+  for (const level of ZOOM_LEVELS) {
+    const option = document.createElement('option')
+    option.value = String(level)
+    option.textContent = `${level}%`
+    zoomSelect.append(option)
+  }
+  zoomSelect.value = String(settings.zoom)
+  zoomSelect.addEventListener('change', () => {
+    updateSettings({ zoom: Number(zoomSelect.value) })
+    playClick()
   })
-  zoomRange.addEventListener('change', playClick)
-  zoomRow.append(zoomText, zoomRange, zoomValue)
+  zoomRow.append(zoomText, zoomSelect)
   zoomGroup.append(zoomRow)
 
   const back = btn('settings-back', 'Back')

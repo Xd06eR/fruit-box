@@ -786,6 +786,11 @@ html[data-motion='reduce'] .hint-ants rect {
   gap: var(--space-2);
   min-height: 44px;
   font-weight: 700;
+}
+
+/* radio rows are labels, so the whole row is the hit area; the zoom row is
+   not — only its select is clickable */
+label.settings-choice {
   cursor: pointer;
 }
 
@@ -811,17 +816,9 @@ html[data-motion='reduce'] .hint-ants rect {
   accent-color: var(--wood);
 }
 
-.settings-choice input[type='range'] {
-  flex: 1;
-  width: auto;
-  height: auto;
-  min-height: 44px;
-}
-
-.settings-zoom-value {
-  min-width: 3.2em;
-  text-align: right;
-  font-weight: 800;
+.settings-choice select {
+  margin-left: auto;
+  font: inherit;
 }
 
 /* help */
