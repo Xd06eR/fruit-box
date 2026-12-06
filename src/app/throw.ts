@@ -16,10 +16,6 @@ const W_MAX = 50
 const SPIN_BASE_DEG = 34
 const SPIN_ANCHOR = 50
 const SPIN_EXPONENT = 0.5
-// Flight time floor keeps an edge-side clear readable; the ceiling is a guard
-// that real exits never reach.
-const T_MIN = 0.35
-const T_MAX = 4
 
 export interface ThrowSample {
   h: number
@@ -44,13 +40,13 @@ export function sampleThrowParams(rand: () => number = Math.random): ThrowSample
   }
 }
 
-// Directions pair up within one clear: one left, one right per pair; an odd
-// leftover's direction is random.
+// Directions pair up within one clear: one left, one right per pair, each
+// pair's orientation drawn fresh; an odd leftover's direction is random.
 export function sampleDirections(count: number, rand: () => number = Math.random): (1 | -1)[] {
   const dirs: (1 | -1)[] = []
   for (let i = 0; i < count; i++) {
-    const isOddLeftover = count % 2 === 1 && i === count - 1
-    dirs.push(i > 0 && !isOddLeftover ? (dirs[i - 1] === 1 ? -1 : 1) : rand() < 0.5 ? -1 : 1)
+    // even indices open a pair (or are the odd leftover): a fresh draw
+    dirs.push(i % 2 === 0 ? (rand() < 0.5 ? -1 : 1) : dirs[i - 1] === 1 ? -1 : 1)
   }
   return dirs
 }
@@ -81,12 +77,11 @@ export function throwFlight(
   const vx = vxRef * dir * s
   const rotTotal = dir * SPIN_BASE_DEG * Math.pow(vxRef / SPIN_ANCHOR, SPIN_EXPONENT)
 
-  let tExit = T_MAX
-  if (vx > 0) tExit = Math.min(tExit, (W + r - x0) / vx)
-  else if (vx < 0) tExit = Math.min(tExit, (x0 + r) / -vx)
-  // bottom exit: fall from the apex under real gravity
-  tExit = Math.min(tExit, tRise + Math.sqrt((2 * (h + H + r - y0)) / g))
-  tExit = Math.max(T_MIN, tExit)
+  // flight time is pure physics: the first exit edge ends it, no clamp
+  // (W_MIN keeps vx nonzero; the bottom exit always exists under gravity)
+  const tSide = vx > 0 ? (W + r - x0) / vx : (x0 + r) / -vx
+  const tBottom = tRise + Math.sqrt((2 * (h + H + r - y0)) / g)
+  const tExit = Math.min(tSide, tBottom)
 
   const duration = tExit * 1000
   const frames: Keyframe[] = []

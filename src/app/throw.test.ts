@@ -25,6 +25,14 @@ describe('sampleDirections', () => {
     }
   })
 
+  it('draws each pair’s orientation independently', () => {
+    // two draws, one per pair: 0.9 opens pair 1 rightward, 0.1 opens pair 2
+    // leftward — a global-alternation implementation would ignore the second
+    const seq = [0.9, 0.1]
+    let i = 0
+    expect(sampleDirections(4, () => seq[i++])).toEqual([1, -1, -1, 1])
+  })
+
   it('gives the odd leftover a sign from {−1, 1}', () => {
     for (let trial = 0; trial < 50; trial++) {
       const three = sampleDirections(3)
@@ -78,10 +86,10 @@ describe('throwFlight', () => {
     expect(spin(last.transform)).toBeCloseTo(-76, 0)
   })
 
-  it('floors the flight at 0.35s for apples cleared next to an edge', () => {
-    // side exit would be 47/447.21 = 0.105s
+  it('has no clamp: an edge-side clear exits at its physical time', () => {
+    // side exit 47/447.21 = 0.1051s — no floor, no ceiling
     const { duration } = throwFlight(510, 150, 512, 301, 45, 1, { h: 150, vy: 600, w: 50 })
-    expect(duration).toBe(350)
+    expect(duration).toBeCloseTo(105.1, 0)
   })
 
   it('has no pop: no keyframe carries a scale', () => {
@@ -107,7 +115,7 @@ describe('sampleThrow', () => {
   it('composes sampled params into a flight', () => {
     const { frames, duration } = sampleThrow(256, 150, 512, 301, 45, 1)
     expect(frames).toHaveLength(13)
-    expect(duration).toBeGreaterThanOrEqual(350)
+    expect(duration).toBeGreaterThan(0)
     expect(xy(frames[0].transform)).toEqual({ x: 0, y: 0 })
   })
 })
