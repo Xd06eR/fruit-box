@@ -1,0 +1,11 @@
+# 0049 — The clear commit never forces a layout
+
+**Status:** accepted
+
+**Context.** The clear moment hitched on the phone — one ~110–190ms frame (throttled) per clear, persisting with the flight disabled. Instrumentation and a performance trace convicted forced synchronous layout: `flyAway` read `getBoundingClientRect` per cleared apple after the commit's DOM mutations, forcing an 81ms full-board Layout inside the commit (170 `container-type` cells make any layout pass expensive); `drawBand`'s per-move `offsetWidth` read forced the same reflow per pointermove (95ms across one sweep); and `ensureTile` rewrote every live cell's digit unconditionally — 157 text-node replacements per commit.
+
+**Decision.** BoardView snapshots the board geometry at drag start, on a clean tree: the grid's origin within the cloth, cloth and grid dimensions, and the applied zoom. The band's clearRect and the flight's launch positions derive from the snapshot — flight cell centers arithmetically: the portrait transpose reflows the layer column-first, so logical (r, c) sits at visual (row c, col r). The commit's one live geometry read — the pointerup drag rect — happens before any mutation, on a layout-clean tree (the band writes no styles). `ensureTile` writes a digit only when its value changes. Canonical spec: [DESIGN.md §Motion](../../DESIGN.md#motion); the local-px measurement rule lives in [app.md §Settings store](../design/app.md#settings-store).
+
+**Considered options.** Reading rects at commit time (rejected: the forced reflow is the spike); deferring flight setup to the next frame (rejected: rAF callbacks still run before that frame's layout, and the arithmetic snapshot removes the read entirely); per-frame `updateHud` as the spike's cause (exonerated by measurement: idle frames ran clean at max 14ms throttled with the timer live).
+
+**Consequences.** Commit JS fell from 97.6ms to 5.7–14.4ms throttled, and the drag sweep's per-move reflows are gone (mean 15.7ms throttled — the selected-edge toggle floor). The transpose mapping is duplicated arithmetically from the CSS column-flow template, which stays the source of truth; the mapping was verified to 0.01px against rect reads on sample cells across the board. The snapshot's staleness edge now covers flight launch visuals as well as the band.

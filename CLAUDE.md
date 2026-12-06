@@ -15,6 +15,7 @@
 - satori is not a browser: it sizes border-box (add padding outside the content size), flex lines compress when content exceeds a fixed container (give grid cells `flexShrink: 0`), absolute + `textAlign: center` does not center text (use flex centering), and it reads TTF only (no woff2).
 - Testing the official [Game Saien's Fruit Box](https://en.gamesaien.com/game/fruit_box/): headless Chromium crashes its CreateJS input pipeline; use chrome-devtools-mcp real Chrome.
 - Synthetic PointerEvent drags (scripted tests) throw `NotFoundError` at `setPointerCapture` — pointer state is set before the throw, so the drag still completes; expect the console error, don't chase it.
+- Profiling via chrome-devtools-mcp: an occluded window throttles the page's rAF (frame gaps pin at ~1000ms, or frames stop entirely) — bringToFront the page and health-gate the frame rate before trusting any measurement.
 
 ## Visual design
 
