@@ -14,8 +14,18 @@ export interface BoardViewOptions {
 
 export class BoardView {
   private readonly grid: HTMLElement
+  private readonly cloth: HTMLElement
   private readonly appleLayer: HTMLElement
-  private readonly overlay: HTMLElement
+  private readonly band: HTMLCanvasElement
+  private readonly bandCtx: CanvasRenderingContext2D
+  private bandOrigin = { x: 0, y: 0 }
+  private bandStyle: {
+    fill: string
+    fillSum10: string
+    stroke: string
+    lineWidth: number
+    radius: number
+  } | null = null
   private readonly timerFill: HTMLElement | null
   private readonly appleCells: HTMLElement[] = []
   private readonly marks: (HTMLElement | SVGElement)[] = []
@@ -48,11 +58,15 @@ export class BoardView {
       this.appleCells.push(appleCell)
     }
 
-    this.overlay = document.createElement('div')
-    this.overlay.className = 'selection'
-    this.overlay.hidden = true
+    this.band = document.createElement('canvas')
+    this.band.className = 'selection-canvas'
+    this.band.hidden = true
+    this.band.setAttribute('aria-hidden', 'true')
+    const bandCtx = this.band.getContext('2d')
+    if (bandCtx === null) throw new Error('canvas 2d context unavailable')
+    this.bandCtx = bandCtx
 
-    this.grid.append(this.appleLayer, this.overlay)
+    this.grid.append(this.appleLayer)
     cloth.appendChild(this.grid)
 
     if (options.timer !== false) {
@@ -65,6 +79,11 @@ export class BoardView {
     } else {
       this.timerFill = null
     }
+
+    // the band covers the cloth, not the grid: drags may start in the cloth
+    // margin, and the cloth's overflow:hidden is the band's clipping boundary
+    this.cloth = cloth
+    cloth.appendChild(this.band)
 
     host.appendChild(cloth)
     this.render()
@@ -261,8 +280,9 @@ export class BoardView {
     )
   }
 
-  // live feedback: the band's fill turns red at exactly 10, enclosed apples get the edge
-  private paintSelection(rect: Rect | null): void {
+  // live feedback: the band's fill turns red at exactly 10, enclosed apples get
+  // the edge; returns the red-state call so the canvas draw picks its fill
+  private paintSelection(rect: Rect | null): boolean {
     let sum = 0
     const enclosed: number[] = []
     if (rect !== null) {
@@ -277,7 +297,7 @@ export class BoardView {
         }
       }
     }
-    this.overlay.classList.toggle('sum10', sum === 10 && enclosed.length >= 2)
+    const sum10 = sum === 10 && enclosed.length >= 2
     const next = new Set(enclosed)
     for (const i of this.selected) {
       if (!next.has(i)) this.appleCells[i].classList.remove('selected')
@@ -287,21 +307,82 @@ export class BoardView {
     }
     this.selected.clear()
     for (const i of next) this.selected.add(i)
+    return sum10
+  }
+
+  // backing store and colors sync at drag start: the canvas draws in local px
+  // under a transform of applied zoom × dpr (crisp at any zoom), and the band
+  // vars carry the Colors state's fills (settings are unreachable mid-drag).
+  // Drag points are grid-local, so the grid's origin within the cloth is
+  // captured here too
+  private syncBand(): void {
+    const clothRect = this.cloth.getBoundingClientRect()
+    const zoom = clothRect.width / this.cloth.offsetWidth
+    const scale = zoom * (window.devicePixelRatio || 1)
+    const w = Math.round(this.cloth.offsetWidth * scale)
+    const h = Math.round(this.cloth.offsetHeight * scale)
+    if (this.band.width !== w || this.band.height !== h) {
+      this.band.width = w
+      this.band.height = h
+    }
+    this.bandCtx.setTransform(scale, 0, 0, scale, 0, 0)
+    const gridRect = this.grid.getBoundingClientRect()
+    this.bandOrigin = {
+      x: (gridRect.left - clothRect.left) / zoom,
+      y: (gridRect.top - clothRect.top) / zoom,
+    }
+    const cs = getComputedStyle(this.band)
+    this.bandStyle = {
+      fill: cs.getPropertyValue('--band-fill').trim(),
+      fillSum10: cs.getPropertyValue('--band-fill-sum10').trim(),
+      stroke: cs.getPropertyValue('--cyan').trim(),
+      lineWidth: parseFloat(cs.getPropertyValue('--band-w')),
+      radius: parseFloat(cs.getPropertyValue('--band-radius')),
+    }
+  }
+
+  // the band is canvas-drawn: per-frame style writes on a DOM band re-raster
+  // the filtered apples beneath it (the phone drag lag); a canvas draw
+  // invalidates nothing but the canvas
+  private drawBand(a: { x: number; y: number }, b: { x: number; y: number }, sum10: boolean): void {
+    const style = this.bandStyle
+    if (style === null) return
+    const ctx = this.bandCtx
+    this.band.hidden = false
+    ctx.clearRect(0, 0, this.cloth.offsetWidth, this.cloth.offsetHeight)
+    const x = Math.min(a.x, b.x) + this.bandOrigin.x
+    const y = Math.min(a.y, b.y) + this.bandOrigin.y
+    const w = Math.abs(a.x - b.x)
+    const h = Math.abs(a.y - b.y)
+    ctx.fillStyle = sum10 ? style.fillSum10 : style.fill
+    ctx.beginPath()
+    ctx.roundRect(x, y, w, h, style.radius)
+    ctx.fill()
+    // CSS paints the border inside the box; inset the stroke so it matches
+    if (w >= style.lineWidth && h >= style.lineWidth) {
+      ctx.strokeStyle = style.stroke
+      ctx.lineWidth = style.lineWidth
+      ctx.beginPath()
+      ctx.roundRect(
+        x + style.lineWidth / 2,
+        y + style.lineWidth / 2,
+        w - style.lineWidth,
+        h - style.lineWidth,
+        Math.max(0, style.radius - style.lineWidth / 2),
+      )
+      ctx.stroke()
+    }
   }
 
   // free-following pixel rect, like the official: the box tracks the pointer exactly
   private drawSelection(a: { x: number; y: number } | null, b: { x: number; y: number } | null): void {
     if (a === null || b === null) {
-      this.overlay.hidden = true
+      this.band.hidden = true
       this.paintSelection(null)
       return
     }
-    this.overlay.hidden = false
-    this.overlay.style.left = `${Math.min(a.x, b.x)}px`
-    this.overlay.style.top = `${Math.min(a.y, b.y)}px`
-    this.overlay.style.width = `${Math.abs(a.x - b.x)}px`
-    this.overlay.style.height = `${Math.abs(a.y - b.y)}px`
-    this.paintSelection(this.dragRect(a, b))
+    const sum10 = this.paintSelection(this.dragRect(a, b))
+    this.drawBand(a, b, sum10)
   }
 
   private handleDown = (e: PointerEvent): void => {
@@ -310,6 +391,9 @@ export class BoardView {
     if (this.activePointer !== null) return
     this.activePointer = e.pointerId
     this.start = this.toLocal(e)
+    // before setPointerCapture: synthetic pointers throw there, and the band
+    // must still sync for scripted drags
+    this.syncBand()
     ;(e.currentTarget as HTMLElement).setPointerCapture(e.pointerId)
     this.drawSelection(this.start, this.start)
   }

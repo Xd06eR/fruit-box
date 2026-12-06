@@ -25,6 +25,10 @@
   --muted: #96774f;
   --sel: #ffea00;
   --cyan: #06b6d4;
+  --band-w: 2px;
+  --band-radius: 4px;
+  --band-fill: rgba(255, 200, 40, 0.28);
+  --band-fill-sum10: rgba(232, 44, 37, 0.45);
   --focus: #2f7de1;
   --warn: #d9481f;
   --hint: #2b7fff;
@@ -103,20 +107,14 @@ html[data-colors='high'] {
   --leaf-lo: #3d7d1a;
   --leaf-line: #1e4a0c;
   --stem: #46280e;
+  --band-fill: rgba(255, 200, 40, 0.62);
+  --band-fill-sum10: rgba(232, 44, 37, 0.75);
 }
 
 html[data-colors='high'] .num {
   text-shadow:
     0 2px 0 rgba(0, 0, 0, 0.95),
     0 0 6px rgba(0, 0, 0, 0.9);
-}
-
-html[data-colors='high'] .selection {
-  background: rgba(255, 200, 40, 0.62);
-}
-
-html[data-colors='high'] .selection.sum10 {
-  background: rgba(232, 44, 37, 0.75);
 }
 
 /* Settings: Light colors drops the digit's dark-red legibility shadow */
@@ -604,7 +602,8 @@ button:focus-visible {
 /* hint: marching ants around the suggested rect; static dashes under Reduced motion */
 .hint-ants {
   position: absolute;
-  z-index: 2;
+  /* above the drag band (z-index 2), as before the band's canvas move */
+  z-index: 3;
   overflow: visible;
   pointer-events: none;
 }
@@ -630,7 +629,8 @@ html[data-motion='reduce'] .hint-ants rect {
 /* reveal: one green outline per remaining solution rect */
 .reveal-outline {
   position: absolute;
-  z-index: 2;
+  /* above the drag band (z-index 2), as before the band's canvas move */
+  z-index: 3;
   pointer-events: none;
   border: 2px solid #1e9e38;
   border-radius: 4px;
@@ -640,14 +640,25 @@ html[data-motion='reduce'] .hint-ants rect {
 .selection {
   position: absolute;
   z-index: 2;
-  border: 2px solid var(--cyan);
-  border-radius: 4px;
-  background: rgba(255, 200, 40, 0.28);
+  border: var(--band-w) solid var(--cyan);
+  border-radius: var(--band-radius);
+  background: var(--band-fill);
   pointer-events: none;
 }
 
 .selection.sum10 {
-  background: rgba(232, 44, 37, 0.45);
+  background: var(--band-fill-sum10);
+}
+
+/* the live game's band is a canvas, not a styled div — the why lives in
+   boardView.ts */
+.selection-canvas {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
 }
 
 /* stuck banner */
