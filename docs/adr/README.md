@@ -8,7 +8,7 @@
 | [0004](0004-og-card-landscape-two-column.md) | OG card is a 1200x630 two-column landscape | accepted | [sharing.md §OG preview image](../design/sharing.md#og-preview-image) |
 | [0005](0005-self-hosted-fonts.md) | Fonts self-hosted, no third-party requests | accepted | [DESIGN.md §Typography](../../DESIGN.md#typography); [sharing.md §OG preview image](../design/sharing.md#og-preview-image) |
 | [0006](0006-share-payload-bit-packed.md) | Share payload is bit-packed into a fixed 144-char code | accepted | [sharing.md §Share payload](../design/sharing.md#share-payload) |
-| [0007](0007-throw-launch-model.md) | Throw launch model: banded speeds under a minimum launch angle | accepted | [DESIGN.md §Motion](../../DESIGN.md#motion) |
+| [0007](0007-throw-launch-model.md) | Throw launch model: banded speeds under a minimum launch angle | superseded by 0041 | [DESIGN.md §Motion](../../DESIGN.md#motion) |
 | [0008](0008-throw-spin-curve.md) | Throw spin: diminishing power curve matched to travel | accepted | [DESIGN.md §Motion](../../DESIGN.md#motion) |
 | [0009](0009-settings-screen.md) | Settings as its own screen with localStorage persistence | accepted | [DESIGN.md §Settings](../../DESIGN.md#settings); [app.md §Settings screen](../design/app.md#settings-screen), [app.md §Settings store](../design/app.md#settings-store) |
 | [0010](0010-motion-override.md) | Motion preference: three-state override resolved onto data-motion | accepted | [DESIGN.md §Motion](../../DESIGN.md#motion), [DESIGN.md §Settings](../../DESIGN.md#settings); [app.md §Settings store](../design/app.md#settings-store) |
@@ -24,7 +24,7 @@
 | [0020](0020-vertical-timer-cloth-margin.md) | Timer drain track: vertical in the cloth's right margin, horizontal in the compact state | accepted | [DESIGN.md §Layout](../../DESIGN.md#layout), [DESIGN.md §Motion](../../DESIGN.md#motion) |
 | [0021](0021-single-color-wordmark.md) | Single-color wood wordmark | accepted | [DESIGN.md §Typography](../../DESIGN.md#typography) |
 | [0022](0022-light-only-theme.md) | Light theme only | accepted | [DESIGN.md §Aesthetic Direction](../../DESIGN.md#aesthetic-direction) |
-| [0023](0023-pop-fixed-90ms.md) | Pop duration fixed at 90ms | accepted | [DESIGN.md §Motion](../../DESIGN.md#motion) |
+| [0023](0023-pop-fixed-90ms.md) | Pop duration fixed at 90ms | superseded by 0042 | [DESIGN.md §Motion](../../DESIGN.md#motion) |
 | [0024](0024-shell-meta-description.md) | Shell meta description with marker-replaced result meta | accepted | [sharing.md §Site metadata](../design/sharing.md#site-metadata), [sharing.md §Result route](../design/sharing.md#result-route) |
 | [0025](0025-shell-og-tags.md) | Shell OG tags with the production origin hardcoded | accepted | [sharing.md §Site metadata](../design/sharing.md#site-metadata) |
 | [0026](0026-robots-txt-allow-all.md) | robots.txt served allow-all; no llms.txt | accepted | [sharing.md §Site metadata](../design/sharing.md#site-metadata) |
@@ -42,3 +42,8 @@
 | [0038](0038-space-driven-layout-adaptation.md) | Space-driven layout adaptation | accepted | [DESIGN.md §Layout](../../DESIGN.md#layout); [app.md §Screens and boot](../design/app.md#screens-and-boot) |
 | [0039](0039-board-width-visibility-floor.md) | Board width: visibility-first with a playability floor | accepted | [DESIGN.md §Layout](../../DESIGN.md#layout), [DESIGN.md §Spacing](../../DESIGN.md#spacing) |
 | [0040](0040-portrait-board-transpose.md) | Portrait board transpose | accepted | [DESIGN.md §Layout](../../DESIGN.md#layout); [app.md §Screens and boot](../design/app.md#screens-and-boot), [app.md §Settings store](../design/app.md#settings-store) |
+| [0041](0041-two-phase-throw-model.md) | Two-phase throw model: scripted rise, real-gravity fall | accepted | [DESIGN.md §Motion](../../DESIGN.md#motion) |
+| [0042](0042-throw-pop-removed.md) | Throw pop removed: the flight starts at the clear | accepted | [DESIGN.md §Motion](../../DESIGN.md#motion) |
+| [0043](0043-linked-h-vy-sampling.md) | Linked h↔vy sampling: one percentile drives both | accepted | [DESIGN.md §Motion](../../DESIGN.md#motion) |
+| [0044](0044-throw-direction-pairing.md) | Throw directions pair up within a clear | accepted | [DESIGN.md §Motion](../../DESIGN.md#motion) |
+| [0045](0045-flight-time-clamp-removed.md) | Flight-time clamp removed | accepted | [DESIGN.md §Motion](../../DESIGN.md#motion) |

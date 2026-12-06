@@ -1,6 +1,6 @@
 # 0023 — Pop duration fixed at 90ms
 
-**Status:** accepted
+**Status:** superseded by 0042
 
 **Context.** The throw's pop (scale 1 → 1.15) originally spanned the first 8% of the flight, so its duration scaled with flight time: 28ms on a 0.35s hop (invisible) and 320ms on a 4s flight (the apple sits and swells before moving — reads as lag). The defect was flagged during the throw-motion redesign and left open; ADR-0007 recorded the fixed-duration lever as unadopted. Ruled in a preview Pop lab: four synchronized lanes flying one parabola, 8% vs fixed 90/105/120ms across 0.6s / 1.2s / 3s flights.
 

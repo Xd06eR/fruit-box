@@ -1,6 +1,6 @@
 # 0007 — Throw launch model: banded speeds under a minimum launch angle
 
-**Status:** accepted
+**Status:** superseded by 0041
 
 **Context.** The throw's original launch model drew speeds from three overlapping tiers (55% "super fast" 300–800, 35% "normal" 150–500, 10% interpolated), which let a "super fast" apple fly slower than a "normal" one, threw at up to 800 px/s (felt too fast), allowed flat-and-fast throws that read as wrong, and could launch slightly downward. The model was redesigned value by value in a preview lab, one knob at a time.
 
