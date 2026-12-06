@@ -1,16 +1,16 @@
 // The throw model: one apple's two-phase flight off the cloth, as WAAPI
-// keyframes — a scripted rise (apex height and launch speed are independent
+// keyframes — a scripted rise (apex height and launch speed are sampled
 // primitives), then real gravity owns the fall. Shared by the board's clear
 // animation and the Settings motion preview. Reference scale s = 1 at cloth
 // width 512; the rationale lives in DESIGN.md §Motion.
 const FALL_GRAVITY = 2000
 const H_MIN = 0.5
 const H_MAX = 150
-const VY_MIN = 250
-const VY_MAX = 600
-const W_MIN = 0.5
-const W_MAX = 50
-// The 45° cap: horizontal speed may not exceed the vertical launch speed.
+// Both speeds ride four-point ramps over banded percentiles, linear between
+// control points: vy at u = 0 / ⅓ / ⅔ / 1; vx at w = 0.5 / 17 / 33.5 / 50
+// (the ramp reads w's position in its range).
+const VY_POINTS = [200, 350, 520, 600] as const
+const VX_POINTS = [50, 155, 335, 450] as const
 // Spin follows a diminishing power curve anchored at 50 px/s, its direction
 // matching the direction of travel.
 const SPIN_BASE_DEG = 34
@@ -20,7 +20,7 @@ const SPIN_EXPONENT = 0.5
 export interface ThrowSample {
   h: number
   vy: number
-  w: number
+  vx: number
 }
 
 export interface ThrowFlight {
@@ -28,15 +28,32 @@ export interface ThrowFlight {
   duration: number
 }
 
-// One percentile drives both h and vy (linked sampling): a low throw is
-// always gentle, a high one brisk — no twitchy high-speed hops or balloon
-// slow climbs. The width samples independently.
+// Banded 20/60/20: three equal-width bands, uniform within each — the medium
+// throw is the common case, extremes stay rare.
+function bandedPercentile(rand: () => number): number {
+  const roll = rand()
+  const lo = roll < 0.2 ? 0 : roll < 0.8 ? 1 / 3 : 2 / 3
+  return lo + rand() / 3
+}
+
+// A four-point control ramp over a percentile, linear between points.
+function rampAt(t: number, points: readonly [number, number, number, number]): number {
+  const [a, b, c, d] = points
+  return t < 1 / 3 ? a + (b - a) * (t * 3) : t < 2 / 3 ? b + (c - b) * ((t - 1 / 3) * 3) : c + (d - c) * ((t - 2 / 3) * 3)
+}
+
+// One banded percentile drives h linearly and vy through its ramp (linked: a
+// low throw is always gentle, a high one brisk); the width intent draws its
+// own banded percentile and maps through the vx ramp. The 45° cap: vx may
+// not exceed vy.
 export function sampleThrowParams(rand: () => number = Math.random): ThrowSample {
-  const u = rand()
+  const u = bandedPercentile(rand)
+  const v = bandedPercentile(rand)
+  const vy = rampAt(u, VY_POINTS)
   return {
     h: H_MIN + u * (H_MAX - H_MIN),
-    vy: VY_MIN + u * (VY_MAX - VY_MIN),
-    w: W_MIN + rand() * (W_MAX - W_MIN),
+    vy,
+    vx: Math.min(rampAt(v, VX_POINTS), vy),
   }
 }
 
@@ -73,12 +90,13 @@ export function throwFlight(
   const vy = sample.vy * s
   const tRise = (2 * h) / vy
   const gRise = (vy * vy) / (2 * h)
-  const vxRef = Math.min(Math.sqrt(2 * FALL_GRAVITY * sample.w), sample.vy)
+  const vxRef = sample.vx
   const vx = vxRef * dir * s
   const rotTotal = dir * SPIN_BASE_DEG * Math.pow(vxRef / SPIN_ANCHOR, SPIN_EXPONENT)
 
   // flight time is pure physics: the first exit edge ends it, no clamp
-  // (W_MIN keeps vx nonzero; the bottom exit always exists under gravity)
+  // (the vx ramp's floor keeps vx nonzero; the bottom exit always exists
+  // under gravity)
   const tSide = vx > 0 ? (W + r - x0) / vx : (x0 + r) / -vx
   const tBottom = tRise + Math.sqrt((2 * (h + H + r - y0)) / g)
   const tExit = Math.min(tSide, tBottom)
