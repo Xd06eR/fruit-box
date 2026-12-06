@@ -41,7 +41,10 @@ export class BoardView {
   private readonly marks: (HTMLElement | SVGElement)[] = []
   private readonly selected = new Set<number>()
   private readonly flying = new Set<number>()
-  private readonly flightTimers = new Map<number, number>()
+  // flight removals batch into one sweeper per wave: N staggered per-apple
+  // timeouts would each force their own full-board layout pass
+  private readonly pendingRemoval = new Map<number, number>()
+  private sweeper: number | null = null
   private readonly abort = new AbortController()
   private start: { x: number; y: number } | null = null
   private activePointer: number | null = null
@@ -109,13 +112,14 @@ export class BoardView {
     }
   }
 
-  // drop every listener and pending flight timer before the view is discarded
+  // drop every listener and pending flight sweep before the view is discarded
   destroy(): void {
     this.abort.abort()
-    for (const timer of this.flightTimers.values()) {
-      window.clearTimeout(timer)
+    if (this.sweeper !== null) {
+      window.clearTimeout(this.sweeper)
+      this.sweeper = null
     }
-    this.flightTimers.clear()
+    this.pendingRemoval.clear()
   }
 
   setTimerFill(ratio: number): void {
@@ -181,13 +185,10 @@ export class BoardView {
   private ensureTile(index: number, value: number): void {
     const appleCell = this.appleCells[index]
     if (this.flying.has(index)) {
-      // undo during flight: cancel the throw and restore the apple in place
+      // undo during flight: cancel the throw and restore the apple in place;
+      // the index leaves both flight sets, so the sweeper never sees it
       this.flying.delete(index)
-      const timer = this.flightTimers.get(index)
-      if (timer !== undefined) {
-        window.clearTimeout(timer)
-        this.flightTimers.delete(index)
-      }
+      this.pendingRemoval.delete(index)
       appleCell.getAnimations().forEach((a) => a.cancel())
     }
     let svg = appleCell.querySelector<SVGElement>('svg')
@@ -228,10 +229,40 @@ export class BoardView {
     // directions pair up within one clear (one left, one right per pair)
     const dirs = sampleDirections(clearedNow.length)
     clearedNow.forEach((index, k) => this.flyAway(index, dirs[k]))
+    if (this.pendingRemoval.size > 0) this.armSweeper()
     this.grid.setAttribute(
       'aria-label',
       `Fruit Box board, ${liveCount} of ${board.cells.length} apples remaining`,
     )
+  }
+
+  // one sweep per wave at the longest flight's end: every swept apple is
+  // already off the cloth, so the later removal is invisible — and one layout
+  // pass replaces N. The fill:forwards flight animations are cancelled here,
+  // or they would outlive their flights and accumulate on the cells
+  private armSweeper(): void {
+    if (this.sweeper !== null) {
+      window.clearTimeout(this.sweeper)
+    }
+    let latest = 0
+    for (const endsAt of this.pendingRemoval.values()) {
+      latest = Math.max(latest, endsAt)
+    }
+    const id = window.setTimeout(() => {
+      // a re-armed sweeper supersedes this one: its callback can already be
+      // queued when clearTimeout runs, and sweeping then would remove apples
+      // mid-flight — so check freshness before touching anything
+      if (this.sweeper !== id) return
+      this.sweeper = null
+      for (const index of this.pendingRemoval.keys()) {
+        const appleCell = this.appleCells[index]
+        appleCell.getAnimations().forEach((a) => a.cancel())
+        appleCell.replaceChildren()
+        this.flying.delete(index)
+      }
+      this.pendingRemoval.clear()
+    }, Math.max(0, latest - performance.now()))
+    this.sweeper = id
   }
 
   // the throw: the cleared apple (with its digit) rises on a scripted arc,
@@ -274,15 +305,7 @@ export class BoardView {
     const { frames, duration } = sampleThrow(x0, y0, geo.clothW, geo.clothH, margin, dir)
     this.flying.add(index)
     appleCell.animate(frames, { duration, fill: 'forwards' })
-    const timer = window.setTimeout(() => {
-      this.flightTimers.delete(index)
-      // the fill:forwards flight animation outlives its flight; uncancelled it
-      // accumulates on the cell (one stale animation per cleared apple)
-      appleCell.getAnimations().forEach((a) => a.cancel())
-      appleCell.replaceChildren()
-      this.flying.delete(index)
-    }, duration + 30)
-    this.flightTimers.set(index, timer)
+    this.pendingRemoval.set(index, performance.now() + duration + 30)
   }
 
   private toLocal(e: PointerEvent): { x: number; y: number } {
