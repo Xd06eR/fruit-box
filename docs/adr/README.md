@@ -47,3 +47,5 @@
 | [0043](0043-linked-h-vy-sampling.md) | Linked h↔vy sampling: one percentile drives both | accepted | [DESIGN.md §Motion](../../DESIGN.md#motion) |
 | [0044](0044-throw-direction-pairing.md) | Throw directions pair up within a clear | accepted | [DESIGN.md §Motion](../../DESIGN.md#motion) |
 | [0045](0045-flight-time-clamp-removed.md) | Flight-time clamp removed | accepted | [DESIGN.md §Motion](../../DESIGN.md#motion) |
+| [0046](0046-banded-throw-sampling.md) | Throw sampling is banded 20/60/20 | accepted | [DESIGN.md §Motion](../../DESIGN.md#motion) |
+| [0047](0047-four-point-speed-ramps.md) | Launch speeds ride four-point control-point ramps | accepted | [DESIGN.md §Motion](../../DESIGN.md#motion) |
