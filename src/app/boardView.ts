@@ -18,7 +18,17 @@ export class BoardView {
   private readonly appleLayer: HTMLElement
   private readonly band: HTMLCanvasElement
   private readonly bandCtx: CanvasRenderingContext2D
-  private bandOrigin = { x: 0, y: 0 }
+  // layout snapshot taken at drag start on a clean tree: the band and the
+  // flight then run the whole drag/commit without a layout read, so no forced
+  // reflow can fire mid-mutation (the clear-frame spike)
+  private geometry: {
+    originX: number
+    originY: number
+    clothW: number
+    clothH: number
+    gridW: number
+    gridH: number
+  } | null = null
   private bandStyle: {
     fill: string
     fillSum10: string
@@ -196,7 +206,10 @@ export class BoardView {
       num.className = 'num'
       appleCell.appendChild(num)
     }
-    num.textContent = String(value)
+    // render runs per clear: rewriting an unchanged digit still replaces its
+    // text node, and ~170 of those in one commit was the clear-frame spike
+    const label = String(value)
+    if (num.textContent !== label) num.textContent = label
   }
 
   private render(): void {
@@ -235,22 +248,37 @@ export class BoardView {
       return
     }
 
-    const cloth = appleCell.closest<HTMLElement>('.board-cloth')
-    if (cloth === null) return
-    const clothRect = cloth.getBoundingClientRect()
-    const cellRect = appleCell.getBoundingClientRect()
-    // WAAPI px are local: derive the applied zoom from the cloth and convert
-    // the post-zoom rect measurements (same rule as toLocal)
-    const scale = clothRect.width / cloth.offsetWidth
-    const x0 = (cellRect.left - clothRect.left + cellRect.width / 2) / scale
-    const y0 = (cellRect.top - clothRect.top + cellRect.height / 2) / scale
+    const geo = this.geometry
+    if (geo === null) {
+      // a clear only commits from a drag, which snapshots geometry at
+      // pointerdown — but if that ever breaks, vanish like reduced motion
+      appleCell.replaceChildren()
+      return
+    }
+
+    // positions come from the drag-start snapshot, never from layout reads:
+    // a rect read here would force a full-board reflow inside the commit.
+    // The portrait transpose reflows the layer column-first, so the visual
+    // position of logical (r, c) is (row c, col r)
+    const transposed = isBoardTransposed()
+    const r = Math.floor(index / this.board.cols)
+    const c = index % this.board.cols
+    const visualCols = transposed ? this.board.rows : this.board.cols
+    const visualRows = transposed ? this.board.cols : this.board.rows
+    const cellW = geo.gridW / visualCols
+    const cellH = geo.gridH / visualRows
+    const x0 = geo.originX + ((transposed ? r : c) + 0.5) * cellW
+    const y0 = geo.originY + ((transposed ? c : r) + 0.5) * cellH
     // rotation-safe margin: a spinning apple's half-diagonal exceeds its half-width
-    const r = (Math.max(cellRect.width, cellRect.height) * 0.75) / scale
-    const { frames, duration } = sampleThrow(x0, y0, cloth.offsetWidth, cloth.offsetHeight, r, dir)
+    const margin = Math.max(cellW, cellH) * 0.75
+    const { frames, duration } = sampleThrow(x0, y0, geo.clothW, geo.clothH, margin, dir)
     this.flying.add(index)
     appleCell.animate(frames, { duration, fill: 'forwards' })
     const timer = window.setTimeout(() => {
       this.flightTimers.delete(index)
+      // the fill:forwards flight animation outlives its flight; uncancelled it
+      // accumulates on the cell (one stale animation per cleared apple)
+      appleCell.getAnimations().forEach((a) => a.cancel())
       appleCell.replaceChildren()
       this.flying.delete(index)
     }, duration + 30)
@@ -310,11 +338,11 @@ export class BoardView {
     return sum10
   }
 
-  // backing store and colors sync at drag start: the canvas draws in local px
-  // under a transform of applied zoom × dpr (crisp at any zoom), and the band
-  // vars carry the Colors state's fills (settings are unreachable mid-drag).
-  // Drag points are grid-local, so the grid's origin within the cloth is
-  // captured here too
+  // backing store, geometry snapshot, and colors sync at drag start: the
+  // canvas draws in local px under a transform of applied zoom × dpr (crisp at
+  // any zoom), and the band vars carry the Colors state's fills (settings are
+  // unreachable mid-drag). Drag points are grid-local, so the grid's origin
+  // within the cloth is captured here too
   private syncBand(): void {
     const clothRect = this.cloth.getBoundingClientRect()
     const zoom = clothRect.width / this.cloth.offsetWidth
@@ -327,9 +355,13 @@ export class BoardView {
     }
     this.bandCtx.setTransform(scale, 0, 0, scale, 0, 0)
     const gridRect = this.grid.getBoundingClientRect()
-    this.bandOrigin = {
-      x: (gridRect.left - clothRect.left) / zoom,
-      y: (gridRect.top - clothRect.top) / zoom,
+    this.geometry = {
+      originX: (gridRect.left - clothRect.left) / zoom,
+      originY: (gridRect.top - clothRect.top) / zoom,
+      clothW: this.cloth.offsetWidth,
+      clothH: this.cloth.offsetHeight,
+      gridW: this.grid.offsetWidth,
+      gridH: this.grid.offsetHeight,
     }
     const cs = getComputedStyle(this.band)
     this.bandStyle = {
@@ -346,12 +378,13 @@ export class BoardView {
   // invalidates nothing but the canvas
   private drawBand(a: { x: number; y: number }, b: { x: number; y: number }, sum10: boolean): void {
     const style = this.bandStyle
-    if (style === null) return
+    const geo = this.geometry
+    if (style === null || geo === null) return
     const ctx = this.bandCtx
     this.band.hidden = false
-    ctx.clearRect(0, 0, this.cloth.offsetWidth, this.cloth.offsetHeight)
-    const x = Math.min(a.x, b.x) + this.bandOrigin.x
-    const y = Math.min(a.y, b.y) + this.bandOrigin.y
+    ctx.clearRect(0, 0, geo.clothW, geo.clothH)
+    const x = Math.min(a.x, b.x) + geo.originX
+    const y = Math.min(a.y, b.y) + geo.originY
     const w = Math.abs(a.x - b.x)
     const h = Math.abs(a.y - b.y)
     ctx.fillStyle = sum10 ? style.fillSum10 : style.fill
