@@ -52,3 +52,5 @@
 | [0048](0048-drag-band-canvas-overlay.md) | The drag band is a canvas overlay | accepted | [DESIGN.md §Motion](../../DESIGN.md#motion), [DESIGN.md §Color](../../DESIGN.md#color) |
 | [0049](0049-clear-commit-never-forces-layout.md) | The clear commit never forces a layout | accepted | [DESIGN.md §Motion](../../DESIGN.md#motion); [app.md §Settings store](../design/app.md#settings-store) |
 | [0050](0050-flight-removal-batch-sweeper.md) | Flight removals sweep in one batch per clear wave | accepted | [DESIGN.md §Motion](../../DESIGN.md#motion) |
+| [0051](0051-menu-cover-composition.md) | The menu cover composition | accepted | [app.md §Menu screen](../design/app.md#menu-screen); [DESIGN.md §Layout](../../DESIGN.md#layout); [DESIGN.md §Color](../../DESIGN.md#color) |
+| [0052](0052-hud-score-chip-constant-width.md) | The HUD score chip holds a constant width | accepted | [DESIGN.md §Layout](../../DESIGN.md#layout) |

@@ -6,12 +6,12 @@ Records are local-only; sharing is a result link with an OG preview card. This d
 
 - localStorage `fruit-box.records.v1`, zod-validated at the boundary; a corrupt entry drops per mode, valid ones are kept.
 - Stores per mode: best `{score, cleared bitmap (170 booleans), digits (170-char string of the opening board), date}`. Digits plus the cleared bitmap let the result page and the OG card redraw the end-of-game board exactly; digits alone reconstruct the opening board for Play this board.
-- The menu's per-mode cards show the stored best (`Best <score>/170 · <date>`, or "No record yet"); a card's share button is disabled when no record exists.
+- The menu shows the stored best per mode (`Best <score>/170`, or "No record yet"); a mode's share icon button renders only when a record exists.
 
 ## Share payload
 
 - Share is a result link, not an image: the payload `{mode, score, digits, cleared}` is bit-packed (2 bits mode, 8 bits score, 170 x 4 bits digits, 170 x 1 bit cleared = 860 bits, padded to 108 bytes) and base64url-encoded into a fixed 144-char code.
-- The share button copies `https://<host>/r/<code>` to the clipboard; a toast confirms "Link copied to clipboard" or reports "Share failed". No share sheet, no download, no clipboard image. Two outlets: end-of-game overlay and the menu's per-mode cards (Classic/Blitz/Zen).
+- The share button copies `https://<host>/r/<code>` to the clipboard; a toast confirms "Link copied to clipboard" or reports "Share failed". No share sheet, no download, no clipboard image. Two outlets: the end-of-game overlay and the menu (the Classic hero card and the Blitz/Zen rows, each when it holds a record).
 
 ## Site metadata
 

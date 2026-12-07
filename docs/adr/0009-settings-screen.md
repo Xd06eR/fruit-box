@@ -11,3 +11,5 @@
 **Consequences.** Every future user option lands in the same screen and the same persistence path. The storage shape is versioned by its key; migrations between shapes happen at parse time, never by abandoning stored user choices.
 
 **Amendment.** The screen-shape clause (its own screen, never a modal) and the navigation clause (the top-right Settings button, Back returning) now live in [app.md §Settings screen](../design/app.md#settings-screen). The persistence clause now lives in [app.md §Settings store](../design/app.md#settings-store). The controls' visual presentation still lives in [DESIGN.md §Settings](../../DESIGN.md#settings), and every decision recorded above stands.
+
+**Second Amendment.** The Settings button's placement is replaced: it sits in the menu's in-flow footer row, right of How to play ([app.md §Menu screen](../design/app.md#menu-screen)); the fixed top-right corner is gone. Rejected at the rebuild: keeping the fixed corner and reserving the top strip beneath it. Everything else stands: the screen-not-modal shape, the controls, and the persistence clauses.

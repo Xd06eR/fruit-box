@@ -11,3 +11,5 @@
 **Consequences.** Existing installs see the help screen once on their next boot (the flag defaults false on their stored shape), then never again unless they choose it. The Back mark is idempotent, so menu-entered visits re-mark a flag already set.
 
 **Amendment.** The first-run auto-show clause is replaced by ADR-0037: a first run now lands on the menu with the intro prompt over it, and the help screen is entered from the prompt's How to play choice; the two-entries core, the result-link precedence, and the `helpSeen` fold-in all stand. The Consequences sentence about existing installs seeing the help screen once no longer holds: they see the prompt once instead.
+
+**Second Amendment.** The How to play button's placement is replaced: it sits in the menu's in-flow footer row, left of Settings ([app.md §Menu screen](../design/app.md#menu-screen)); the fixed top-right corner is gone. Rejected at the rebuild: keeping the fixed corner and reserving the top strip beneath it. Everything else stands: the two entries, the result-link precedence, and the `helpSeen` fold-in.
