@@ -330,46 +330,64 @@ function renderMenu(): void {
   app.replaceChildren()
 
   const menu = el('div', 'menu')
-  menu.append(el('h1', 'title', 'Fruit Box'))
-  menu.append(el('p', 'tagline', 'Drag a box around apples that total exactly 10.'))
 
-  const modes: { mode: Mode; label: string; hint: string }[] = [
-    { mode: 'classic', label: 'Classic', hint: '120 seconds · 3 undo · 3 hints' },
-    { mode: 'blitz', label: 'Blitz', hint: '60 seconds · +1s back per clear' },
-    { mode: 'zen', label: 'Zen', hint: 'Untimed · unlimited undo & hints' },
+  const banner = el('div', 'menu-banner')
+  banner.append(el('h1', 'title', 'Fruit Box'))
+  banner.append(
+    el('p', 'tagline', 'Drag a box around apples that add up to 10. Clear them all!'),
+  )
+  menu.append(banner)
+
+  const modes: { mode: Mode; label: string; slots: [string, string, string] }[] = [
+    { mode: 'classic', label: 'Classic', slots: ['120s', '3 undo', '3 hints'] },
+    { mode: 'blitz', label: 'Blitz', slots: ['60s (+1s/clear)', '3 undo', '3 hints'] },
+    { mode: 'zen', label: 'Zen', slots: ['Untimed', '∞ undo', '∞ hints'] },
   ]
-  for (const { mode, label, hint } of modes) {
-    const card = el('div', `mode-card mode-${mode}`)
-    const play = btn('mode-play')
-    play.append(el('span', 'mode-name', label))
-    play.append(el('span', 'mode-hint', hint))
-    const best = records[mode]
-    play.append(
-      el(
-        'span',
-        'mode-best',
-        best ? `Best ${best.score}/${TOTAL_CELLS} · ${best.date}` : 'No record yet',
-      ),
-    )
-    play.addEventListener('click', () => startGame(mode))
-    const share = btn('mode-share', 'Share result')
-    share.disabled = best === undefined
-    share.addEventListener('click', (event) => {
-      event.stopPropagation()
-      if (best) {
-        shareResult({
-          mode,
-          score: best.score,
-          digits: best.digits,
-          cleared: best.cleared,
-        })
-      }
-    })
-    card.append(play, share)
-    menu.append(card)
-  }
 
-  const seedRow = el('div', 'seed-row')
+  // the disc is the real button; the card click is the wide target, so the
+  // disc stops propagation to avoid a double startGame
+  const hero = el('div', 'menu-hero')
+  hero.append(appleArtwork())
+  hero.append(el('p', 'mode-name', 'Classic'))
+  hero.append(modeHint(modes[0].slots))
+  hero.append(bestLine(records.classic))
+  const disc = btn('play-disc mode-play')
+  disc.setAttribute('aria-label', 'Play Classic')
+  disc.addEventListener('click', (event) => {
+    event.stopPropagation()
+    startGame('classic')
+  })
+  hero.append(disc)
+  if (records.classic) hero.append(shareButton('classic', records.classic))
+  hero.addEventListener('click', () => startGame('classic'))
+  menu.append(hero)
+
+  // the other modes stand in thin rows under one label, same click contract
+  const rows = el('div', 'menu-rows')
+  rows.append(el('p', 'menu-label', 'More ways to play'))
+  for (const { mode, label, slots } of modes.slice(1)) {
+    const best = records[mode]
+    const row = el('div', 'menu-row')
+    const main = el('div', 'menu-row-main')
+    main.append(el('span', 'mode-name', label))
+    main.append(modeHint(slots))
+    main.append(bestLine(best))
+    row.append(main)
+    if (best) row.append(shareButton(mode, best))
+    const play = btn('pill-btn', 'Play')
+    play.addEventListener('click', (event) => {
+      event.stopPropagation()
+      startGame(mode)
+    })
+    row.append(play)
+    row.addEventListener('click', () => startGame(mode))
+    rows.append(row)
+  }
+  menu.append(rows)
+
+  // the footer carries the seed entry and the two quiet entries, one row
+  const footer = el('div', 'menu-footer')
+  const seedCard = el('div', 'seed-card')
   const seedInput = document.createElement('input')
   seedInput.className = 'seed-input'
   seedInput.id = 'seed-code'
@@ -377,7 +395,7 @@ function renderMenu(): void {
   seedInput.placeholder = 'Seed code'
   seedInput.maxLength = 6
   seedInput.setAttribute('aria-label', 'Seed code')
-  const seedBtn = btn('seed-play', 'Play seed')
+  const seedBtn = btn('pill-btn', 'Play seed')
   const playSeed = () => {
     const code = seedInput.value.trim().toUpperCase()
     if (code.length === 0) return
@@ -388,23 +406,22 @@ function renderMenu(): void {
   seedInput.addEventListener('keydown', (e) => {
     if (e.key === 'Enter') playSeed()
   })
-  seedRow.append(seedInput, seedBtn)
-  menu.append(seedRow)
-  menu.append(el('p', 'seed-hint', 'Play a friend\'s seed (Classic mode)'))
-
-  const menuActions = el('div', 'menu-actions')
-  const helpBtn = btn('menu-help', 'How to play')
+  seedCard.append(seedInput, seedBtn)
+  footer.append(seedCard)
+  const menuActions = el('div', 'menu-pills')
+  const helpBtn = btn('ghost-btn', 'How to play')
   helpBtn.addEventListener('click', () => {
     playClick()
     renderHelp()
   })
-  const settingsBtn = btn('menu-settings', 'Settings')
+  const settingsBtn = btn('ghost-btn', 'Settings')
   settingsBtn.addEventListener('click', () => {
     playClick()
     renderSettings()
   })
   menuActions.append(helpBtn, settingsBtn)
-  menu.append(menuActions)
+  footer.append(menuActions)
+  menu.append(footer)
 
   app.append(menu)
 
@@ -416,6 +433,65 @@ function renderMenu(): void {
     app.append(prompt)
     prompt.querySelector<HTMLElement>('.intro-learn')?.focus()
   }
+}
+
+type ModeRecord = NonNullable<(typeof records)[Mode]>
+
+// a mode hint reads as three no-break slots joined by " · ", so a wrap never
+// splits a slot
+function modeHint(slots: readonly [string, string, string]): HTMLElement {
+  const hint = el('span', 'mode-hint')
+  slots.forEach((slot, index) => {
+    if (index > 0) hint.append(document.createTextNode(' · '))
+    hint.append(el('span', 'hint-slot', slot))
+  })
+  return hint
+}
+
+function bestLine(best: ModeRecord | undefined): HTMLElement {
+  return el('span', 'mode-best', best ? `Best ${best.score}/${TOTAL_CELLS}` : 'No record yet')
+}
+
+function appleArtwork(): SVGElement {
+  const svg = document.createElementNS(SVG_NS, 'svg')
+  svg.setAttribute('class', 'apple')
+  svg.setAttribute('aria-hidden', 'true')
+  const use = document.createElementNS(SVG_NS, 'use')
+  use.setAttribute('href', '#apple')
+  svg.appendChild(use)
+  return svg
+}
+
+function shareIcon(): SVGElement {
+  const svg = document.createElementNS(SVG_NS, 'svg')
+  svg.setAttribute('class', 'share-icon')
+  svg.setAttribute('viewBox', '0 0 24 24')
+  svg.setAttribute('aria-hidden', 'true')
+  const arrow = document.createElementNS(SVG_NS, 'path')
+  arrow.setAttribute('d', 'M12 15V4M6.5 9.5 12 4l5.5 5.5')
+  arrow.setAttribute('stroke-linejoin', 'round')
+  const tray = document.createElementNS(SVG_NS, 'path')
+  tray.setAttribute('d', 'M5 13v5a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-5')
+  for (const path of [arrow, tray]) {
+    path.setAttribute('fill', 'none')
+    path.setAttribute('stroke', 'currentColor')
+    path.setAttribute('stroke-width', '2.4')
+    path.setAttribute('stroke-linecap', 'round')
+    svg.appendChild(path)
+  }
+  return svg
+}
+
+function shareButton(mode: Mode, best: ModeRecord): HTMLButtonElement {
+  const share = btn('share-btn')
+  const label = mode.charAt(0).toUpperCase() + mode.slice(1)
+  share.setAttribute('aria-label', `Share ${label} best`)
+  share.append(shareIcon())
+  share.addEventListener('click', (event) => {
+    event.stopPropagation()
+    shareResult({ mode, score: best.score, digits: best.digits, cleared: best.cleared })
+  })
+  return share
 }
 
 function buildIntroPrompt(menu: HTMLElement): HTMLElement {
@@ -739,7 +815,10 @@ function renderHud(mode: Mode): HTMLElement {
   const hud = el('div', 'hud')
   hud.append(el('span', 'hud-mode', mode.toUpperCase()))
   if (game?.seed) hud.append(el('span', 'hud-seed', game.seed))
-  hud.append(el('span', 'hud-score', ''))
+  const scoreChip = el('span', 'hud-score')
+  scoreChip.append(document.createTextNode('Score '))
+  scoreChip.append(el('span', 'hud-score-num'))
+  hud.append(scoreChip)
   const actions = el('div', 'hud-actions')
 
   const undo = btn('hud-undo', 'Undo')
@@ -803,8 +882,10 @@ function announce(message: string): void {
 function updateHud(): void {
   if (!game) return
   const score = hudNode('hud-score')
-  score.textContent = `Score ${game.score}/${TOTAL_CELLS}`
   score.setAttribute('role', 'status')
+  // the numeric half carries a constant width (widest case "170/170"), so
+  // digit growth never resizes the chip or shifts HUD siblings
+  hudNode('hud-score-num').textContent = `${game.score}/${TOTAL_CELLS}`
   if (game.timeLeft !== null && game.timeGranted !== null) {
     view?.setTimerFill(game.timeLeft / game.timeGranted)
   }
