@@ -28,11 +28,11 @@ export interface ThrowFlight {
   duration: number
 }
 
-// Banded 20/60/20: three equal-width bands, uniform within each — the medium
-// throw is the common case, extremes stay rare.
+// Banded 30/60/10: three equal-width bands, uniform within each — the medium
+// throw is the common case, the high extreme stays rare.
 function bandedPercentile(rand: () => number): number {
   const roll = rand()
-  const lo = roll < 0.2 ? 0 : roll < 0.8 ? 1 / 3 : 2 / 3
+  const lo = roll < 0.3 ? 0 : roll < 0.9 ? 1 / 3 : 2 / 3
   return lo + rand() / 3
 }
 

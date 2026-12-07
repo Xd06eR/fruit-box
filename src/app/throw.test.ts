@@ -57,17 +57,17 @@ describe('sampleDirections', () => {
 })
 
 describe('sampleThrowParams', () => {
-  it('samples banded 20/60/20 percentiles — three equal-width bands, uniform within', () => {
-    // roll < 0.2 → low band, < 0.8 → mid, else top; the second draw spreads within
+  it('samples banded 30/60/10 percentiles — three equal-width bands, uniform within', () => {
+    // roll < 0.3 → low band, < 0.9 → mid, else top; the second draw spreads within
     expect(sampleThrowParams(seq([0.1, 0.5, 0.1, 0.5])).h).toBeCloseTo(0.5 + 149.5 / 6, 5) // u = 1/6
     expect(sampleThrowParams(seq([0.5, 0.5, 0.5, 0.5])).h).toBeCloseTo(75.25, 5) // u = 1/2
     expect(sampleThrowParams(seq([0.9, 0.5, 0.9, 0.5])).h).toBeCloseTo(0.5 + (149.5 * 5) / 6, 5) // u = 5/6
-    // the selection thresholds themselves: exactly 0.2 is mid band, exactly
-    // 0.8 is top, just below 0.2 is low
-    expect(sampleThrowParams(seq([0.2, 0, 0.1, 0])).h).toBeCloseTo(0.5 + 149.5 / 3, 5) // u = 1/3
-    expect(sampleThrowParams(seq([0.8, 0, 0.1, 0])).h).toBeCloseTo(0.5 + (149.5 * 2) / 3, 5) // u = 2/3
-    expect(sampleThrowParams(seq([0.1999, 0, 0.1, 0])).h).toBeCloseTo(0.5, 3) // u ≈ 0
-    expect(sampleThrowParams(seq([0.79, 0, 0.1, 0])).h).toBeCloseTo(0.5 + 149.5 / 3, 5) // u = 1/3 — pins the upper threshold from below
+    // the selection thresholds themselves: exactly 0.3 is mid band, exactly
+    // 0.9 is top, just below 0.3 is low
+    expect(sampleThrowParams(seq([0.3, 0, 0.1, 0])).h).toBeCloseTo(0.5 + 149.5 / 3, 5) // u = 1/3
+    expect(sampleThrowParams(seq([0.9, 0, 0.1, 0])).h).toBeCloseTo(0.5 + (149.5 * 2) / 3, 5) // u = 2/3
+    expect(sampleThrowParams(seq([0.2999, 0, 0.1, 0])).h).toBeCloseTo(0.5, 3) // u ≈ 0
+    expect(sampleThrowParams(seq([0.8999, 0, 0.1, 0])).h).toBeCloseTo(0.5 + 149.5 / 3, 5) // u = 1/3 — pins the upper threshold from below
   })
 
   it('drives h linearly and vy through the four-point ramp from one percentile (linked)', () => {
