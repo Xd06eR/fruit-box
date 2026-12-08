@@ -1126,7 +1126,10 @@ html[data-motion='reduce'] .hint-ants rect {
   position: relative;
   padding: clamp(16px, 1.9cqw, 24px);
   gap: clamp(10px, 1.2cqw, 15px);
+  /* below the 20rem floor the clamp yields to the viewport, so sub-320px
+     windows wrap the pair's labels instead of clipping the panel */
   width: clamp(20rem, 44cqw, 34rem);
+  max-width: 100%;
 }
 
 .overlay-title {

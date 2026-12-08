@@ -1093,7 +1093,7 @@ function finish(): void {
   if (!game) return
   stopTimer()
   hideBanner()
-  // play-time marks are stale once the game is over: View board shows a clean board
+  // play-time marks are stale once the game is over: the finished board renders clean
   view?.clearMarks()
   updateHud()
   const mode = game.mode
