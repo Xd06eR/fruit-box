@@ -1,6 +1,6 @@
 # Sharing and records
 
-Records are local-only; sharing is a result link with an OG preview card. This doc fixes the records schema, the share payload codec, the site metadata, the result route, and the OG renderer.
+Records are local-only; sharing is a result link with an OG preview card. This doc fixes the records schema, the share payload codec, the copy toast, the site metadata, the result route, and the OG renderer.
 
 ## Records (own record only, no backend)
 
@@ -12,7 +12,7 @@ Records are local-only; sharing is a result link with an OG preview card. This d
 ## Share payload
 
 - Share is a result link, not an image: the payload `{mode, score, digits, cleared}` is bit-packed (2 bits mode, 8 bits score, 170 x 4 bits digits, 170 x 1 bit cleared = 860 bits, padded to 108 bytes) and base64url-encoded into a fixed 144-char code.
-- The share button copies `https://<host>/r/<code>` to the clipboard; a toast confirms "Link copied to clipboard" or reports "Share failed". The toast is a centered pill fixed to the viewport's bottom edge (`text-align: center`, `max-width: calc(100% - 24px)`) — wrapped lines stay centered and it never outgrows a narrow or zoomed screen. No share sheet, no download, no clipboard image. Two outlets: the end-of-game overlay and the menu (the Classic hero card and the Blitz/Zen rows, each when it holds a record).
+- The share button copies `https://<host>/r/<code>` to the clipboard; a toast confirms "Link copied to clipboard" or reports "Share failed". The toast is a centered pill fixed to the viewport's bottom edge (`text-align: center`, `max-width: calc(100% - 24px)`) — wrapped lines stay centered and it never outgrows a narrow or zoomed screen. It lives at body level, so it survives screen transitions and finishes its dwell on whatever screen the user has moved to. The success pill is the wood edge fill; the failure pill is the warn fill, cream text either way. The toast enters in 180ms (16px rise, fade-in), dwells 3000ms, exits in 160ms (8px drop, fade-out), and is removed when the exit ends — the removal timer matches the exit duration; a new share replaces any live toast instantly, so only one toast exists at a time. Success plays the click blip; failure plays the invalid-move blip. Under reduced motion the animations do not run — the pill appears and leaves on the same timers. No share sheet, no download, no clipboard image. Two outlets: the end-of-game overlay and the menu (the Classic hero card and the Blitz/Zen rows, each when it holds a record).
 
 ## Site metadata
 
