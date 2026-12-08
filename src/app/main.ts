@@ -879,7 +879,9 @@ function hudNode<T extends HTMLElement = HTMLElement>(className: string): T {
 }
 
 function announce(message: string): void {
-  const live = document.querySelector('.visually-hidden')
+  // the score chip also carries a visually-hidden "Score" label, so the live
+  // region must be selected by its defining attribute, never the utility class
+  const live = document.querySelector('[aria-live]')
   if (live) live.textContent = message
 }
 
@@ -887,7 +889,8 @@ function updateHud(): void {
   if (!game) return
   const score = hudNode('hud-score')
   score.setAttribute('role', 'status')
-  // bare readout: the number grows naturally, no pill or slot to hold (R13)
+  // number-only pill: the readout grows naturally and the HUD grid's spare
+  // space absorbs the growth
   hudNode('hud-score-num').textContent = `${game.score}/${TOTAL_CELLS}`
   if (game.timeLeft !== null && game.timeGranted !== null) {
     view?.setTimerFill(game.timeLeft / game.timeGranted)
