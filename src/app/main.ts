@@ -424,13 +424,12 @@ function renderMenu(): void {
   seedInput.id = 'seed-code'
   seedInput.name = 'seed-code'
   seedInput.placeholder = 'Seed code'
-  seedInput.maxLength = 6
   seedInput.setAttribute('aria-label', 'Seed code')
   if (latchedSeed) seedInput.value = latchedSeed
   const seedBtn = btn('pill-btn', 'Use seed')
-  // committing latches the code for the mode entries
+  // committing latches the sanitized code for the mode entries
   const useSeed = () => {
-    const code = seedInput.value.trim().toUpperCase()
+    const code = normalizeSeedCode(seedInput.value).slice(0, 6)
     if (code.length === 0) return
     playClick()
     latchedSeed = code
@@ -439,21 +438,24 @@ function renderMenu(): void {
   }
   seedBtn.addEventListener('click', useSeed)
   seedInput.addEventListener('keydown', (e) => {
+    if (e.isComposing) return
     if (e.key === 'Enter') useSeed()
   })
   // filter to the seed alphabet as characters land; an IME composition is
-  // sanitized when it commits, never mid-composition
+  // sanitized when it commits, never mid-composition. The length cap runs
+  // after the filter, and the commit re-sanitizes, so a pasted separated
+  // code or a composition confirmed with Enter keeps only its valid characters
   let composing = false
   seedInput.addEventListener('compositionstart', () => {
     composing = true
   })
   seedInput.addEventListener('compositionend', () => {
     composing = false
-    seedInput.value = normalizeSeedCode(seedInput.value)
+    seedInput.value = normalizeSeedCode(seedInput.value).slice(0, 6)
   })
   seedInput.addEventListener('input', () => {
     if (composing) return
-    seedInput.value = normalizeSeedCode(seedInput.value)
+    seedInput.value = normalizeSeedCode(seedInput.value).slice(0, 6)
   })
   seedCard.append(seedInput, seedBtn)
   if (latchedSeed) {
