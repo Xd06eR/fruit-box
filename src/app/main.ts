@@ -4,6 +4,7 @@ import {
   applySelection,
   createGame,
   endGame,
+  normalizeSeedCode,
   sampleSolution,
   tick,
   undoMove,
@@ -311,10 +312,22 @@ function saveRecords(next: Records): void {
   }
 }
 
-function toast(message: string): void {
-  const note = el('div', 'toast', message)
+// one toast lives at a time; a new share replaces the previous toast instantly
+let liveToast: HTMLElement | null = null
+
+function toast(message: string, failed = false): void {
+  liveToast?.remove()
+  const note = el('div', 'toast' + (failed ? ' toast-fail' : ''), message)
   document.body.appendChild(note)
-  window.setTimeout(() => note.remove(), 1600)
+  liveToast = note
+  // the inner timer must match the CSS exit duration: the element leaves only after the exit ends
+  window.setTimeout(() => {
+    note.classList.add('toast-out')
+    window.setTimeout(() => {
+      note.remove()
+      if (liveToast === note) liveToast = null
+    }, 160)
+  }, 3000)
 }
 
 function shareResult(payload: SharePayload): void {
@@ -325,7 +338,8 @@ function shareResult(payload: SharePayload): void {
     })
     .catch((error: unknown) => {
       console.error('share failed', error)
-      toast('Share failed')
+      playInvalid()
+      toast('Share failed', true)
     })
 }
 
@@ -426,6 +440,20 @@ function renderMenu(): void {
   seedBtn.addEventListener('click', useSeed)
   seedInput.addEventListener('keydown', (e) => {
     if (e.key === 'Enter') useSeed()
+  })
+  // filter to the seed alphabet as characters land; an IME composition is
+  // sanitized when it commits, never mid-composition
+  let composing = false
+  seedInput.addEventListener('compositionstart', () => {
+    composing = true
+  })
+  seedInput.addEventListener('compositionend', () => {
+    composing = false
+    seedInput.value = normalizeSeedCode(seedInput.value)
+  })
+  seedInput.addEventListener('input', () => {
+    if (composing) return
+    seedInput.value = normalizeSeedCode(seedInput.value)
   })
   seedCard.append(seedInput, seedBtn)
   if (latchedSeed) {

@@ -73,6 +73,14 @@ export function createGame(options: CreateGameOptions): GameState {
 // short shareable seed codes; the alphabet skips 0/O and 1/I/L lookalikes
 const SEED_ALPHABET = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789'
 
+export function normalizeSeedCode(input: string): string {
+  let out = ''
+  for (const ch of input.toUpperCase()) {
+    if (SEED_ALPHABET.includes(ch)) out += ch
+  }
+  return out
+}
+
 function randomSeed(): string {
   let code = ''
   for (let i = 0; i < 6; i++) {

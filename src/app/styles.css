@@ -1211,17 +1211,36 @@ html[data-motion='reduce'] .hint-ants rect {
   padding: var(--space-1) var(--space-2);
   border-radius: 999px;
   z-index: 20;
-  animation: toast-in var(--duration-fast) var(--ease-out);
+  animation: toast-in 180ms var(--ease-out);
+}
+
+.toast.toast-out {
+  animation: toast-out 160ms var(--ease-out) forwards;
+}
+
+.toast-fail {
+  background: var(--warn);
 }
 
 @keyframes toast-in {
   from {
     opacity: 0;
-    transform: translate(-50%, 8px);
+    transform: translate(-50%, 16px);
   }
   to {
     opacity: 1;
     transform: translate(-50%, 0);
+  }
+}
+
+@keyframes toast-out {
+  from {
+    opacity: 1;
+    transform: translate(-50%, 0);
+  }
+  to {
+    opacity: 0;
+    transform: translate(-50%, 8px);
   }
 }
 

@@ -6,6 +6,7 @@ export {
   applySelection,
   createGame,
   endGame,
+  normalizeSeedCode,
   tick,
   undoMove,
   useHint,

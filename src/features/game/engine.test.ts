@@ -6,6 +6,7 @@ import {
   createGame,
   endGame,
   isValidClear,
+  normalizeSeedCode,
   tick,
   undoMove,
   useHint,
@@ -57,6 +58,22 @@ describe('createGame', () => {
   it('stores no seed when a board override is passed', () => {
     const game = createGame({ mode: 'classic', board: SMALL })
     expect(game.seed).toBeNull()
+  })
+})
+
+describe('normalizeSeedCode', () => {
+  it('keeps alphabet characters and uppercases lowercase input', () => {
+    expect(normalizeSeedCode('K7X2P9')).toBe('K7X2P9')
+    expect(normalizeSeedCode('k7x2p9')).toBe('K7X2P9')
+  })
+
+  it('drops characters outside the alphabet, including the skipped lookalikes', () => {
+    expect(normalizeSeedCode('AB中文 0O1!-')).toBe('AB')
+  })
+
+  it('returns an empty string when nothing valid remains', () => {
+    expect(normalizeSeedCode('中文')).toBe('')
+    expect(normalizeSeedCode('')).toBe('')
   })
 })
 
