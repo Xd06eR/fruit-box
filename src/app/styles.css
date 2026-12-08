@@ -812,11 +812,11 @@ button:focus-visible {
    horizontal track above the grid (draining from the right — the vertical
    track's from-the-top rotated), reclaiming its width tax. The named
    container puts the HUD, cloth, and timer under one breakpoint */
-/* the compact two-row HUD is ~44px taller than one row plus tighter gaps;
-   an element is never its own query container, so the reserve cannot key on
-   the game container — the #app container is the practical proxy: whenever
-   the app fits a one-row HUD (wide window, low zoom) its width stays above
-   800 local px, and the mismatch corners (short windows) fit structurally */
+/* the wrapped HUD is ~44px taller than one row; an element is never its own
+   query container, so the reserve cannot key on the game container — the
+   #app container at 800px is the practical proxy for the 630px wrap. From
+   631 to 800 local px the HUD still holds one row and the larger reserve
+   runs conservative, and the short-window corners fit structurally */
 @container (max-width: 800px) {
   .game-screen {
     --hud-reserve: 194px;

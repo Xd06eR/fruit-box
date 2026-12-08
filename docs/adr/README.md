@@ -14,7 +14,7 @@
 | [0010](0010-motion-override.md) | Motion preference: three-state override resolved onto data-motion | accepted | [DESIGN.md §Motion](../../DESIGN.md#motion), [DESIGN.md §Settings](../../DESIGN.md#settings); [app.md §Settings store](../design/app.md#settings-store) |
 | [0011](0011-three-state-colors.md) | Colors as one three-state choice (Normal / Light colors / High contrast) | accepted | [DESIGN.md §Color](../../DESIGN.md#color), [DESIGN.md §Settings](../../DESIGN.md#settings); [app.md §Settings store](../design/app.md#settings-store) |
 | [0012](0012-digit-shadow-per-colors-state.md) | Board digit shadow per Colors state | accepted | [DESIGN.md §Color](../../DESIGN.md#color), [DESIGN.md §Do's and Don'ts](../../DESIGN.md#dos-and-donts) |
-| [0013](0013-ui-zoom-css-zoom.md) | UI zoom via CSS zoom on body | accepted | [DESIGN.md §Settings](../../DESIGN.md#settings); [app.md §Settings store](../design/app.md#settings-store) |
+| [0013](0013-ui-zoom-css-zoom.md) | UI zoom via CSS zoom on body | accepted | [DESIGN.md §Settings](../../DESIGN.md#settings); [app.md §Settings store](../design/app.md#settings-store); [DESIGN.md §Layout](../../DESIGN.md#layout) |
 | [0014](0014-pointer-only-interaction.md) | Interaction is pointer-only by design | accepted | [game.md §Non-goals](../design/game.md#non-goals) |
 | [0015](0015-no-grid-cloth-board.md) | One continuous cloth, no per-cell tiles | accepted | [DESIGN.md §Aesthetic Direction](../../DESIGN.md#aesthetic-direction), [DESIGN.md §Do's and Don'ts](../../DESIGN.md#dos-and-donts) |
 | [0016](0016-gingham-isolated-squares.md) | Gingham drawn as isolated squares | accepted | [DESIGN.md §Color](../../DESIGN.md#color) |
@@ -39,7 +39,7 @@
 | [0035](0035-help-figures-staged-scenes.md) | Help figures are live staged scenes with one-shot sweep playback | accepted | [DESIGN.md §Help](../../DESIGN.md#help); [app.md §Help screen](../design/app.md#help-screen) |
 | [0036](0036-help-entry-first-run.md) | Help entry: menu button plus first-run prompt | accepted | [app.md §Help screen](../design/app.md#help-screen), [app.md §Screens and boot](../design/app.md#screens-and-boot), [app.md §Settings store](../design/app.md#settings-store) |
 | [0037](0037-first-run-intro-prompt.md) | The first-run intro prompt | accepted | [app.md §Help screen](../design/app.md#help-screen), [app.md §Screens and boot](../design/app.md#screens-and-boot), [app.md §Settings store](../design/app.md#settings-store) |
-| [0038](0038-space-driven-layout-adaptation.md) | Space-driven layout adaptation | accepted | [DESIGN.md §Layout](../../DESIGN.md#layout); [app.md §Screens and boot](../design/app.md#screens-and-boot) |
+| [0038](0038-space-driven-layout-adaptation.md) | Space-driven layout adaptation | accepted | [DESIGN.md §Layout](../../DESIGN.md#layout); [app.md §Screens and boot](../design/app.md#screens-and-boot); [app.md §Menu screen](../design/app.md#menu-screen) |
 | [0039](0039-board-width-visibility-floor.md) | Board width: visibility-first with a playability floor | accepted | [DESIGN.md §Layout](../../DESIGN.md#layout), [DESIGN.md §Spacing](../../DESIGN.md#spacing) |
 | [0040](0040-portrait-board-transpose.md) | Portrait board transpose | accepted | [DESIGN.md §Layout](../../DESIGN.md#layout); [app.md §Screens and boot](../design/app.md#screens-and-boot), [app.md §Settings store](../design/app.md#settings-store) |
 | [0041](0041-two-phase-throw-model.md) | Two-phase throw model: scripted rise, real-gravity fall | accepted | [DESIGN.md §Motion](../../DESIGN.md#motion) |
@@ -53,4 +53,5 @@
 | [0049](0049-clear-commit-never-forces-layout.md) | The clear commit never forces a layout | accepted | [DESIGN.md §Motion](../../DESIGN.md#motion); [app.md §Settings store](../design/app.md#settings-store) |
 | [0050](0050-flight-removal-batch-sweeper.md) | Flight removals sweep in one batch per clear wave | accepted | [DESIGN.md §Motion](../../DESIGN.md#motion) |
 | [0051](0051-menu-cover-composition.md) | The menu cover composition | accepted | [app.md §Menu screen](../design/app.md#menu-screen); [DESIGN.md §Layout](../../DESIGN.md#layout); [DESIGN.md §Color](../../DESIGN.md#color) |
-| [0052](0052-hud-score-chip-constant-width.md) | The HUD score chip holds a constant width | accepted | [DESIGN.md §Layout](../../DESIGN.md#layout) |
+| [0052](0052-hud-score-pill-moves-alone.md) | The HUD score pill moves alone | accepted | [DESIGN.md §Layout](../../DESIGN.md#layout) |
+| [0053](0053-two-finger-board-scroll.md) | Two-finger touch scrolls the board's page | accepted | [app.md §Help screen](../design/app.md#help-screen); [DESIGN.md §Layout](../../DESIGN.md#layout) |
