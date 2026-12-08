@@ -4,18 +4,6 @@ The live register of design questions still in flight. Rulings land here as they
 
 Entry statuses: 🟡 OPEN · 🟢 RULED · ⛔ BLOCKED. Per-ruling marker: ⚠️ PROVISIONAL — depends on #NN Q#.
 
-## 3. Seed input alphabet
-
-**Status:** 🟢 RULED
-
-**Context:** The seed input caps at 6 chars; its alphabet was unruled — the engine hashes any string, so a Chinese seed played deterministically, but the 31-char alphabet exists to keep codes unambiguous and retypable (it skips 0/O and 1/I/L), and #1 ruled length, not alphabet.
-
-- R1: The seed input accepts only the unambiguous alphabet (lowercase letters type but normalize to uppercase); length stays flexible at 1–6 chars.
-
-- R2: The filter runs at entry — every input (typing and paste) is sanitized to the alphabet as it lands, so no invalid character ever exists in the field and there is no failure path; an emptied field keeps the existing no-op.
-
-**Open:** —
-
 ## 4. Audio review
 
 **Status:** 🟡 OPEN
