@@ -41,6 +41,13 @@ const app = appRoot
 let records = loadRecords()
 let game: GameState | null = null
 let view: BoardView | null = null
+// the seed latch: a committed code deals that board from every mode entry
+// until cleared; session memory only, a reload resets it
+let latchedSeed: string | null = null
+// a board-override game's opening board, copied at start for the overlay's
+// replay — createGame stores a passed board by reference, so replay keeps
+// its own copy
+let replayBoard: { board: Board; solution: Rect[] } | null = null
 let rafId = 0
 let lastTimestamp = 0
 let currentDigits = ''
@@ -344,22 +351,29 @@ function renderMenu(): void {
     { mode: 'zen', label: 'Zen', slots: ['Untimed', '∞ undo', '∞ hints'] },
   ]
 
+  const seeded = () => (latchedSeed ? { seed: latchedSeed } : {})
+
   // the disc is the real button; the card click is the wide target, so the
   // disc stops propagation to avoid a double startGame
   const hero = el('div', 'menu-hero')
   hero.append(appleArtwork())
-  hero.append(el('p', 'mode-name', 'Classic'))
+  const heroName = el('p', 'mode-name', 'Classic')
+  if (latchedSeed) heroName.append(el('span', 'seed-chip', latchedSeed))
+  hero.append(heroName)
   hero.append(modeHint(modes[0].slots))
   hero.append(bestLine(records.classic))
   const disc = btn('play-disc mode-play')
-  disc.setAttribute('aria-label', 'Play Classic')
+  disc.setAttribute(
+    'aria-label',
+    latchedSeed ? `Play Classic with seed ${latchedSeed}` : 'Play Classic',
+  )
   disc.addEventListener('click', (event) => {
     event.stopPropagation()
-    startGame('classic')
+    startGame('classic', seeded())
   })
   hero.append(disc)
   if (records.classic) hero.append(shareButton('classic', records.classic))
-  hero.addEventListener('click', () => startGame('classic'))
+  hero.addEventListener('click', () => startGame('classic', seeded()))
   menu.append(hero)
 
   // the other modes stand in thin rows under one label, same click contract
@@ -369,18 +383,21 @@ function renderMenu(): void {
     const best = records[mode]
     const row = el('div', 'menu-row')
     const main = el('div', 'menu-row-main')
-    main.append(el('span', 'mode-name', label))
+    const name = el('span', 'mode-name', label)
+    if (latchedSeed) name.append(el('span', 'seed-chip', latchedSeed))
+    main.append(name)
     main.append(modeHint(slots))
     main.append(bestLine(best))
     row.append(main)
     if (best) row.append(shareButton(mode, best))
     const play = btn('pill-btn', 'Play')
+    if (latchedSeed) play.setAttribute('aria-label', `Play ${label} with seed ${latchedSeed}`)
     play.addEventListener('click', (event) => {
       event.stopPropagation()
-      startGame(mode)
+      startGame(mode, seeded())
     })
     row.append(play)
-    row.addEventListener('click', () => startGame(mode))
+    row.addEventListener('click', () => startGame(mode, seeded()))
     rows.append(row)
   }
   menu.append(rows)
@@ -395,18 +412,33 @@ function renderMenu(): void {
   seedInput.placeholder = 'Seed code'
   seedInput.maxLength = 6
   seedInput.setAttribute('aria-label', 'Seed code')
-  const seedBtn = btn('pill-btn', 'Play seed')
-  const playSeed = () => {
+  if (latchedSeed) seedInput.value = latchedSeed
+  const seedBtn = btn('pill-btn', 'Use seed')
+  // committing latches the code for the mode entries
+  const useSeed = () => {
     const code = seedInput.value.trim().toUpperCase()
     if (code.length === 0) return
     playClick()
-    startGame('classic', { seed: code })
+    latchedSeed = code
+    renderMenu()
+    document.getElementById('seed-code')?.focus()
   }
-  seedBtn.addEventListener('click', playSeed)
+  seedBtn.addEventListener('click', useSeed)
   seedInput.addEventListener('keydown', (e) => {
-    if (e.key === 'Enter') playSeed()
+    if (e.key === 'Enter') useSeed()
   })
   seedCard.append(seedInput, seedBtn)
+  if (latchedSeed) {
+    const clear = btn('seed-clear', '✕')
+    clear.setAttribute('aria-label', 'Clear seed')
+    clear.addEventListener('click', () => {
+      playClick()
+      latchedSeed = null
+      renderMenu()
+      document.getElementById('seed-code')?.focus()
+    })
+    seedCard.append(clear)
+  }
   footer.append(seedCard)
   const menuActions = el('div', 'menu-pills')
   const helpBtn = btn('ghost-btn', 'How to play')
@@ -764,7 +796,7 @@ function renderHelp(): void {
     ),
     section(
       'Seeds',
-      "Each game you start from the menu deals from a 6-character seed shown in the HUD. Type a friend's seed on the menu to play the identical board (Classic rules).",
+      "Each game you start from the menu deals from a 6-character seed shown in the HUD. Type a friend's seed on the menu, press Use seed, and every mode plays the identical board.",
     ),
   )
 
@@ -786,6 +818,16 @@ function startGame(
 ): void {
   game = createGame({ mode, seed: options.seed, board: options.board, solution: options.solution })
   currentDigits = game.board.cells.map((cell) => String(cell)).join('')
+  replayBoard = options.board
+    ? {
+        board: {
+          rows: options.board.rows,
+          cols: options.board.cols,
+          cells: options.board.cells.slice(),
+        },
+        solution: options.solution ?? [],
+      }
+    : null
   app.replaceChildren()
 
   const screen = el('div', 'game-screen')
@@ -1018,7 +1060,11 @@ function finish(): void {
   })
 
   const again = btn('overlay-again', 'Play again')
-  again.addEventListener('click', () => startGame(mode))
+  again.addEventListener('click', () =>
+    startGame(mode, game?.seed ? { seed: game.seed } : (replayBoard ?? {})),
+  )
+  const fresh = btn('overlay-fresh', 'New game')
+  fresh.addEventListener('click', () => startGame(mode))
 
   const menu = btn('overlay-menu', 'Menu')
   menu.addEventListener('click', renderMenu)
@@ -1033,7 +1079,7 @@ function finish(): void {
     overlay.hidden = true
   })
 
-  panel.append(share, reveal, again, menu, viewBoard)
+  panel.append(share, reveal, again, fresh, menu, viewBoard)
   overlay.append(panel)
   overlay.hidden = false
   again.focus()

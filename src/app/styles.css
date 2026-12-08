@@ -540,6 +540,44 @@ button:focus-visible {
   color: var(--muted);
 }
 
+/* the seed chip rides a mode name while a latch is set: the latched state
+   must read at the decision point, not only in the footer's input */
+.seed-chip {
+  display: inline-block;
+  margin-left: 8px;
+  padding: 1px 10px 2px;
+  vertical-align: middle;
+  font-size: 0.8rem;
+  font-weight: 900;
+  letter-spacing: 0.12em;
+  color: var(--wood-lo);
+  background: var(--paper);
+  border: 2px solid var(--wood-line);
+  border-radius: 999px;
+  /* the hero's mode name carries a dark text-shadow for its cream text; the
+     chip's dark-on-paper letters must not inherit it */
+  text-shadow: none;
+  box-shadow:
+    0 2px 0 rgba(74, 42, 16, 0.18),
+    inset 0 2px 0 #fff;
+}
+
+.menu-hero .seed-chip {
+  box-shadow: 0 2px 0 rgba(0, 0, 0, 0.25);
+}
+
+/* the latch's clear control: a quiet paper square beside Use seed */
+.seed-clear {
+  width: 44px;
+  padding: 0;
+  color: var(--wood-lo);
+  border-radius: 14px;
+  background: linear-gradient(180deg, var(--paper), #ffe9bd);
+  box-shadow:
+    0 2px 0 rgba(74, 42, 16, 0.18),
+    inset 0 2px 0 #fff;
+}
+
 .menu-pills {
   display: flex;
   gap: 10px;
@@ -554,8 +592,7 @@ button:focus-visible {
     gap: 24px;
   }
 
-  .menu-banner,
-  .menu-footer {
+  .menu-banner {
     grid-column: 1 / -1;
   }
 
@@ -601,22 +638,34 @@ button:focus-visible {
     padding: 18px;
   }
 
+  /* the footer rides the menu grid itself: its children take the menu's own
+     tracks, so the seed card's right edge pins to the hero card's right edge
+     and the pills start where the rows start, at every width — a separate
+     grid would resolve its fr tracks against its own content and drift.
+     The card keeps its content width (justify-self) and its max-width: 100%
+     caps it at the track when the ✕ makes the content wider, growing it
+     leftward without ever moving the seam */
   .menu-footer {
-    gap: 12px;
+    display: contents;
   }
 
-  .seed-card {
-    flex: 0 1 auto;
+  .menu-footer .seed-card {
+    justify-self: end;
     padding: 12px 14px;
   }
 
-  .seed-card .seed-input {
-    flex: 0 0 auto;
+  /* pinned 150px input, but shrinkable: when the ✕ widens the card past the
+     track the card caps at the track width and the input gives way */
+  .menu-footer .seed-input {
+    flex: 0 1 auto;
     width: 150px;
   }
 
-  .menu-pills {
-    flex: 0 0 auto;
+  .menu-footer .menu-pills {
+    justify-self: start;
+    /* grid items stretch to the row's height (the seed card is taller);
+       center the pills inside their own box or they grow tall */
+    align-items: center;
   }
 }
 
@@ -955,7 +1004,7 @@ button:focus-visible {
 /* hint: marching ants around the suggested rect; static dashes under Reduced motion */
 .hint-ants {
   position: absolute;
-  /* above the drag band (z-index 2), as before the band's canvas move */
+  /* above the drag band (z-index 2) */
   z-index: 3;
   overflow: visible;
   pointer-events: none;
@@ -982,7 +1031,7 @@ html[data-motion='reduce'] .hint-ants rect {
 /* reveal: one green outline per remaining solution rect */
 .reveal-outline {
   position: absolute;
-  /* above the drag band (z-index 2), as before the band's canvas move */
+  /* above the drag band (z-index 2) */
   z-index: 3;
   pointer-events: none;
   border: 2px solid #1e9e38;
