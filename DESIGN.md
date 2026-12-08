@@ -25,7 +25,7 @@
 - **Body/UI:** Nunito 400/700/800/900 — buttons, HUD, result pages. Already bundled in the OG renderer, so game and OG card share one voice. Nunito has no ∞ glyph: any surface that can render one (the menu's mode-hint slots, the Zen HUD's Undo/Hint buttons) carries the stack `'Nunito', system-ui, sans-serif`, so the missing glyph diverts to the system font before the legacy web-safe fallbacks and reads the same everywhere.
 - **Board digits:** Baloo 2 800 in white at `46cqw` of the cell, nudged down `translateY(3%)` for optical centering against the stem; round strokes blend the digit into the apple. The dark-red legibility shadow's per-state behavior lives in [§Color](#color).
 - **Loading:** self-hosted variable woff2 (OFL) in `public/fonts/`; the OG renderer's inlined fonts live in [sharing.md §OG preview image](docs/design/sharing.md#og-preview-image).
-- **Scale:** title `clamp(2.6rem, 9cqw, 4rem)`; result score `clamp(2rem, 6cqw, 3.2rem)`; result title `clamp(2rem, 7cqw, 3rem)`; overlay title `1.7rem`; buttons `clamp(14px, 1.4vw, 17px)`; score pill `clamp(15px, 1.6vw, 20px)`; mode chip `clamp(15px, 1.5vw, 19px)`; seed chip `clamp(13px, 1.3vw, 16px)`; small labels `0.85rem`.
+- **Scale:** title `clamp(2.6rem, 9cqw, 4rem)`; result score `clamp(2rem, 6cqw, 3.2rem)`; result title `clamp(2rem, 7cqw, 3rem)`; overlay titles: end overlay `clamp(1.5rem, 2.4cqw, 1.85rem)`, first-run prompt `1.7rem`; buttons `clamp(14px, 1.4vw, 17px)` (the end overlay's buttons instead track the game screen, per [game.md §End of game](docs/design/game.md#end-of-game)); score pill `clamp(15px, 1.6vw, 20px)`; mode chip `clamp(15px, 1.5vw, 19px)`; seed chip `clamp(13px, 1.3vw, 16px)`; small labels `0.85rem`.
 
 ## Color
 

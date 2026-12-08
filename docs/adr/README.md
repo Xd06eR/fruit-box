@@ -32,7 +32,7 @@
 | [0028](0028-total-granted-timer-scale.md) | Total-granted timer scale | accepted | [DESIGN.md §Motion](../../DESIGN.md#motion) |
 | [0029](0029-end-single-in-game-exit.md) | End is the single in-game exit | accepted | [DESIGN.md §Layout](../../DESIGN.md#layout), [game.md §End of game](../design/game.md#end-of-game) |
 | [0030](0030-settings-showcase.md) | Settings showcase: one shared stage for Display and Motion previews | accepted | [DESIGN.md §Settings](../../DESIGN.md#settings), [DESIGN.md §Motion](../../DESIGN.md#motion) |
-| [0031](0031-end-overlay-hides.md) | The end overlay hides: View board, Reveal with marks, and the state-labeled exit | accepted | [game.md §End of game](../design/game.md#end-of-game) |
+| [0031](0031-end-overlay-hides.md) | The end overlay hides: dismiss to inspect, Reveal with marks, and the state-labeled exit | accepted | [game.md §End of game](../design/game.md#end-of-game) |
 | [0032](0032-hint-reveal-marks.md) | Hint and reveal speak rectangle: marching ants and solution outlines | accepted | [DESIGN.md §Color](../../DESIGN.md#color), [DESIGN.md §Motion](../../DESIGN.md#motion) |
 | [0033](0033-cloth-relative-gingham.md) | Gingham tile is cloth-relative: the child-layer fix and the constant ratio | accepted | [DESIGN.md §Color](../../DESIGN.md#color), [DESIGN.md §Settings](../../DESIGN.md#settings) |
 | [0034](0034-help-screen.md) | The help screen: one dedicated How-to-play page | accepted | [app.md §Help screen](../design/app.md#help-screen); [DESIGN.md §Help](../../DESIGN.md#help) |
@@ -63,3 +63,7 @@
 | [0059](0059-copy-toast-failure-feedback.md) | The copy toast's failure feedback | accepted | [sharing.md §Share payload](../design/sharing.md#share-payload); [DESIGN.md §Color](../../DESIGN.md#color) |
 | [0060](0060-toast-body-level-host.md) | The copy toast's body-level host | accepted | [sharing.md §Share payload](../design/sharing.md#share-payload) |
 | [0061](0061-seed-input-alphabet-filter.md) | The menu seed input filters to the alphabet | accepted | [game.md §Seeds](../design/game.md#seeds) |
+| [0062](0062-end-overlay-relative-sizing.md) | The end overlay sizes with the game screen | accepted | [game.md §End of game](../design/game.md#end-of-game); [DESIGN.md §Typography](../../DESIGN.md#typography) |
+| [0063](0063-end-overlay-five-controls.md) | The end overlay's five controls | accepted | [game.md §End of game](../design/game.md#end-of-game) |
+| [0064](0064-reveal-solution-toggle.md) | Reveal solution is a toggle | accepted | [game.md §End of game](../design/game.md#end-of-game) |
+| [0065](0065-overlay-score-only-stats.md) | The end overlay shows the score only | accepted | [game.md §End of game](../design/game.md#end-of-game) |

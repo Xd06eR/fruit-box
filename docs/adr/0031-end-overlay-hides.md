@@ -1,4 +1,4 @@
-# 0031 — The end overlay hides: View board, Reveal with marks, and the state-labeled exit
+# 0031 — The end overlay hides: dismiss to inspect, Reveal with marks, and the state-labeled exit
 
 **Status:** accepted
 
@@ -9,3 +9,5 @@
 **Considered options.** A floating Results chip to reopen the overlay (rejected: a new floating element when the existing top-right button carries the role with a label swap); a view-only post-game board with the band suppressed (rejected: the band is the self-test's verification tool, and suppressing it costs code the live band never needed); an overlay that never fully covers the board, such as a bottom sheet (rejected: it squeezes the 17-column board and demotes the results panel).
 
 **Consequences.** Every exit still goes through the overlay; the silent-abandon path stays gone. The overlay panel grows to five actions. Reopening the overlay moves focus into it. The label clause of ADR-0029 is amended: the button reads "End" during play and "Results" once the game is over.
+
+**Amendment.** The View board action this body names is replaced by a × close at the panel's top-right corner — dismissing the dialog leaves the board exactly as it is (ADR-0063). The clause "View board also clears solution marks from an earlier Reveal and re-arms Reveal" no longer holds, and "Reveal solution is View board plus the solution marks" is replaced by a toggle: on shows the solution rectangles and dismisses the dialog, off clears them, and the button carries `aria-pressed` (ADR-0064). The Consequences sentence "the overlay panel grows to five actions" no longer holds — the panel carries the replay pair, the three icon-only buttons, and the × close. What still stands: the overlay hides so the finished board can be inspected; the self-test; the HUD's End-to-Results relabel with the reopen path moving focus into the overlay; Undo and Hint disabled once the game is over; play-time marks cleared when the game ends; and the live post-game board. Current spec: [game.md §End of game](../design/game.md#end-of-game).
