@@ -22,7 +22,7 @@ Fruit Box is a web recreation of [Game Saien's Fruit Box](https://en.gamesaien.c
 ## Seeds
 
 - Each game draws a short 6-char seed code (unambiguous alphabet, no 0/O/1/I/L); it appears in the HUD and the end-of-game overlay. Games started from a shared board ("Play this board") have no seed; neither the HUD nor the overlay shows one.
-- The menu's seed card latches a typed code: "Use seed" commits it (Enter commits too; an empty input does nothing), and while a latch is set every mode entry — the hero card and the two mode rows — plays that board in its own mode; a ✕ inside the card clears the latch, empties the input, and returns the entries to random boards. The latch survives returning to the menu after a game and resets on reload. The engine accepts any string as a seed; the menu input caps at 6 characters and uppercases, and 1–6 chars all play. The unambiguous alphabet applies only to the shareable form.
+- The menu's seed card latches a typed code: "Use seed" commits it (Enter commits too; an empty input does nothing), and while a latch is set every mode entry — the hero card and the two mode rows — plays that board in its own mode; a ✕ inside the card clears the latch, empties the input, and returns the entries to random boards. The latch survives returning to the menu after a game and resets on reload. The engine accepts any string as a seed; the menu input is stricter: it filters to the unambiguous alphabet as characters land (typing and paste; lowercase normalizes to uppercase; an IME composition is sanitized when it commits), caps at 6 characters after the filter, and 1–6 chars all play.
 - The result page offers "Play this board", reconstructing the exact board from the share payload's digits.
 
 ## Stuck handling
