@@ -6,7 +6,7 @@ The app shell: how Fruit Box's screens switch, boot, and persist user settings.
 
 - Screens: menu, game, result, settings, help. View switching replaces the `#app` subtree; there is no router and no modal. The result screen also serves the `/r/` route ([sharing.md §Result route](sharing.md#result-route)).
 - Boot order: a result link renders the result screen; otherwise the menu renders. While `helpSeen` is false the menu carries the first-run prompt ([§Help screen](#help-screen)).
-- Boot also resolves the board orientation and keeps it live: `#app` carries `data-board="portrait"` while the viewport aspect (width ÷ height) is 3/5 or below, re-evaluated on change. The aspect is zoom-invariant — both axes scale together — so the zoom setting never flips it. The attribute is the single source of truth for the portrait transpose ([DESIGN.md §Layout](../../DESIGN.md#layout)): the CSS grid flip keys off it and the drag math reads it, so display and mapping never disagree.
+- Boot also resolves the board orientation and keeps it live: `#app` carries `data-board="portrait"` while the viewport aspect (width ÷ height) is 7/10 or below, re-evaluated on change. The aspect is zoom-invariant — both axes scale together — so the zoom setting never flips it. The attribute is the single source of truth for the portrait transpose ([DESIGN.md §Layout](../../DESIGN.md#layout)): the CSS grid flip keys off it and the drag math reads it, so display and mapping never disagree.
 
 ## Menu screen
 
