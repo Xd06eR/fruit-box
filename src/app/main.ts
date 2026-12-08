@@ -524,24 +524,68 @@ function appleArtwork(): SVGElement {
   return svg
 }
 
-function shareIcon(): SVGElement {
-  const svg = document.createElementNS(SVG_NS, 'svg')
-  svg.setAttribute('class', 'share-icon')
-  svg.setAttribute('viewBox', '0 0 24 24')
-  svg.setAttribute('aria-hidden', 'true')
-  const arrow = document.createElementNS(SVG_NS, 'path')
-  arrow.setAttribute('d', 'M12 15V4M6.5 9.5 12 4l5.5 5.5')
-  arrow.setAttribute('stroke-linejoin', 'round')
-  const tray = document.createElementNS(SVG_NS, 'path')
-  tray.setAttribute('d', 'M5 13v5a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-5')
-  for (const path of [arrow, tray]) {
-    path.setAttribute('fill', 'none')
-    path.setAttribute('stroke', 'currentColor')
-    path.setAttribute('stroke-width', '2.4')
-    path.setAttribute('stroke-linecap', 'round')
-    svg.appendChild(path)
-  }
+function svgPart(tag: string, attrs: Record<string, string>): SVGElement {
+  const node = document.createElementNS(SVG_NS, tag)
+  for (const [name, value] of Object.entries(attrs)) node.setAttribute(name, value)
+  return node
+}
+
+const STROKE = {
+  fill: 'none',
+  stroke: 'currentColor',
+  'stroke-width': '2.4',
+  'stroke-linecap': 'round',
+  'stroke-linejoin': 'round',
+}
+
+function icon(...parts: SVGElement[]): SVGElement {
+  const svg = svgPart('svg', { class: 'btn-icon', viewBox: '0 0 24 24', 'aria-hidden': 'true' })
+  svg.append(...parts)
   return svg
+}
+
+const stroke = (d: string): SVGElement => svgPart('path', { d, ...STROKE })
+
+function shareIcon(): SVGElement {
+  return icon(
+    stroke('M12 15V4M6.5 9.5 12 4l5.5 5.5'),
+    stroke('M5 13v5a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-5'),
+  )
+}
+
+function againIcon(): SVGElement {
+  return icon(
+    stroke('M20.3 6.8A8.4 8.4 0 1 0 20.9 13'),
+    stroke('M20.6 2.6v4.4H16.2'),
+  )
+}
+
+function diceIcon(): SVGElement {
+  const pip = (cx: number, cy: number): SVGElement =>
+    svgPart('circle', { cx: String(cx), cy: String(cy), r: '1.4', fill: 'currentColor' })
+  return icon(
+    svgPart('rect', { x: '4', y: '4', width: '16', height: '16', rx: '3.5', ...STROKE }),
+    pip(8.8, 8.8),
+    pip(15.2, 8.8),
+    pip(12, 12),
+    pip(8.8, 15.2),
+    pip(15.2, 15.2),
+  )
+}
+
+function lightbulbIcon(): SVGElement {
+  return icon(
+    stroke('M12 3.8a6 6 0 0 0-3.4 10.9c.7.5 1.1 1.2 1.2 2h4.4c.1-.8.5-1.5 1.2-2A6 6 0 0 0 12 3.8Z'),
+    stroke('M9.9 20h4.2M10.6 22h2.8'),
+  )
+}
+
+function homeIcon(): SVGElement {
+  return icon(
+    stroke('M4 11 12 4l8 7'),
+    stroke('M6.5 9.8V20h11V9.8'),
+    stroke('M9.8 20v-5.2h4.4V20'),
+  )
 }
 
 function shareButton(mode: Mode, best: ModeRecord): HTMLButtonElement {
@@ -1070,46 +1114,67 @@ function finish(): void {
   if (!overlay) return
   overlay.replaceChildren()
   const panel = el('div', 'overlay-panel')
+
+  const close = btn('share-btn overlay-close', '✕')
+  close.setAttribute('aria-label', 'Close')
+  panel.append(close)
+
   const perfect = game.applesCleared === TOTAL_CELLS
   panel.append(el('h2', 'overlay-title', perfect ? 'Perfect!' : 'Game over'))
-  panel.append(
-    el('p', 'overlay-score', `Score ${game.score}/${TOTAL_CELLS} · Apples ${game.applesCleared}`),
-  )
+  panel.append(el('p', 'overlay-score', `Score ${game.score}/${TOTAL_CELLS}`))
   if (game.seed) panel.append(el('p', 'overlay-seed', `Seed: ${game.seed}`))
   if (isNewBest && game.score > 0) panel.append(el('p', 'overlay-best', 'New best!'))
 
-  const share = btn('overlay-share', 'Share result')
-  share.addEventListener('click', () => shareResult(payload))
-
-  const reveal = btn('overlay-reveal', 'Reveal solution')
-  reveal.addEventListener('click', () => {
-    view?.showReveal(liveSolutionRects())
-    reveal.disabled = true
-    // reveal = view board + marks: the overlay gets out of the way
-    overlay.hidden = true
-  })
-
   const again = btn('overlay-again', 'Play again')
+  again.prepend(againIcon())
   again.addEventListener('click', () =>
     startGame(mode, game?.seed ? { seed: game.seed } : (replayBoard ?? {})),
   )
   const fresh = btn('overlay-fresh', 'New game')
+  fresh.prepend(diceIcon())
   fresh.addEventListener('click', () => startGame(mode))
 
-  const menu = btn('overlay-menu', 'Menu')
-  menu.addEventListener('click', renderMenu)
+  const share = btn('share-btn overlay-share')
+  share.setAttribute('aria-label', 'Share result')
+  share.append(shareIcon())
+  share.addEventListener('click', () => shareResult(payload))
 
-  // the self-test: hide the overlay and leave the board completely unmarked —
-  // solution marks from an earlier Reveal go too, and Reveal re-arms
-  const viewBoard = btn('overlay-view', 'View board')
-  viewBoard.addEventListener('click', () => {
-    playClick()
-    view?.clearMarks()
-    reveal.disabled = false
+  const reveal = btn('share-btn overlay-reveal')
+  reveal.setAttribute('aria-label', 'Reveal solution')
+  reveal.setAttribute('aria-pressed', 'false')
+  reveal.append(lightbulbIcon())
+  reveal.addEventListener('click', () => {
+    const on = reveal.getAttribute('aria-pressed') === 'true'
+    if (on) {
+      playClick()
+      view?.clearMarks()
+      reveal.setAttribute('aria-pressed', 'false')
+      return
+    }
+    view?.showReveal(liveSolutionRects())
+    reveal.setAttribute('aria-pressed', 'true')
+    // reveal = view board + marks: the overlay gets out of the way
     overlay.hidden = true
   })
 
-  panel.append(share, reveal, again, fresh, menu, viewBoard)
+  const menu = btn('share-btn overlay-menu')
+  menu.setAttribute('aria-label', 'Menu')
+  menu.append(homeIcon())
+  menu.addEventListener('click', renderMenu)
+
+  // dismissing the dialog leaves the board as it is — marks included;
+  // clearing them is the Reveal toggle's job
+  close.addEventListener('click', () => {
+    playClick()
+    overlay.hidden = true
+    document.querySelector<HTMLElement>('.hud-end')?.focus()
+  })
+
+  const pair = el('div', 'overlay-pair')
+  pair.append(again, fresh)
+  const icons = el('div', 'overlay-icons')
+  icons.append(share, reveal, menu)
+  panel.append(pair, icons)
   overlay.append(panel)
   overlay.hidden = false
   again.focus()

@@ -485,9 +485,11 @@ button:focus-visible {
     inset 0 2px 0 #fff;
 }
 
-.share-icon {
+/* the glyph that rides inside a button, beside a label or alone */
+.btn-icon {
   width: 20px;
   height: 20px;
+  flex: 0 0 auto;
 }
 
 /* the footer carries the seed card and the entry pills; the row wraps and
@@ -1116,12 +1118,27 @@ html[data-motion='reduce'] .hint-ants rect {
     0 22px 48px rgba(74, 42, 16, 0.45);
 }
 
+/* the end-of-game dialog sizes with the game screen (its nearest query
+   container), so text, icons, and gaps scale together with the window
+   instead of the text shrinking alone; the caps stop the growth at a
+   still-modal size while the floors keep the 44px tap target */
+.game-screen .overlay-panel {
+  position: relative;
+  padding: clamp(16px, 1.9cqw, 24px);
+  gap: clamp(10px, 1.2cqw, 15px);
+  width: clamp(20rem, 44cqw, 34rem);
+}
+
 .overlay-title {
   margin: 0;
   font-family: 'Baloo 2', 'Nunito', system-ui, sans-serif;
   font-weight: 800;
   font-size: 1.7rem;
   color: var(--wood);
+}
+
+.game-screen .overlay-title {
+  font-size: clamp(1.5rem, 2.4cqw, 1.85rem);
 }
 
 .overlay-score,
@@ -1139,6 +1156,62 @@ html[data-motion='reduce'] .hint-ants rect {
 
 .overlay-best {
   color: var(--warn);
+}
+
+.game-screen .overlay-score,
+.game-screen .overlay-best,
+.game-screen .overlay-seed {
+  font-size: clamp(0.95rem, 1.7cqw, 1.05rem);
+}
+
+.game-screen .overlay-panel button {
+  min-height: clamp(44px, 4.4cqw, 54px);
+  padding: clamp(8px, 0.8cqw, 12px) clamp(12px, 1.5cqw, 16px);
+  font-size: clamp(13px, 1.4cqw, 17px);
+}
+
+.game-screen .overlay-panel .share-btn {
+  width: clamp(44px, 4.4cqw, 54px);
+  padding: 0;
+}
+
+.game-screen .overlay-panel .btn-icon {
+  width: clamp(20px, 2.2cqw, 26px);
+  height: clamp(20px, 2.2cqw, 26px);
+}
+
+.game-screen .overlay-panel .overlay-close {
+  position: absolute;
+  top: clamp(8px, 1cqw, 12px);
+  right: clamp(8px, 1cqw, 12px);
+  font-size: clamp(20px, 2.2cqw, 26px);
+}
+
+.overlay-pair {
+  display: flex;
+  gap: clamp(10px, 1.1cqw, 14px);
+}
+
+.overlay-pair button {
+  flex: 1;
+}
+
+/* the ring's arrowhead carries its visual mass up top, so it sits 1px low
+   against the label's ink; the dice is symmetric and stays put */
+.overlay-again .btn-icon {
+  transform: translateY(1px);
+}
+
+.overlay-icons {
+  display: flex;
+  justify-content: center;
+  gap: clamp(10px, 1.1cqw, 14px);
+}
+
+/* the lit state: pressed reads as wood, matching the play-pill material */
+.overlay-reveal[aria-pressed='true'] {
+  background: linear-gradient(180deg, var(--wood-hi) 0%, var(--wood) 58%, var(--wood-lo) 100%);
+  color: #ffe9b8;
 }
 
 /* result route (/r/:code) */
