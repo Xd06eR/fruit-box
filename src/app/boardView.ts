@@ -48,6 +48,10 @@ export class BoardView {
   private readonly abort = new AbortController()
   private start: { x: number; y: number } | null = null
   private activePointer: number | null = null
+  // every tracked touch pointer and its last client position; while two or
+  // more are down the centroid scrolls the page (one finger still selects)
+  private touchPoints = new Map<number, { x: number; y: number }>()
+  private scrollCentroid: { x: number; y: number } | null = null
 
   constructor(
     host: HTMLElement,
@@ -443,8 +447,18 @@ export class BoardView {
 
   private handleDown = (e: PointerEvent): void => {
     if (e.pointerType === 'mouse' && e.button !== 0) return
-    // one drag at a time: a second finger must not hijack the active selection
-    if (this.activePointer !== null) return
+    if (e.pointerType === 'touch') {
+      this.touchPoints.set(e.pointerId, { x: e.clientX, y: e.clientY })
+      if (this.touchPoints.size >= 2) {
+        // a second finger scrolls rather than selects: drop any in-progress
+        // selection without committing and follow the centroid until a finger lifts
+        this.dropSelection()
+        this.scrollCentroid = this.centroid()
+        ;(e.currentTarget as HTMLElement).setPointerCapture(e.pointerId)
+        return
+      }
+    }
+    if (this.scrollCentroid !== null || this.activePointer !== null) return
     this.activePointer = e.pointerId
     this.start = this.toLocal(e)
     // before setPointerCapture: synthetic pointers throw there, and the band
@@ -455,11 +469,28 @@ export class BoardView {
   }
 
   private handleMove = (e: PointerEvent): void => {
+    if (this.scrollCentroid !== null) {
+      const tracked = this.touchPoints.get(e.pointerId)
+      if (tracked === undefined) return
+      tracked.x = e.clientX
+      tracked.y = e.clientY
+      const next = this.centroid()
+      window.scrollBy(this.scrollCentroid.x - next.x, this.scrollCentroid.y - next.y)
+      this.scrollCentroid = next
+      return
+    }
     if (e.pointerId !== this.activePointer || !this.start) return
     this.drawSelection(this.start, this.toLocal(e))
   }
 
   private handleUp = (e: PointerEvent): void => {
+    this.touchPoints.delete(e.pointerId)
+    if (this.scrollCentroid !== null) {
+      // re-anchor on the fingers still down: the old centroid would lurch
+      // against the new finger count
+      this.scrollCentroid = this.touchPoints.size < 2 ? null : this.centroid()
+      return
+    }
     if (e.pointerId !== this.activePointer || !this.start) return
     const rect = this.dragRect(this.start, this.toLocal(e))
     this.activePointer = null
@@ -469,13 +500,34 @@ export class BoardView {
   }
 
   private handleCancel = (e: PointerEvent): void => {
+    this.touchPoints.delete(e.pointerId)
+    if (this.scrollCentroid !== null) {
+      this.scrollCentroid = this.touchPoints.size < 2 ? null : this.centroid()
+    }
     if (e.pointerId !== this.activePointer) return
     this.handleBlur()
   }
 
   private handleBlur = (): void => {
+    this.touchPoints.clear()
+    this.scrollCentroid = null
+    this.dropSelection()
+  }
+
+  private dropSelection(): void {
     this.activePointer = null
     this.start = null
     this.drawSelection(null, null)
+  }
+
+  private centroid(): { x: number; y: number } {
+    let x = 0
+    let y = 0
+    for (const p of this.touchPoints.values()) {
+      x += p.x
+      y += p.y
+    }
+    const n = Math.max(1, this.touchPoints.size)
+    return { x: x / n, y: y / n }
   }
 }

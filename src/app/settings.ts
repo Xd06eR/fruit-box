@@ -2,10 +2,14 @@
 // resolved onto <html> data attributes that styles.css keys off:
 //   data-motion="reduce|full"  data-colors="light|high" (absent = normal)
 // Zoom is applied as CSS `zoom` on <body>: px, rem, and cqw scale with it,
-// while vw/dvh stay anchored to the un-zoomed viewport — board layout
-// dimensions use local units (the one dvh term divides out the zoom), keyed
-// on container size (styles.css .game-screen) plus the zoom-invariant aspect
-// media query for the transpose.
+// while vw/dvh stay anchored to the un-zoomed viewport, so layout keys on
+// cqw and local px, never vw. The game screen freezes its local geometry to
+// the zoom-100 size (the magnify model): zooming enlarges it 1:1 until it
+// outgrows the viewport, then the page scrolls vertically — horizontal
+// overflow is never allowed. The one remaining dvh term is #app's
+// min-height, which divides out the zoom to stay exactly viewport-height
+// when content fits. Board orientation keys on the zoom-invariant viewport
+// aspect (data-board) instead.
 // Also persists the first-run helpSeen flag: storage only, never an attribute.
 
 export interface Settings {

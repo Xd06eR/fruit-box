@@ -711,8 +711,9 @@ function renderHelp(): void {
 
   const modesTable = document.createElement('table')
   modesTable.className = 'help-table'
+  const modeLabels = ['Mode', 'Time', 'Undo', 'Hint']
   const headRow = document.createElement('tr')
-  for (const label of ['Mode', 'Time', 'Undo', 'Hint']) {
+  for (const label of modeLabels) {
     const th = document.createElement('th')
     th.textContent = label
     headRow.append(th)
@@ -727,11 +728,13 @@ function renderHelp(): void {
   ]
   for (const row of modeRows) {
     const tr = document.createElement('tr')
-    for (const cellText of row) {
+    row.forEach((cellText, i) => {
       const td = document.createElement('td')
       td.textContent = cellText
+      // stacked layout below the table's fit floor reads the label from here
+      if (i > 0) td.dataset.label = modeLabels[i]
       tr.append(td)
-    }
+    })
     tbody.append(tr)
   }
   modesTable.append(thead, tbody)
@@ -740,7 +743,7 @@ function renderHelp(): void {
     section('The goal', 'Clear apples by enclosing groups whose numbers add up to exactly 10.'),
     section(
       'The drag',
-      'Press and drag anywhere on the board to draw a rectangle. Every apple inside gets a yellow edge.',
+      'Press and drag anywhere on the board to draw a rectangle. Every apple inside gets a yellow edge. On a touchscreen, one finger draws the box; two fingers scroll the page.',
       sceneFigure(HELP_SCENES.drag),
     ),
     section(
@@ -813,11 +816,12 @@ function startGame(
 
 function renderHud(mode: Mode): HTMLElement {
   const hud = el('div', 'hud')
-  hud.append(el('span', 'hud-mode', mode.toUpperCase()))
-  if (game?.seed) hud.append(el('span', 'hud-seed', game.seed))
+  const idle = el('span', 'hud-idle')
+  idle.append(el('span', 'hud-mode', mode.toUpperCase()))
+  if (game?.seed) idle.append(el('span', 'hud-seed', game.seed))
+  hud.append(idle)
   const scoreChip = el('span', 'hud-score')
-  scoreChip.append(document.createTextNode('Score '))
-  scoreChip.append(el('span', 'hud-score-num'))
+  scoreChip.append(el('span', 'visually-hidden', 'Score '), el('span', 'hud-score-num'))
   hud.append(scoreChip)
   const actions = el('div', 'hud-actions')
 
@@ -883,8 +887,7 @@ function updateHud(): void {
   if (!game) return
   const score = hudNode('hud-score')
   score.setAttribute('role', 'status')
-  // the numeric half carries a constant width (widest case "170/170"), so
-  // digit growth never resizes the chip or shifts HUD siblings
+  // bare readout: the number grows naturally, no pill or slot to hold (R13)
   hudNode('hud-score-num').textContent = `${game.score}/${TOTAL_CELLS}`
   if (game.timeLeft !== null && game.timeGranted !== null) {
     view?.setTimerFill(game.timeLeft / game.timeGranted)
