@@ -55,3 +55,7 @@
 | [0051](0051-menu-cover-composition.md) | The menu cover composition | accepted | [app.md §Menu screen](../design/app.md#menu-screen); [DESIGN.md §Layout](../../DESIGN.md#layout); [DESIGN.md §Color](../../DESIGN.md#color) |
 | [0052](0052-hud-score-pill-moves-alone.md) | The HUD score pill moves alone | accepted | [DESIGN.md §Layout](../../DESIGN.md#layout) |
 | [0053](0053-two-finger-board-scroll.md) | Two-finger touch scrolls the board's page | accepted | [app.md §Help screen](../design/app.md#help-screen); [DESIGN.md §Layout](../../DESIGN.md#layout) |
+| [0054](0054-seeded-games-count-toward-best.md) | Seeded games count toward the mode's best | accepted | [sharing.md §Records](../design/sharing.md#records) |
+| [0055](0055-menu-seed-latch.md) | The menu seed card is a latch | accepted | [game.md §Seeds](../design/game.md#seeds); [app.md §Menu screen](../design/app.md#menu-screen) |
+| [0056](0056-overlay-replay-pair.md) | The end overlay's replay pair | accepted | [game.md §End of game](../design/game.md#end-of-game) |
+| [0057](0057-menu-footer-column-alignment.md) | The wide footer rides the menu grid | accepted | [app.md §Menu screen](../design/app.md#menu-screen) |

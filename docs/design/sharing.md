@@ -7,6 +7,7 @@ Records are local-only; sharing is a result link with an OG preview card. This d
 - localStorage `fruit-box.records.v1`, zod-validated at the boundary; a corrupt entry drops per mode, valid ones are kept.
 - Stores per mode: best `{score, cleared bitmap (170 booleans), digits (170-char string of the opening board), date}`. Digits plus the cleared bitmap let the result page and the OG card redraw the end-of-game board exactly; digits alone reconstruct the opening board for Play this board.
 - The menu shows the stored best per mode (`Best <score>/170`, or "No record yet"); a mode's share icon button renders only when a record exists.
+- Any game of a mode can hold that mode's best; records never separate seeded games from unseeded ones.
 
 ## Share payload
 
