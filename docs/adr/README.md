@@ -59,3 +59,6 @@
 | [0055](0055-menu-seed-latch.md) | The menu seed card is a latch | accepted | [game.md §Seeds](../design/game.md#seeds); [app.md §Menu screen](../design/app.md#menu-screen) |
 | [0056](0056-overlay-replay-pair.md) | The end overlay's replay pair | accepted | [game.md §End of game](../design/game.md#end-of-game) |
 | [0057](0057-menu-footer-column-alignment.md) | The wide footer rides the menu grid | accepted | [app.md §Menu screen](../design/app.md#menu-screen) |
+| [0058](0058-copy-toast-lifecycle.md) | The copy toast's lifecycle | accepted | [sharing.md §Share payload](../design/sharing.md#share-payload) |
+| [0059](0059-copy-toast-failure-feedback.md) | The copy toast's failure feedback | accepted | [sharing.md §Share payload](../design/sharing.md#share-payload); [DESIGN.md §Color](../../DESIGN.md#color) |
+| [0060](0060-toast-body-level-host.md) | The copy toast's body-level host | accepted | [sharing.md §Share payload](../design/sharing.md#share-payload) |
