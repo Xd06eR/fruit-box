@@ -28,8 +28,8 @@ Fruit Box is a web recreation of [Game Saien's Fruit Box](https://en.gamesaien.c
 ## Stuck handling
 
 - After every clear, detect mechanically stuck (no valid rectangle remains).
-- Stuck banner offers: Undo (disabled when no undos remain) or End game. No shuffle, no hint in the banner.
-- Hint (HUD button, available during play but not offered in the stuck banner) highlights one valid rectangle, choosing the largest area.
+- On a stuck board the game raises a signal-only alert — "No moves left" on a ribbon riding the board frame's top edge ([DESIGN.md §Layout](../../DESIGN.md#layout)) — and the exits are the HUD's Undo (disabled when none remain) and End; the alert carries no actions and announces through its `role="alert"` alone, with no separate live-region write. No shuffle, no hint with the alert.
+- Hint (HUD button, available during play but not offered with the stuck alert) highlights one valid rectangle, choosing the largest area.
 
 ## End of game
 

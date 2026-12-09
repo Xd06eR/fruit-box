@@ -71,3 +71,7 @@
 | [0067](0067-menu-reading-text-fixed-and-tuned.md) | The menu's reading text is fixed, tuned one step up | accepted | [app.md §Menu screen](../design/app.md#menu-screen); [DESIGN.md §Settings](../../DESIGN.md#settings); [app.md §Help screen](../design/app.md#help-screen) |
 | [0068](0068-latched-chip-stays-on-the-name.md) | A latched chip never leaves its mode name's line | accepted | [app.md §Menu screen](../design/app.md#menu-screen) |
 | [0069](0069-first-run-prompt-mirrors-the-result-menu.md) | The first-run prompt mirrors the result menu | accepted | [app.md §Help screen](../design/app.md#help-screen); [game.md §End of game](../design/game.md#end-of-game); [DESIGN.md §Typography](../../DESIGN.md#typography) |
+| [0070](0070-hud-quota-counter-is-an-inset-slot.md) | The HUD quota counter is an inset slot | accepted | [DESIGN.md §Layout](../../DESIGN.md#layout); [DESIGN.md §Typography](../../DESIGN.md#typography) |
+| [0071](0071-stuck-alert-rides-the-frame-edge.md) | The stuck alert rides the board frame's top edge | accepted | [game.md §Stuck handling](../design/game.md#stuck-handling); [DESIGN.md §Layout](../../DESIGN.md#layout) |
+| [0072](0072-stuck-alert-is-signal-only.md) | The stuck alert is signal-only | accepted | [game.md §Stuck handling](../design/game.md#stuck-handling); [DESIGN.md §Layout](../../DESIGN.md#layout) |
+| [0073](0073-stuck-alert-announces-via-role-alert.md) | The stuck alert announces through role=alert alone | accepted | [game.md §Stuck handling](../design/game.md#stuck-handling) |
