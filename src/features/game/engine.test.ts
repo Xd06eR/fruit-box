@@ -241,12 +241,38 @@ describe('useHint', () => {
     expect(state.hintLeft).toBe(2)
   })
 
-  it('chooses the largest-area valid rectangle', () => {
-    // area-2 pair at columns 0-1, area-4 run at columns 2-5
+  it('chooses the valid rectangle with the most apples', () => {
+    // 2-apple pair at columns 0-1, 4-apple run at columns 2-5
     const board = makeBoard(1, 6, [9, 1, 1, 2, 3, 4])
     const game = createGame({ mode: 'classic', board })
     const { hint } = useHint(game)
     expect(hint).toEqual({ r1: 0, c1: 2, r2: 0, c2: 5 })
+  })
+
+  it('prefers more apples over a larger box that spans gaps', () => {
+    // a 2-apple pair spanning two gaps holds the largest box (5 cells);
+    // a 4-apple run sits to its right
+    const board = makeBoard(1, 9, [1, null, null, 9, null, 1, 2, 3, 4])
+    const game = createGame({ mode: 'classic', board })
+    const { hint } = useHint(game)
+    expect(hint).toEqual({ r1: 0, c1: 5, r2: 0, c2: 8 })
+  })
+
+  it('breaks an apple-count tie toward the top-most rectangle', () => {
+    // every valid rectangle holds 2 apples; the bottom row's spans two gaps
+    const board = makeBoard(2, 4, [1, 9, 5, 5, 5, null, null, 5])
+    const game = createGame({ mode: 'classic', board })
+    const { hint } = useHint(game)
+    expect(hint).toEqual({ r1: 0, c1: 0, r2: 0, c2: 1 })
+  })
+
+  it('breaks a tie on the same top row toward the left-most rectangle', () => {
+    // every valid rectangle holds 2 apples; the left-most column pair stands
+    // one row taller than the top row's pair
+    const board = makeBoard(2, 4, [9, 9, 2, 8, 1, null, null, null])
+    const game = createGame({ mode: 'classic', board })
+    const { hint } = useHint(game)
+    expect(hint).toEqual({ r1: 0, c1: 0, r2: 1, c2: 0 })
   })
 
   it('returns null without consuming a hint when no valid rectangle exists', () => {
@@ -255,6 +281,22 @@ describe('useHint', () => {
     const { state, hint } = useHint(game)
     expect(hint).toBeNull()
     expect(state.hintLeft).toBe(3)
+  })
+
+  it('shrinks emptied edge columns off the hint — it wraps only the live apples', () => {
+    // 1+9 live at columns 2-3; the largest candidate spans emptied edge cells
+    const board = makeBoard(1, 5, [null, null, 1, 9, null])
+    const game = createGame({ mode: 'classic', board })
+    const { hint } = useHint(game)
+    expect(hint).toEqual({ r1: 0, c1: 2, r2: 0, c2: 3 })
+  })
+
+  it('shrinks emptied edge rows off the hint — it wraps only the live apples', () => {
+    // 1+9 live at row 1; the largest candidate spans emptied rows above and below
+    const board = makeBoard(3, 2, [null, null, 1, 9, null, null])
+    const game = createGame({ mode: 'classic', board })
+    const { hint } = useHint(game)
+    expect(hint).toEqual({ r1: 1, c1: 0, r2: 1, c2: 1 })
   })
 
   it('returns null when the quota is exhausted', () => {

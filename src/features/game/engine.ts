@@ -162,18 +162,47 @@ function useHint(state: GameState): { state: GameState; hint: Rect | null } {
   if (candidates.length === 0) {
     return { state, hint: null }
   }
-  let best = candidates[0]
-  for (const rect of candidates) {
-    const area = (rect.r2 - rect.r1 + 1) * (rect.c2 - rect.c1 + 1)
-    const bestArea = (best.r2 - best.r1 + 1) * (best.c2 - best.c1 + 1)
-    if (area > bestArea) best = rect
+  const applesIn = (rect: Rect): number => {
+    let apples = 0
+    for (let r = rect.r1; r <= rect.r2; r++) {
+      for (let c = rect.c1; c <= rect.c2; c++) {
+        if (state.board.cells[r * state.board.cols + c] !== null) apples += 1
+      }
+    }
+    return apples
+  }
+  // a point per apple, so the pick holds the most live apples; a tie goes to
+  // the top-most rectangle, then the left-most. Box area is no measure here:
+  // its empty cells score nothing
+  const best = candidates.reduce((best, rect) => {
+    const apples = applesIn(rect)
+    const bestApples = applesIn(best)
+    if (apples !== bestApples) return apples > bestApples ? rect : best
+    if (rect.r1 !== best.r1) return rect.r1 < best.r1 ? rect : best
+    return rect.c1 < best.c1 ? rect : best
+  })
+  // the hint must tightly wrap its apples: empty edge rows or columns read
+  // as a mismatch, and dropping gap cells never changes the sum or the live
+  // count, so the shown rectangle is the live bounding box of the pick
+  let top = best.r2
+  let bottom = best.r1
+  let left = best.c2
+  let right = best.c1
+  for (let r = best.r1; r <= best.r2; r++) {
+    for (let c = best.c1; c <= best.c2; c++) {
+      if (state.board.cells[r * state.board.cols + c] === null) continue
+      if (r < top) top = r
+      if (r > bottom) bottom = r
+      if (c < left) left = c
+      if (c > right) right = c
+    }
   }
   return {
     state: {
       ...state,
       hintLeft: state.hintLeft === null ? null : state.hintLeft - 1,
     },
-    hint: best,
+    hint: { r1: top, c1: left, r2: bottom, c2: right },
   }
 }
 

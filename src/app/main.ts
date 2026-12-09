@@ -42,6 +42,9 @@ const app = appRoot
 let records = loadRecords()
 let game: GameState | null = null
 let view: BoardView | null = null
+// set while a hint mark is on the board: pressing Hint again would re-pick
+// the identical rectangle and burn a quota, so the press is a no-op
+let hintShowing = false
 // the seed latch: a committed code deals that board from every mode entry
 // until cleared; session memory only, a reload resets it
 let latchedSeed: string | null = null
@@ -892,6 +895,7 @@ function startGame(
 ): void {
   game = createGame({ mode, seed: options.seed, board: options.board, solution: options.solution })
   currentDigits = game.board.cells.map((cell) => String(cell)).join('')
+  hintShowing = false
   replayBoard = options.board
     ? {
         board: {
@@ -951,6 +955,7 @@ function renderHud(mode: Mode): HTMLElement {
     game = result.state
     view?.setBoard(game.board)
     view?.clearMarks()
+    hintShowing = false
     hideBanner()
     updateHud()
   })
@@ -959,11 +964,13 @@ function renderHud(mode: Mode): HTMLElement {
   hint.append(document.createTextNode('Hint'), el('span', 'hud-quota'))
   hint.addEventListener('click', () => {
     if (!game || !view) return
+    if (hintShowing) return
     const { state, hint: rect } = useHint(game)
     game = state
     if (rect) {
       playClick()
       view.showHint(rect)
+      hintShowing = true
     }
     updateHud()
   })
@@ -1045,6 +1052,7 @@ function commit(rect: Rect | null): void {
     playClear(result.event.count)
     announce(`Cleared ${result.event.count} apples. Score ${game.score}`)
     view.clearMarks()
+    hintShowing = false
     view.setBoard(game.board)
   }
   updateHud()
@@ -1085,6 +1093,7 @@ function finish(): void {
   hideBanner()
   // play-time marks are stale once the game is over: the finished board renders clean
   view?.clearMarks()
+  hintShowing = false
   updateHud()
   const mode = game.mode
 
@@ -1138,6 +1147,7 @@ function finish(): void {
     if (on) {
       playClick()
       view?.clearMarks()
+      hintShowing = false
       reveal.setAttribute('aria-pressed', 'false')
       return
     }
