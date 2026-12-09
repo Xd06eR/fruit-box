@@ -35,3 +35,13 @@ Entry statuses: 🟡 OPEN · 🟢 RULED · ⛔ BLOCKED. Per-ruling marker: ⚠�
 - Diagnosis of the first suspicion: not reproducible. Reveal does not share the Hint's mechanism. The Hint enumerates valid rectangles on the live board at each press, so its pick could span emptied cells; the reveal set is sampled once from the full opening board (greedy non-overlapping, smallest first) and only the rectangles whose every cell is still uncleared are drawn, so a drawn outline never contains an empty cell. Checked on a 32-apple game: 16 outlines expected, 16 drawn, none containing an empty cell. The filter has carried this shape since the first commit.
 
 **Open:** Q1 — the further Reveal solution defect the user will describe
+
+## 8. Infinity seating in the HUD quota slot
+
+**Status:** 🟢 RULED
+
+**Context:** In Zen the quota slot's ∞ read a little low against the slot while digits read centered. The two shared one rule: Nunito has no ∞ glyph, so the mark is drawn by the OS font, whose ink center rests about 0.55px below a Nunito digit's at 14px (4.38px vs 4.92px above the baseline), and the slot's padding was tuned for the digit.
+
+- R1: The unlimited slot carries its own padding, `0.5px 5px`: the ∞ lifts 0.5px so its ink center rests at the slot's center, where a digit's already rests. Digit slots keep `1px 5px 0` and do not move; the menu's hint slots are untouched.
+- Rejected: a 1px lift — reads a hair high.
+- Known limit: the ∞ glyph belongs to the OS font, so the seating is measured on Windows; another OS's ∞ may rest at another height.

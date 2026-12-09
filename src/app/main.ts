@@ -1008,6 +1008,7 @@ function setHudQuota(button: HTMLButtonElement, left: number | null): void {
   const slot = button.querySelector('.hud-quota')
   if (slot === null) throw new Error('missing .hud-quota in a HUD action')
   slot.textContent = left === null ? '∞' : String(left)
+  slot.classList.toggle('unlimited', left === null)
 }
 
 function announce(message: string): void {
