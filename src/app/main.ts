@@ -603,16 +603,16 @@ function shareButton(mode: Mode, best: ModeRecord): HTMLButtonElement {
 function buildIntroPrompt(menu: HTMLElement): HTMLElement {
   const overlay = el('div', 'overlay')
   overlay.setAttribute('role', 'dialog')
-  overlay.setAttribute('aria-label', 'First time playing Fruit Box?')
+  overlay.setAttribute('aria-label', 'New to Fruit Box?')
   const panel = el('div', 'overlay-panel')
-  panel.append(el('h2', 'overlay-title', 'First time playing Fruit Box?'))
+  panel.append(el('h2', 'overlay-title', 'New to Fruit Box?'))
   const learn = btn('intro-learn', 'How to play')
   learn.addEventListener('click', () => {
     playClick()
     updateSettings({ helpSeen: true })
     renderHelp()
   })
-  const skip = btn('intro-skip', 'I know how to play')
+  const skip = btn('intro-skip', 'Skip')
   skip.addEventListener('click', () => {
     playClick()
     updateSettings({ helpSeen: true })

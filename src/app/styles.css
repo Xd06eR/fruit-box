@@ -277,6 +277,9 @@ button:focus-visible {
 .menu-banner .tagline {
   margin: 6px 0 0;
   color: var(--muted);
+  /* 1rem is the inherited default the narrow layout already reads at; the cap
+    is the wide layout's 1.05rem — one clamp joins them with no switch step */
+  font-size: clamp(1.05rem, 2.75cqw, 1.15rem);
   font-weight: 700;
   text-wrap: pretty;
 }
@@ -323,12 +326,14 @@ button:focus-visible {
 .menu-hero .mode-name {
   margin: 0;
   color: #ffe9b8;
-  font-size: 2.1rem;
+  /* one clamp for both layouts: the pre-switch 2.1rem and the wide 2.6rem are
+    its floor and cap, so the name grows through the switch instead of jumping */
+  font-size: clamp(2.1rem, 5.4cqw, 2.6rem);
   text-shadow: 0 1px 0 rgba(0, 0, 0, 0.4);
 }
 
 .menu-hero .mode-hint {
-  font-size: 0.95rem;
+  font-size: 1rem;
   color: rgba(255, 233, 184, 0.9);
 }
 
@@ -374,11 +379,15 @@ button:focus-visible {
   display: flex;
   flex-direction: column;
   gap: var(--space-2);
+  /* a container so the rows can tighten against their own column width —
+    the wide layout's right column runs far narrower than #app at
+    mid-size windows, which is where a latched chip would wrap */
+  container: rows / inline-size;
 }
 
 .menu-label {
   margin: 0;
-  font-size: 0.78rem;
+  font-size: 0.85rem;
   font-weight: 900;
   letter-spacing: 0.16em;
   text-transform: uppercase;
@@ -401,6 +410,39 @@ button:focus-visible {
   transition: transform var(--duration-fast) var(--ease-out);
 }
 
+/* a latched chip rides beside the mode name and the user ruled it stays on
+   that line; when the rows' own column runs narrow — the wide layout's right
+   column at mid-size windows, or any narrow layout — the row tightens:
+   slimmer share button and Play pill, narrower gaps, before the chip may
+   wrap below the name */
+@container rows (max-width: 420px) {
+  .menu-row {
+    gap: 8px;
+    padding: 14px 12px;
+  }
+
+  .menu-row .share-btn {
+    width: 40px;
+  }
+
+  .menu-row .pill-btn {
+    padding: 8px 14px;
+  }
+}
+
+/* the latched card must still show the full 6-character code beside Use
+   seed and the clear control */
+@container (max-width: 400px) {
+  .seed-card {
+    gap: 8px;
+    padding: 14px 12px;
+  }
+
+  .seed-card .pill-btn {
+    padding: 8px 12px;
+  }
+}
+
 .menu-row:hover {
   transform: translateY(-2px);
 }
@@ -413,16 +455,33 @@ button:focus-visible {
   gap: 2px;
 }
 
+/* below ~300px of column even the tightened row cannot hold the name and
+   chip beside the controls (the wide layout's right column runs this narrow
+   from the 641px grid switch to ~790px windows): the controls drop to their
+   own right-aligned line so the chip keeps the name's line. This block sits
+   after .menu-row-main's base rule — at equal specificity the later rule
+   wins, and a move above it would lose to `flex: 1` */
+@container rows (max-width: 300px) {
+  .menu-row {
+    flex-wrap: wrap;
+    justify-content: flex-end;
+  }
+
+  .menu-row-main {
+    flex: 0 0 100%;
+  }
+}
+
 .mode-name {
   font-family: 'Baloo 2', 'Nunito', system-ui, sans-serif;
   font-weight: 800;
-  font-size: 1.6rem;
+  font-size: 1.7rem;
   color: var(--wood);
 }
 
 .mode-hint,
 .mode-best {
-  font-size: 0.85rem;
+  font-size: 0.9rem;
   font-weight: 700;
   color: var(--muted);
 }
@@ -450,7 +509,10 @@ button:focus-visible {
 .pill-btn {
   padding: 8px 20px;
   gap: 8px;
-  font-size: 0.95rem;
+  font-size: 1rem;
+  /* a labeled pill in a flex row (the seed card's) must keep its label on
+    one line — without this the flex input squeezes it to a word per line */
+  white-space: nowrap;
   font-weight: 900;
   color: #ffe9b8;
   background: linear-gradient(180deg, var(--wood-hi) 0%, var(--wood) 58%, var(--wood-lo) 100%);
@@ -463,7 +525,7 @@ button:focus-visible {
 
 .ghost-btn {
   padding: 8px 18px;
-  font-size: 0.92rem;
+  font-size: 0.95rem;
   border-radius: 999px;
   background: var(--paper);
   box-shadow:
@@ -503,6 +565,19 @@ button:focus-visible {
   align-items: center;
   gap: var(--space-2);
   margin-top: 6px;
+}
+
+/* the footer is display: contents into the menu grid: its children are grid
+   items and would stretch to the tallest row companion — at mid-size windows
+   the pills wrap onto two lines and would drag the seed card's controls to
+   match; the card keeps its own height (ADR-0051's pills clause, extended to
+   the card) while the pills ride centered against it */
+.menu-footer > * {
+  align-self: start;
+}
+
+.menu-footer .menu-pills {
+  align-self: center;
 }
 
 .seed-card {
@@ -549,7 +624,7 @@ button:focus-visible {
   margin-left: 8px;
   padding: 1px 10px 2px;
   vertical-align: middle;
-  font-size: 0.8rem;
+  font-size: 0.85rem;
   font-weight: 900;
   letter-spacing: 0.12em;
   color: var(--wood-lo);
@@ -559,11 +634,15 @@ button:focus-visible {
   /* the hero's mode name carries a dark text-shadow for its cream text; the
      chip's dark-on-paper letters must not inherit it */
   text-shadow: none;
+  /* Baloo's glyphs sit high in the line box, so the box-center anchor reads
+    visibly below the name's optical center on every mode name */
+  transform: translateY(-2px);
   box-shadow:
     0 2px 0 rgba(74, 42, 16, 0.18),
     inset 0 2px 0 #fff;
 }
 
+/* the hero chip sits on wood, so its shadow reads darker */
 .menu-hero .seed-chip {
   box-shadow: 0 2px 0 rgba(0, 0, 0, 0.25);
 }
@@ -599,21 +678,15 @@ button:focus-visible {
   }
 
   .menu-banner .title {
-    font-size: clamp(3.2rem, 5.8cqw, 4.8rem);
-  }
-
-  .menu-banner .tagline {
-    font-size: 1.05rem;
+    /* the wide clamp continues the narrow one's exit value (4.2rem at the
+    641px switch) so the wordmark never shrinks when the layout changes */
+    font-size: clamp(4.2rem, 10.5cqw, 4.8rem);
   }
 
   /* the hero stretches to the rows' combined height; content centers */
   .menu-hero {
     justify-content: center;
     padding: 34px 36px;
-  }
-
-  .menu-hero .mode-name {
-    font-size: 2.6rem;
   }
 
   .menu-hero .apple {
@@ -1140,6 +1213,31 @@ html[data-motion='reduce'] .hint-ants rect {
   color: var(--wood);
 }
 
+/* the first-run prompt tracks the screen like the result menu — the user's
+   ruling. Its title mirrors the end overlay title's clamp, resolved against
+   #app (the prompt is #app's direct child); the panel and its buttons take
+   the end overlay's scoped clamps, so the two dialogs read as one design */
+#app > .overlay .overlay-title {
+  font-size: clamp(1.5rem, 2.4cqw, 1.85rem);
+}
+
+#app > .overlay .overlay-panel {
+  /* a smaller coefficient and floor than the result menu's — the user ruled
+    the prompt reads as a thick rectangle, its height-to-width ratio larger */
+  width: clamp(16rem, 32cqw, 26rem);
+  max-width: 100%;
+  padding: clamp(16px, 1.9cqw, 24px);
+  gap: clamp(10px, 1.2cqw, 15px);
+}
+
+#app > .overlay .overlay-panel button {
+  min-height: clamp(44px, 4.4cqw, 54px);
+  padding: clamp(8px, 0.8cqw, 12px) clamp(12px, 1.5cqw, 16px);
+  /* the 14px floor is the overlays' shared read — 13px under-read against the
+    wood title; the user ruled both dialogs' buttons keep it */
+  font-size: clamp(14px, 1.4cqw, 17px);
+}
+
 .game-screen .overlay-title {
   font-size: clamp(1.5rem, 2.4cqw, 1.85rem);
 }
@@ -1170,7 +1268,9 @@ html[data-motion='reduce'] .hint-ants rect {
 .game-screen .overlay-panel button {
   min-height: clamp(44px, 4.4cqw, 54px);
   padding: clamp(8px, 0.8cqw, 12px) clamp(12px, 1.5cqw, 16px);
-  font-size: clamp(13px, 1.4cqw, 17px);
+  /* the 14px floor is the overlays' shared read — 13px under-read against the
+    wood title; the user ruled both dialogs' buttons keep it */
+  font-size: clamp(14px, 1.4cqw, 17px);
 }
 
 .game-screen .overlay-panel .share-btn {
@@ -1343,6 +1443,7 @@ html[data-motion='reduce'] .hint-ants rect {
 .settings-group legend {
   padding: 0 var(--space-1);
   font-weight: 800;
+  font-size: 1.05rem;
 }
 
 .settings-choice {
@@ -1367,10 +1468,11 @@ label.settings-choice {
 
 .settings-label {
   font-weight: 800;
+  font-size: 1.05rem;
 }
 
 .settings-hint {
-  font-size: 0.85rem;
+  font-size: 0.9rem;
   font-weight: 700;
   color: var(--muted);
 }
@@ -1407,12 +1509,13 @@ label.settings-choice {
 
 .help-section h2 {
   margin: 0;
-  font-size: 1.05rem;
+  font-size: 1.1rem;
   font-weight: 800;
 }
 
 .help-section p {
   margin: 0;
+  font-size: 1.05rem;
   font-weight: 700;
   line-height: 1.45;
 }
