@@ -277,8 +277,7 @@ button:focus-visible {
 .menu-banner .tagline {
   margin: 6px 0 0;
   color: var(--muted);
-  /* 1rem is the inherited default the narrow layout already reads at; the cap
-    is the wide layout's 1.05rem — one clamp joins them with no switch step */
+  /* 1.05rem is the floor — the value desktop always read at; 1.15rem the cap */
   font-size: clamp(1.05rem, 2.75cqw, 1.15rem);
   font-weight: 700;
   text-wrap: pretty;
@@ -430,19 +429,6 @@ button:focus-visible {
   }
 }
 
-/* the latched card must still show the full 6-character code beside Use
-   seed and the clear control */
-@container (max-width: 400px) {
-  .seed-card {
-    gap: 8px;
-    padding: 14px 12px;
-  }
-
-  .seed-card .pill-btn {
-    padding: 8px 12px;
-  }
-}
-
 .menu-row:hover {
   transform: translateY(-2px);
 }
@@ -455,13 +441,16 @@ button:focus-visible {
   gap: 2px;
 }
 
-/* below ~300px of column even the tightened row cannot hold the name and
-   chip beside the controls (the wide layout's right column runs this narrow
-   from the 641px grid switch to ~790px windows): the controls drop to their
-   own right-aligned line so the chip keeps the name's line. This block sits
-   after .menu-row-main's base rule — at equal specificity the later rule
-   wins, and a move above it would lose to `flex: 1` */
-@container rows (max-width: 300px) {
+/* below ~320px of column even the tightened row cannot hold the mode name
+   and chip beside the controls (the wide layout's right column runs this
+   narrow from the 641px grid switch through mid-size windows): the controls
+   drop to their own right-aligned line so the chip keeps the name's line.
+   The worst-case name + 6-wide-glyph chip needs ~169px; tier 1's budget is
+   column − 146, so the line only holds from ~321 — this tier owns everything
+   below. This block sits after .menu-row-main's base rule — at equal
+   specificity the later rule wins, and a move above it would lose to
+   `flex: 1` */
+@container rows (max-width: 320px) {
   .menu-row {
     flex-wrap: wrap;
     justify-content: flex-end;
@@ -613,6 +602,30 @@ button:focus-visible {
   box-shadow: inset 0 2px 4px rgba(74, 42, 16, 0.12);
 }
 
+/* the latched card must still show the full 6-character code beside Use
+   seed and the clear control. This block sits after the base .seed-card and
+   .seed-input rules — at equal specificity an @container block placed above
+   them loses (the .seed-card .pill-btn rule survives on its higher
+   specificity, the rest does not), and only the later position applies the
+   whole tightening */
+@container (max-width: 400px) {
+  .seed-card {
+    gap: 8px;
+    padding: 14px 12px;
+  }
+
+  .seed-card .pill-btn {
+    padding: 8px 12px;
+  }
+
+  /* the input's horizontal padding gives way first: the card is exactly full
+    at this tier, and the widest 6-glyph codes (W, M) need every px of the
+    text area to stay visible */
+  .seed-input {
+    padding: 8px 12px;
+  }
+}
+
 .seed-input::placeholder {
   color: var(--muted);
 }
@@ -717,15 +730,20 @@ button:focus-visible {
      tracks, so the seed card's right edge pins to the hero card's right edge
      and the pills start where the rows start, at every width — a separate
      grid would resolve its fr tracks against its own content and drift.
-     The card keeps its content width (justify-self) and its max-width: 100%
-     caps it at the track when the ✕ makes the content wider, growing it
-     leftward without ever moving the seam */
+     The card keeps its content width (justify-self). min-width: 0 is the
+     load-bearing half: without it a latched card's min-content pins the left
+     track at ~359px and the rows column pays for it across the whole
+     mid-size band (Chrome then under-fills the right track too); with it the
+     track follows 1.1fr and max-width: 100% caps the card at the track when
+     the ✕ makes the content wider, growing it leftward without ever moving
+     the seam */
   .menu-footer {
     display: contents;
   }
 
   .menu-footer .seed-card {
     justify-self: end;
+    min-width: 0;
     padding: 12px 14px;
   }
 
