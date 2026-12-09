@@ -24,6 +24,14 @@ Entry statuses: 🟡 OPEN · 🟢 RULED · ⛔ BLOCKED. Per-ruling marker: ⚠�
 - R4: the quota form is the inset counter slot — the numeral in a recessed dark-wood slot beside the label (draft: 24px slot, 13px cream digit); Zen carries ∞ inside the slot
 - R5: the stuck alert rides the board frame's top edge as a ribbon, straddling the border instead of sitting below the board; the slot-at-0 read is the numeral running to 0 with the button dimmed per R1
 - R6: the ribbon carries no actions — the stuck alert is signal-only and the HUD owns the stuck exits (Undo, else End); the alert text keeps the player guided since the HUD Undo may itself be dimmed
-- Rejected: badge count (wood disc) and styled inline count — utilitarian, still text to read; dots (pips), apple stock, segmented meter, stacked two-line button — all rejected at live review in favor of the slot
+- Rejected: badge count (wood disc) and styled inline count — utilitarian, still text to read; dots (pips), apple stock, segmented meter, stacked two-line button — all rejected at live review in favor of the slot; for the alert: the below-board placement (status quo — out of view on short windows), the centered paper panel, the in-cloth strip, the ribbon carrying a guidance sub-line, and the message pill — all rejected at live review in favor of the bare top-edge ribbon
 
 **Open:** ~~Q1 — the quota's form~~ → R4; ~~Q2 — the stuck alert's placement~~ → R5. Live-tuning landed at review: the slot runs 24px / 14px numeral / 1px 5px 0 padding / 8px radius, the spent read is the numeral at 0 with the dim, and the ribbon is signal-only at 8px 18px padding, 18px text, `translate(-50%, -44%)` riding the frame edge — the HUD's geometry stays untouched.
+
+## 6. Stuck alert double-announces to assistive technology
+
+**Status:** 🟢 RULED
+
+**Context:** `showBanner` (src/app/main.ts) both unhid a `role="alert"` banner and wrote "No moves left" into the `aria-live="polite"` region, so screen readers could announce the stuck state twice. The pattern pre-dated the signal-only rework (bake 9); surfaced by the bake's soundness gate as an observation outside its probes.
+
+- R1: the alert announces through `role="alert"` alone — the banner announces on unhide, and the aria-live write is dropped; the `announce()` helper and its live region remain for the other call sites ("Not a ten")

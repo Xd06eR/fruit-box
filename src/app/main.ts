@@ -1057,7 +1057,7 @@ function showBanner(): void {
   const banner = document.querySelector<HTMLElement>('.banner')
   if (!banner) return
   banner.replaceChildren(el('span', 'banner-text', 'No moves left'))
-  announce('No moves left')
+  // role="alert" announces on unhide — a live-region write here would double-announce
   banner.hidden = false
 }
 
