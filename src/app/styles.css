@@ -876,7 +876,28 @@ button:focus-visible {
   justify-self: end;
 }
 
+/* the Undo/Hint quota: a recessed dark-wood slot, so the remaining count
+   (or ∞) reads at a glance; the 1px top pad seats the numeral between the
+   slot's center and the label's baseline */
+.hud-quota {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 24px;
+  height: 24px;
+  padding: 1px 5px 0;
+  border-radius: 8px;
+  background: linear-gradient(180deg, #6b411f, #4f2d12);
+  color: #ffe9b8;
+  font-size: 14px;
+  font-weight: 900;
+  line-height: 1;
+  border: 1px solid rgba(255, 232, 184, 0.3);
+  box-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.35);
+}
+
 .board-host {
+  position: relative;
   width: 100%;
   aspect-ratio: 17 / 10;
   padding: clamp(6px, 1.2cqw, 16px);
@@ -1159,28 +1180,32 @@ html[data-motion='reduce'] .hint-ants rect {
 /* stuck banner */
 
 .banner {
+  /* the stuck alert rides the board frame's top edge, staying in view on
+     short viewports; it is signal-only — the exits live in the HUD — so
+     drags pass straight through it */
+  position: absolute;
+  top: 0;
+  left: 50%;
+  transform: translate(-50%, -44%);
+  z-index: 3;
   display: flex;
   align-items: center;
   gap: var(--space-2);
-  padding: var(--space-2) var(--space-3);
+  padding: 8px 18px;
   border-radius: var(--radius-card);
   background: linear-gradient(180deg, #e05a35, var(--warn));
   border: 3px solid #a33215;
   color: #fff;
+  pointer-events: none;
   box-shadow:
     0 5px 0 #a33215,
     0 12px 24px rgba(217, 72, 31, 0.4);
 }
 
 .banner-text {
+  font-size: 18px;
   font-weight: 900;
-}
-
-.banner button {
-  background: rgba(255, 255, 255, 0.2);
-  color: #fff;
-  border-color: rgba(255, 255, 255, 0.5);
-  box-shadow: none;
+  white-space: nowrap;
 }
 
 /* end overlay */

@@ -911,7 +911,7 @@ function startGame(
   const banner = el('div', 'banner')
   banner.hidden = true
   banner.setAttribute('role', 'alert')
-  screen.append(banner)
+  boardHost.append(banner)
   const live = el('div', 'visually-hidden')
   live.setAttribute('aria-live', 'polite')
   screen.append(live)
@@ -941,7 +941,8 @@ function renderHud(mode: Mode): HTMLElement {
   hud.append(scoreChip)
   const actions = el('div', 'hud-actions')
 
-  const undo = btn('hud-undo', 'Undo')
+  const undo = btn('hud-undo')
+  undo.append(document.createTextNode('Undo'), el('span', 'hud-quota'))
   undo.addEventListener('click', () => {
     if (!game) return
     const result = undoMove(game)
@@ -954,7 +955,8 @@ function renderHud(mode: Mode): HTMLElement {
     updateHud()
   })
 
-  const hint = btn('hud-hint', 'Hint')
+  const hint = btn('hud-hint')
+  hint.append(document.createTextNode('Hint'), el('span', 'hud-quota'))
   hint.addEventListener('click', () => {
     if (!game || !view) return
     const { state, hint: rect } = useHint(game)
@@ -994,6 +996,13 @@ function hudNode<T extends HTMLElement = HTMLElement>(className: string): T {
   return node
 }
 
+// the slot is built by renderHud; updateHud only writes the numeral (∞ for Zen)
+function setHudQuota(button: HTMLButtonElement, left: number | null): void {
+  const slot = button.querySelector('.hud-quota')
+  if (slot === null) throw new Error('missing .hud-quota in a HUD action')
+  slot.textContent = left === null ? '∞' : String(left)
+}
+
 function announce(message: string): void {
   // the score chip also carries a visually-hidden "Score" label, so the live
   // region must be selected by its defining attribute, never the utility class
@@ -1013,15 +1022,15 @@ function updateHud(): void {
   }
   const over = game.status === 'over'
   const undo = hudNode<HTMLButtonElement>('hud-undo')
-  const undoLabel = game.undoLeft === null ? 'unlimited' : String(game.undoLeft)
-  undo.textContent = `Undo${game.undoLeft === null ? ' ∞' : ` (${game.undoLeft})`}`
-  undo.disabled = game.undoLeft === 0 || over
-  undo.setAttribute('aria-label', `Undo, ${undoLabel} remaining`)
+  const undoLeft = game.undoLeft
+  setHudQuota(undo, undoLeft)
+  undo.disabled = undoLeft === 0 || over
+  undo.setAttribute('aria-label', `Undo, ${undoLeft === null ? 'unlimited' : undoLeft} remaining`)
   const hint = hudNode<HTMLButtonElement>('hud-hint')
-  const hintLabel = game.hintLeft === null ? 'unlimited' : String(game.hintLeft)
-  hint.textContent = `Hint${game.hintLeft === null ? ' ∞' : ` (${game.hintLeft})`}`
-  hint.disabled = game.hintLeft === 0 || over
-  hint.setAttribute('aria-label', `Hint, ${hintLabel} remaining`)
+  const hintLeft = game.hintLeft
+  setHudQuota(hint, hintLeft)
+  hint.disabled = hintLeft === 0 || over
+  hint.setAttribute('aria-label', `Hint, ${hintLeft === null ? 'unlimited' : hintLeft} remaining`)
   hudNode<HTMLButtonElement>('hud-end').textContent = over ? 'Results' : 'End'
 }
 
@@ -1049,25 +1058,6 @@ function showBanner(): void {
   if (!banner) return
   banner.replaceChildren(el('span', 'banner-text', 'No moves left'))
   announce('No moves left')
-  const undo = btn('banner-undo', 'Undo')
-  undo.disabled = game.undoLeft === 0
-  undo.addEventListener('click', () => {
-    if (!game) return
-    const result = undoMove(game)
-    if (result.event.type !== 'undo') return
-    game = result.state
-    view?.setBoard(game.board)
-    view?.clearMarks()
-    hideBanner()
-    updateHud()
-  })
-  const end = btn('banner-end', 'End game')
-  end.addEventListener('click', () => {
-    if (!game) return
-    game = endGame(game)
-    finish()
-  })
-  banner.append(undo, end)
   banner.hidden = false
 }
 
