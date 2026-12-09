@@ -9,3 +9,5 @@
 **Considered options.** A mode selector inside the seed card — rejected: it duplicates the mode choice the entries already own. A two-step chooser dialog — rejected: an extra click, and the dialog pattern is reserved for the first-run prompt. One-shot auto-clear after each game — rejected: it breaks playing one board across modes, the flow the latch exists for. Enforcing exactly 6 chars — rejected: a failure path for no real gain; the engine accepts any string and a short code is a legitimate private practice board. Feedback only in the footer's input, with nothing on the entries — rejected: a forgotten sticky latch would grind every record on one board, and those records count (ADR-0054).
 
 **Consequences.** Seeded games in every mode update that mode's best (ADR-0054). The end overlay's replay actions speak for the game just played and never read the latch (ADR-0056).
+
+**Amendment.** The chip is 0.85rem, not the `0.8rem` the Decision states; the latch mechanism above is unchanged. Current spec: [app.md §Menu screen](../design/app.md#menu-screen).
