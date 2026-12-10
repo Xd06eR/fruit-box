@@ -275,6 +275,15 @@ describe('useHint', () => {
     expect(hint).toEqual({ r1: 0, c1: 0, r2: 1, c2: 0 })
   })
 
+  it('breaks a tie on the boxes as they are drawn, not on empty cells above them', () => {
+    // three 2-apple pairs: the vertical pair in column 0 sits a row lower,
+    // but its rectangle reaches the empty top row
+    const board = makeBoard(3, 2, [null, 1, 1, 9, 9, 5])
+    const game = createGame({ mode: 'classic', board })
+    const { hint } = useHint(game)
+    expect(hint).toEqual({ r1: 0, c1: 1, r2: 1, c2: 1 })
+  })
+
   it('returns null without consuming a hint when no valid rectangle exists', () => {
     const board = makeBoard(1, 4, [null, null, 9, null])
     const game = createGame({ mode: 'classic', board })

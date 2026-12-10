@@ -1,10 +1,15 @@
 import { describe, expect, it } from 'vitest'
 
-import { findValidRectangles, generateBoard, isValidClear, isStuck } from '@/features/game'
-import type { Board } from '@/features/game'
+import { findValidBoxes, findValidRectangles, generateBoard, isValidClear, isStuck } from '@/features/game'
+import type { Board, Rect } from '@/features/game'
 
 function makeBoard(rows: number, cols: number, cells: (number | null)[]): Board {
   return { rows, cols, cells }
+}
+
+// a box list's order is not part of its contract: compare by position
+function byPosition(boxes: Rect[]): Rect[] {
+  return [...boxes].sort((a, b) => a.r1 - b.r1 || a.c1 - b.c1 || a.r2 - b.r2 || a.c2 - b.c2)
 }
 
 describe('findValidRectangles', () => {
@@ -24,6 +29,41 @@ describe('findValidRectangles', () => {
     // a single live 9 surrounded by cleared cells can never reach 10
     const solo = makeBoard(1, 4, [null, null, 9, null])
     expect(findValidRectangles(solo)).toEqual([])
+  })
+})
+
+describe('findValidBoxes', () => {
+  it('hugs each box to its apples and lists a set of apples once', () => {
+    // [1, null, null, 9, null]: two rectangles differ only in an empty right
+    // edge; both are the pair 1+9, and the gap between the apples stays inside
+    const board = makeBoard(1, 5, [1, null, null, 9, null])
+    expect(findValidBoxes(board)).toEqual([{ r1: 0, c1: 0, r2: 0, c2: 3 }])
+  })
+
+  it('keeps every distinct set of apples, overlapping ones included', () => {
+    // [9, 1, 9]: 9+1 at columns 0-1 and 1+9 at columns 1-2 share the middle apple
+    const board = makeBoard(1, 3, [9, 1, 9])
+    expect(findValidBoxes(board)).toEqual([
+      { r1: 0, c1: 0, r2: 0, c2: 1 },
+      { r1: 0, c1: 1, r2: 0, c2: 2 },
+    ])
+  })
+
+  it('trims empty edge rows and columns on a two-dimensional board', () => {
+    // the empty top row and left column reach into every rectangle's edges;
+    // the top pair spans an interior gap and meets the vertical pair at the 1
+    const board = makeBoard(3, 4, [null, null, null, null, null, 1, null, 9, null, 9, 5, 5])
+    expect(byPosition(findValidBoxes(board))).toEqual(
+      byPosition([
+        { r1: 1, c1: 1, r2: 1, c2: 3 },
+        { r1: 1, c1: 1, r2: 2, c2: 1 },
+        { r1: 2, c1: 2, r2: 2, c2: 3 },
+      ]),
+    )
+  })
+
+  it('returns nothing on a stuck board', () => {
+    expect(findValidBoxes(makeBoard(1, 4, [null, null, 9, null]))).toEqual([])
   })
 })
 
@@ -52,7 +92,7 @@ describe('isStuck', () => {
 
 describe('generateBoard', () => {
   it('produces a 17x10 board of digits 1-9 with no gaps', () => {
-    const { board } = generateBoard('test-seed')
+    const board = generateBoard('test-seed')
     expect(board.rows).toBe(10)
     expect(board.cols).toBe(17)
     expect(board.cells).toHaveLength(170)
@@ -66,28 +106,12 @@ describe('generateBoard', () => {
     const a = generateBoard('seed-a')
     const b = generateBoard('seed-a')
     const c = generateBoard('seed-b')
-    expect(a.board.cells).toEqual(b.board.cells)
-    expect(a.solution).toEqual(b.solution)
-    expect(a.board.cells).not.toEqual(c.board.cells)
-  })
-
-  it('returns a solution of non-overlapping valid sum-10 rectangles for the reveal', () => {
-    const { board, solution } = generateBoard('solvability')
-    const covered = new Array<number>(170).fill(0)
-    expect(solution.length).toBeGreaterThan(0)
-    for (const rect of solution) {
-      expect(isValidClear(board, rect)).toBe(true)
-      for (let r = rect.r1; r <= rect.r2; r++) {
-        for (let c = rect.c1; c <= rect.c2; c++) {
-          covered[r * 17 + c] += 1
-        }
-      }
-    }
-    expect(covered.every((n) => n <= 1)).toBe(true)
+    expect(a.cells).toEqual(b.cells)
+    expect(a.cells).not.toEqual(c.cells)
   })
 
   it('meets the solvability floor of 10 valid rectangles', () => {
-    const { board } = generateBoard('floor-check')
+    const board = generateBoard('floor-check')
     expect(findValidRectangles(board).length).toBeGreaterThanOrEqual(10)
   })
 })
@@ -96,7 +120,7 @@ describe('generateBoard digit distribution', () => {
   it.each(['dist-check', 'dist-check-2', 'dist-check-3'])(
     'is uniform random 1-9 for seed %s, matching the official board texture',
     (seed) => {
-      const { board } = generateBoard(seed)
+      const board = generateBoard(seed)
       const digits = board.cells.filter((c): c is number => c !== null)
       const ones = digits.filter((d) => d === 1).length
       const mean = digits.reduce((a, b) => a + b, 0) / digits.length

@@ -4,8 +4,8 @@ import {
   applySelection,
   createGame,
   endGame,
+  findValidBoxes,
   normalizeSeedCode,
-  sampleSolution,
   tick,
   undoMove,
   useHint,
@@ -51,7 +51,7 @@ let latchedSeed: string | null = null
 // a board-override game's opening board, copied at start for the overlay's
 // replay — createGame stores a passed board by reference, so replay keeps
 // its own copy
-let replayBoard: { board: Board; solution: Rect[] } | null = null
+let replayBoard: Board | null = null
 let rafId = 0
 let lastTimestamp = 0
 let currentDigits = ''
@@ -889,22 +889,12 @@ function renderHelp(): void {
   title.focus()
 }
 
-function startGame(
-  mode: Mode,
-  options: { seed?: string; board?: Board; solution?: Rect[] } = {},
-): void {
-  game = createGame({ mode, seed: options.seed, board: options.board, solution: options.solution })
+function startGame(mode: Mode, options: { seed?: string; board?: Board } = {}): void {
+  game = createGame({ mode, seed: options.seed, board: options.board })
   currentDigits = game.board.cells.map((cell) => String(cell)).join('')
   hintShowing = false
   replayBoard = options.board
-    ? {
-        board: {
-          rows: options.board.rows,
-          cols: options.board.cols,
-          cells: options.board.cells.slice(),
-        },
-        solution: options.solution ?? [],
-      }
+    ? { rows: options.board.rows, cols: options.board.cols, cells: options.board.cells.slice() }
     : null
   app.replaceChildren()
 
@@ -1075,19 +1065,6 @@ function hideBanner(): void {
   if (banner) banner.hidden = true
 }
 
-function liveSolutionRects(): Rect[] {
-  if (!game) return []
-  const { board, solution } = game
-  return solution.filter((rect) => {
-    for (let r = rect.r1; r <= rect.r2; r++) {
-      for (let c = rect.c1; c <= rect.c2; c++) {
-        if (board.cells[r * board.cols + c] === null) return false
-      }
-    }
-    return true
-  })
-}
-
 function finish(): void {
   if (!game) return
   stopTimer()
@@ -1127,9 +1104,10 @@ function finish(): void {
 
   const again = btn('overlay-again', 'Play again')
   again.prepend(againIcon())
-  again.addEventListener('click', () =>
-    startGame(mode, game?.seed ? { seed: game.seed } : (replayBoard ?? {})),
-  )
+  again.addEventListener('click', () => {
+    const replay = game?.seed ? { seed: game.seed } : replayBoard ? { board: replayBoard } : {}
+    startGame(mode, replay)
+  })
   const fresh = btn('overlay-fresh', 'New game')
   fresh.prepend(diceIcon())
   fresh.addEventListener('click', () => startGame(mode))
@@ -1152,7 +1130,7 @@ function finish(): void {
       reveal.setAttribute('aria-pressed', 'false')
       return
     }
-    view?.showReveal(liveSolutionRects())
+    if (game) view?.showReveal(findValidBoxes(game.board))
     reveal.setAttribute('aria-pressed', 'true')
     // reveal = view board + marks: the overlay gets out of the way
     overlay.hidden = true
@@ -1253,7 +1231,7 @@ function renderResult(payload: SharePayload | null): void {
     playClick()
     const cells = Array.from({ length: TOTAL_CELLS }, (_, i) => Number(payload.digits[i]))
     const board: Board = { rows: BOARD_ROWS, cols: BOARD_COLS, cells }
-    startGame(payload.mode, { board, solution: sampleSolution(board) })
+    startGame(payload.mode, { board })
   })
   const menu = btn('result-menu', 'Menu')
   menu.addEventListener('click', () => {

@@ -28,13 +28,17 @@ Entry statuses: 🟡 OPEN · 🟢 RULED · ⛔ BLOCKED. Per-ruling marker: ⚠�
 
 ## 7. Fix Reveal solution
 
-**Status:** 🟡 OPEN
+**Status:** 🟢 RULED
 
-**Context:** The user wants to fix Reveal solution — the end-overlay toggle that draws the sampled solution rectangles (those whose cells are all still uncleared) as green static outlines; keeps its state across dismiss and reopen. Two suspected defects: the outlines include empty cells, as the Hint's did (#6 R2); and a further one the user has seen but not yet described.
+**Context:** The user wants to fix Reveal solution — the end-overlay toggle that draws the sampled solution rectangles (those whose cells are all still uncleared) as green static outlines; keeps its state across dismiss and reopen. Two suspected defects: the outlines include empty cells, as the Hint's did (#6 R2); and clearable apples left unmarked.
 
-- Diagnosis of the first suspicion: not reproducible. Reveal does not share the Hint's mechanism. The Hint enumerates valid rectangles on the live board at each press, so its pick could span emptied cells; the reveal set is sampled once from the full opening board (greedy non-overlapping, smallest first) and only the rectangles whose every cell is still uncleared are drawn, so a drawn outline never contains an empty cell. Checked on a 32-apple game: 16 outlines expected, 16 drawn, none containing an empty cell. The filter has carried this shape since the first commit.
+- Diagnosis of the first suspicion: not reproducible. Reveal does not share the Hint's mechanism. The Hint enumerates valid rectangles on the live board at each press, so its pick could span emptied cells; the reveal set is sampled once from the full opening board (greedy non-overlapping, smallest first) and only the rectangles whose every cell is still uncleared are drawn, so a drawn outline never contains an empty cell. Checked on a 32-apple game: 16 outlines expected, 16 drawn, none containing an empty cell. The filter has carried this shape since the first commit. Re-measured on the board the user reported (134 apples left, 41 valid rectangles): 13 outlines, none containing an empty cell, lighting 26 apples while 38 were still clearable.
+- R1: Reveal covers the board as it stands: every valid rectangle on the current board. It is neither a step-by-step solution nor the opening board's sampled set. The opening sample is a fixed non-overlapping subset drawn once at deal, so a pair it never picked never appears.
+- R2: Every valid rectangle is drawn as a box, overlaps included: an apple that pairs with more than one shows as crossing boxes, which displays the different ways a sum of 10 can be made. A box hugs its apples (the Hint's rule, #6 R2): rectangles that differ only by empty edge cells draw as one box, so no box carries an empty edge row or column. A gap between a box's apples stays inside the box, because that clear spans it. Hint and Reveal read one list of valid boxes; the Hint picks from it and Reveal draws all of it. The mark keeps its look.
+- Rejected: no boxes with every clearable apple ringed — it drops the pairing. Boxes that never overlap plus rings on the clearable apples left out — a second mark type to learn.
+- R3: The opening sample is removed: Reveal, like the Hint, calculates from the current board alone, because a set fixed at deal misses valid boxes in some cases. Nothing else reads the sample, so `sampleSolution` leaves together with the `solution` field it fed in the game state.
 
-**Open:** Q1 — the further Reveal solution defect the user will describe
+**Open:** Q1 — the second defect, named → R1; Q2 — the mark's form → R2; Q3 — the opening sample → R3
 
 ## 8. Infinity seating in the HUD quota slot
 

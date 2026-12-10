@@ -165,9 +165,9 @@ export class BoardView {
     this.marks.push(ants)
   }
 
-  // the reveal: a green outline per remaining solution rect (never overlapping,
-  // per the greedy non-overlapping solution sample); the 2px inset keeps
-  // edge-adjacent outlines from touching, so each rect reads as its own
+  // the reveal: a green outline per valid box on the board as it stands; boxes
+  // may overlap where an apple pairs with more than one, and the 2px inset
+  // keeps edge-adjacent outlines from touching
   showReveal(rects: Rect[]): void {
     for (const rect of rects) {
       const outline = document.createElement('div')

@@ -1,4 +1,4 @@
-import { findValidRectangles, generateBoard, isValidClear } from './board'
+import { findValidBoxes, findValidRectangles, generateBoard, isValidClear } from './board'
 import type { Board, Mode, Rect } from './types'
 
 interface ModeConfig {
@@ -21,7 +21,6 @@ export interface Move {
 export interface GameState {
   mode: Mode
   board: Board
-  solution: Rect[]
   seed: string | null
   score: number
   applesCleared: number
@@ -45,7 +44,6 @@ export interface CreateGameOptions {
   mode: Mode
   seed?: string
   board?: Board
-  solution?: Rect[]
 }
 
 export function createGame(options: CreateGameOptions): GameState {
@@ -63,11 +61,10 @@ export function createGame(options: CreateGameOptions): GameState {
     undos: [],
   }
   if (options.board !== undefined) {
-    return { ...base, board: options.board, solution: options.solution ?? [], seed: null }
+    return { ...base, board: options.board, seed: null }
   }
   const seed = options.seed ?? randomSeed()
-  const generated = generateBoard(seed)
-  return { ...base, board: generated.board, solution: generated.solution, seed }
+  return { ...base, board: generateBoard(seed), seed }
 }
 
 // short shareable seed codes; the alphabet skips 0/O and 1/I/L lookalikes
@@ -158,7 +155,7 @@ function useHint(state: GameState): { state: GameState; hint: Rect | null } {
   if (state.hintLeft === 0) {
     return { state, hint: null }
   }
-  const candidates = findValidRectangles(state.board)
+  const candidates = findValidBoxes(state.board)
   if (candidates.length === 0) {
     return { state, hint: null }
   }
@@ -172,7 +169,7 @@ function useHint(state: GameState): { state: GameState; hint: Rect | null } {
     return apples
   }
   // a point per apple, so the pick holds the most live apples; a tie goes to
-  // the top-most rectangle, then the left-most. Box area is no measure here:
+  // the top-most box, then the left-most. Box area is no measure here:
   // its empty cells score nothing
   const best = candidates.reduce((best, rect) => {
     const apples = applesIn(rect)
@@ -181,28 +178,12 @@ function useHint(state: GameState): { state: GameState; hint: Rect | null } {
     if (rect.r1 !== best.r1) return rect.r1 < best.r1 ? rect : best
     return rect.c1 < best.c1 ? rect : best
   })
-  // the hint must tightly wrap its apples: empty edge rows or columns read
-  // as a mismatch, and dropping gap cells never changes the sum or the live
-  // count, so the shown rectangle is the live bounding box of the pick
-  let top = best.r2
-  let bottom = best.r1
-  let left = best.c2
-  let right = best.c1
-  for (let r = best.r1; r <= best.r2; r++) {
-    for (let c = best.c1; c <= best.c2; c++) {
-      if (state.board.cells[r * state.board.cols + c] === null) continue
-      if (r < top) top = r
-      if (r > bottom) bottom = r
-      if (c < left) left = c
-      if (c > right) right = c
-    }
-  }
   return {
     state: {
       ...state,
       hintLeft: state.hintLeft === null ? null : state.hintLeft - 1,
     },
-    hint: { r1: top, c1: left, r2: bottom, c2: right },
+    hint: best,
   }
 }
 

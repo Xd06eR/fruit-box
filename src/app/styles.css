@@ -1148,7 +1148,7 @@ html[data-motion='reduce'] .hint-ants rect {
   animation: none;
 }
 
-/* reveal: one green outline per remaining solution rect */
+/* reveal: one green outline per valid box */
 .reveal-outline {
   position: absolute;
   /* above the drag band (z-index 2) */

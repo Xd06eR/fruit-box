@@ -9,12 +9,7 @@ export const BOARD_COLS = 17
 // board-wide. The floor is insurance against the rare near-dead draw.
 const MIN_SOLUTIONS = 10
 
-export interface GeneratedBoard {
-  board: Board
-  solution: Rect[]
-}
-
-export function generateBoard(seed: string): GeneratedBoard {
+export function generateBoard(seed: string): Board {
   const rng = mulberry32(hashSeed(seed))
   let board: Board = { rows: BOARD_ROWS, cols: BOARD_COLS, cells: [] }
   let all: Rect[] = []
@@ -27,35 +22,7 @@ export function generateBoard(seed: string): GeneratedBoard {
     all = findValidRectangles(board)
     if (all.length >= MIN_SOLUTIONS) break
   }
-  // reveal set: a greedy non-overlapping sample of the valid rectangles, smallest first
-  return { board, solution: sampleSolution(board) }
-}
-
-// a greedy non-overlapping sample of the board's valid rectangles, smallest first;
-// used for the reveal button and for seed/board-override games
-export function sampleSolution(board: Board): Rect[] {
-  const all = findValidRectangles(board)
-  const sorted = [...all].sort(
-    (a, b) => (a.r2 - a.r1 + 1) * (a.c2 - a.c1 + 1) - (b.r2 - b.r1 + 1) * (b.c2 - b.c1 + 1),
-  )
-  const used = new Set<number>()
-  const solution: Rect[] = []
-  for (const rect of sorted) {
-    let overlaps = false
-    for (let r = rect.r1; r <= rect.r2 && !overlaps; r++) {
-      for (let c = rect.c1; c <= rect.c2 && !overlaps; c++) {
-        if (used.has(r * board.cols + c)) overlaps = true
-      }
-    }
-    if (overlaps) continue
-    solution.push(rect)
-    for (let r = rect.r1; r <= rect.r2; r++) {
-      for (let c = rect.c1; c <= rect.c2; c++) {
-        used.add(r * board.cols + c)
-      }
-    }
-  }
-  return solution
+  return board
 }
 
 interface PrefixTables {
@@ -119,6 +86,41 @@ export function findValidRectangles(board: Board): Rect[] {
     }
   }
   return rects
+}
+
+// a valid rectangle's box as the player sees it: hugged to its apples, since
+// gap cells add nothing to the sum or the live count
+function hugged(board: Board, rect: Rect): Rect {
+  let top = rect.r2
+  let bottom = rect.r1
+  let left = rect.c2
+  let right = rect.c1
+  for (let r = rect.r1; r <= rect.r2; r++) {
+    for (let c = rect.c1; c <= rect.c2; c++) {
+      if (board.cells[r * board.cols + c] === null) continue
+      if (r < top) top = r
+      if (r > bottom) bottom = r
+      if (c < left) left = c
+      if (c > right) right = c
+    }
+  }
+  return { r1: top, c1: left, r2: bottom, c2: right }
+}
+
+// the board's valid boxes: every valid rectangle hugged to its apples, and
+// each set of apples listed once. The Hint picks from these and Reveal draws
+// them all
+export function findValidBoxes(board: Board): Rect[] {
+  const boxes: Rect[] = []
+  const seen = new Set<string>()
+  for (const rect of findValidRectangles(board)) {
+    const box = hugged(board, rect)
+    const key = `${box.r1},${box.c1},${box.r2},${box.c2}`
+    if (seen.has(key)) continue
+    seen.add(key)
+    boxes.push(box)
+  }
+  return boxes
 }
 
 export function isValidClear(board: Board, rect: Rect): boolean {
