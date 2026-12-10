@@ -1,7 +1,7 @@
 import type { Board, Rect } from '@/features/game'
 
 import { dragRectCells, markGeometry } from './boardGeometry'
-import { isBoardTransposed } from './boardOrientation'
+import { isBoardTransposed, onBoardTranspose } from './boardOrientation'
 import { motionReduced } from './settings'
 import { sampleDirections, sampleThrow } from './throw'
 
@@ -38,7 +38,8 @@ export class BoardView {
   } | null = null
   private readonly timerFill: HTMLElement | null
   private readonly appleCells: HTMLElement[] = []
-  private readonly marks: (HTMLElement | SVGElement)[] = []
+  // each mark with the cells it frames, so a transpose can re-place it
+  private readonly marks: { node: HTMLElement | SVGElement; rect: Rect; inset: number }[] = []
   // the hint on the board, if any
   private hint: Rect | null = null
   private readonly selected = new Set<number>()
@@ -116,6 +117,7 @@ export class BoardView {
       host.addEventListener('pointercancel', this.handleCancel, { signal })
       window.addEventListener('blur', this.handleBlur, { signal })
     }
+    onBoardTranspose(this.handleTranspose, this.abort.signal)
   }
 
   // drop every listener and pending flight sweep before the view is discarded
@@ -141,10 +143,19 @@ export class BoardView {
 
   clearMarks(): void {
     for (const mark of this.marks) {
-      mark.remove()
+      mark.node.remove()
     }
     this.marks.length = 0
     this.hint = null
+  }
+
+  // a transpose moves the apples to other cells on screen: every mark follows
+  // to the cells it frames in the same task, so no frame shows a mark on the
+  // wrong apples. The nodes stay, and the hint's march runs on unbroken
+  private handleTranspose = (): void => {
+    for (const mark of this.marks) {
+      this.placeOver(mark.node, mark.rect, mark.inset)
+    }
   }
 
   // the hint mark follows the engine's requested hint: it is left untouched
@@ -178,7 +189,7 @@ export class BoardView {
     outline.setAttribute('vector-effect', 'non-scaling-stroke')
     ants.appendChild(outline)
     this.grid.appendChild(ants)
-    this.marks.push(ants)
+    this.marks.push({ node: ants, rect, inset: 2 })
   }
 
   // the reveal: a green outline per valid box on the board as it stands; boxes
@@ -190,7 +201,7 @@ export class BoardView {
       outline.className = 'reveal-outline'
       this.placeOver(outline, rect, 2)
       this.grid.appendChild(outline)
-      this.marks.push(outline)
+      this.marks.push({ node: outline, rect, inset: 2 })
     }
   }
 

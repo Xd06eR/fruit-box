@@ -10,6 +10,16 @@ export function isBoardTransposed(): boolean {
   return document.getElementById('app')?.dataset.board === 'portrait'
 }
 
+// views re-placing orientation-dependent content (the board's marks) register
+// here: each listener runs right after the attribute is written, in the task
+// that flips it
+const transposeListeners = new Set<() => void>()
+
+export function onBoardTranspose(listener: () => void, signal: AbortSignal): void {
+  transposeListeners.add(listener)
+  signal.addEventListener('abort', () => transposeListeners.delete(listener), { once: true })
+}
+
 export function initBoardOrientation(): void {
   const app = document.getElementById('app')
   if (!app) return
@@ -17,6 +27,7 @@ export function initBoardOrientation(): void {
   const apply = (): void => {
     if (mq.matches) app.dataset.board = 'portrait'
     else delete app.dataset.board
+    for (const listener of transposeListeners) listener()
   }
   apply()
   mq.addEventListener('change', apply)
