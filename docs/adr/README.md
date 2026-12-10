@@ -3,7 +3,7 @@
 | ADR | Title | Status | Canonical touched |
 |---|---|---|---|
 | [0001](0001-og-card-satori-resvg.md) | OG card rendered by satori + resvg-wasm | accepted | [sharing.md §OG preview image](../design/sharing.md#og-preview-image) |
-| [0002](0002-uniform-random-board.md) | Board generated as uniform random digits | accepted | [game.md §Board generation](../design/game.md#board-generation) |
+| [0002](0002-uniform-random-board.md) | Board generated as uniform random digits | accepted | [game.md §Board generation](../design/game.md#board-generation), [game.md §Hint and Reveal](../design/game.md#hint-and-reveal) |
 | [0003](0003-share-copies-result-link.md) | Share copies a result link to the clipboard | accepted | [sharing.md §Share payload](../design/sharing.md#share-payload) |
 | [0004](0004-og-card-landscape-two-column.md) | OG card is a 1200x630 two-column landscape | accepted | [sharing.md §OG preview image](../design/sharing.md#og-preview-image) |
 | [0005](0005-self-hosted-fonts.md) | Fonts self-hosted, no third-party requests | accepted | [DESIGN.md §Typography](../../DESIGN.md#typography); [sharing.md §OG preview image](../design/sharing.md#og-preview-image) |
@@ -33,7 +33,7 @@
 | [0029](0029-end-single-in-game-exit.md) | End is the single in-game exit | accepted | [DESIGN.md §Layout](../../DESIGN.md#layout), [game.md §End of game](../design/game.md#end-of-game) |
 | [0030](0030-settings-showcase.md) | Settings showcase: one shared stage for Display and Motion previews | accepted | [DESIGN.md §Settings](../../DESIGN.md#settings), [DESIGN.md §Motion](../../DESIGN.md#motion) |
 | [0031](0031-end-overlay-hides.md) | The end overlay hides: dismiss to inspect, Reveal with marks, and the state-labeled exit | accepted | [game.md §End of game](../design/game.md#end-of-game) |
-| [0032](0032-hint-reveal-marks.md) | Hint and reveal speak rectangle: marching ants and solution outlines | accepted | [DESIGN.md §Color](../../DESIGN.md#color), [DESIGN.md §Motion](../../DESIGN.md#motion) |
+| [0032](0032-hint-reveal-marks.md) | Hint and reveal speak rectangle: marching ants and solution outlines | accepted | [DESIGN.md §Color](../../DESIGN.md#color), [DESIGN.md §Motion](../../DESIGN.md#motion); [game.md §Hint and Reveal](../design/game.md#hint-and-reveal) |
 | [0033](0033-cloth-relative-gingham.md) | Gingham tile is cloth-relative: the child-layer fix and the constant ratio | accepted | [DESIGN.md §Color](../../DESIGN.md#color), [DESIGN.md §Settings](../../DESIGN.md#settings) |
 | [0034](0034-help-screen.md) | The help screen: one dedicated How-to-play page | accepted | [app.md §Help screen](../design/app.md#help-screen); [DESIGN.md §Help](../../DESIGN.md#help) |
 | [0035](0035-help-figures-staged-scenes.md) | Help figures are live staged scenes with one-shot sweep playback | accepted | [DESIGN.md §Help](../../DESIGN.md#help); [app.md §Help screen](../design/app.md#help-screen) |
@@ -75,3 +75,8 @@
 | [0071](0071-stuck-alert-rides-the-frame-edge.md) | The stuck alert rides the board frame's top edge | accepted | [game.md §Stuck handling](../design/game.md#stuck-handling); [DESIGN.md §Layout](../../DESIGN.md#layout) |
 | [0072](0072-stuck-alert-is-signal-only.md) | The stuck alert is signal-only | accepted | [game.md §Stuck handling](../design/game.md#stuck-handling); [DESIGN.md §Layout](../../DESIGN.md#layout) |
 | [0073](0073-stuck-alert-announces-via-role-alert.md) | The stuck alert announces through role=alert alone | accepted | [game.md §Stuck handling](../design/game.md#stuck-handling) |
+| [0074](0074-a-valid-box-hugs-its-apples.md) | A valid box hugs its apples | accepted | [game.md §Hint and Reveal](../design/game.md#hint-and-reveal) |
+| [0075](0075-hint-picks-the-box-with-the-most-apples.md) | The hint picks the box with the most apples | accepted | [game.md §Hint and Reveal](../design/game.md#hint-and-reveal) |
+| [0076](0076-one-hint-at-a-time.md) | One hint at a time | accepted | [game.md §Hint and Reveal](../design/game.md#hint-and-reveal) |
+| [0077](0077-hint-stays-while-it-is-a-valid-clear.md) | A hint stays on the board while it is a valid clear | accepted | [game.md §Hint and Reveal](../design/game.md#hint-and-reveal) |
+| [0078](0078-reveal-draws-every-valid-box.md) | Reveal draws every valid box of the board as it stands | accepted | [game.md §Hint and Reveal](../design/game.md#hint-and-reveal); [game.md §End of game](../design/game.md#end-of-game); [DESIGN.md §Motion](../../DESIGN.md#motion) |

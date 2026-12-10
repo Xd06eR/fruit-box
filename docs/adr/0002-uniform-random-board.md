@@ -9,3 +9,5 @@
 **Considered options.** Constructive pieces with a full-clear guarantee (rejected: pre-seeded answers made the game trivial; guaranteeing full-clear was the root cause of the shallowness).
 
 **Consequences.** "Perfect!" becomes a rare achievement, matching the official game. The reveal button cannot lean on a construction set, so `solution` is a greedy non-overlapping sample of the valid rectangles (smallest first).
+
+**Amendment.** The `solution` sample no longer exists: Reveal draws every valid box of the board as it stands, and the sample left with the field it fed (ADR-0078). The uniform-random decision and its consequence that "Perfect!" is a rare achievement stand. Canonical spec: [game.md §Hint and Reveal](../design/game.md#hint-and-reveal).
