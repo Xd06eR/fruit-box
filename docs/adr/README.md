@@ -41,7 +41,7 @@
 | [0037](0037-first-run-intro-prompt.md) | The first-run intro prompt | accepted | [app.md §Help screen](../design/app.md#help-screen), [app.md §Screens and boot](../design/app.md#screens-and-boot), [app.md §Settings store](../design/app.md#settings-store) |
 | [0038](0038-space-driven-layout-adaptation.md) | Space-driven layout adaptation | accepted | [DESIGN.md §Layout](../../DESIGN.md#layout); [DESIGN.md §Settings](../../DESIGN.md#settings); [app.md §Screens and boot](../design/app.md#screens-and-boot); [app.md §Menu screen](../design/app.md#menu-screen) |
 | [0039](0039-board-width-visibility-floor.md) | Board width: visibility-first with a playability floor | accepted | [DESIGN.md §Layout](../../DESIGN.md#layout), [DESIGN.md §Spacing](../../DESIGN.md#spacing) |
-| [0040](0040-portrait-board-transpose.md) | Portrait board transpose | accepted | [DESIGN.md §Layout](../../DESIGN.md#layout); [app.md §Screens and boot](../design/app.md#screens-and-boot), [app.md §Settings store](../design/app.md#settings-store) |
+| [0040](0040-portrait-board-transpose.md) | Portrait board transpose | accepted | [DESIGN.md §Layout](../../DESIGN.md#layout); [app.md §Screens and boot](../design/app.md#screens-and-boot), [app.md §Settings store](../design/app.md#settings-store); [DESIGN.md §Motion](../../DESIGN.md#motion) |
 | [0041](0041-two-phase-throw-model.md) | Two-phase throw model: scripted rise, real-gravity fall | accepted | [DESIGN.md §Motion](../../DESIGN.md#motion) |
 | [0042](0042-throw-pop-removed.md) | Throw pop removed: the flight starts at the clear | accepted | [DESIGN.md §Motion](../../DESIGN.md#motion) |
 | [0043](0043-linked-h-vy-sampling.md) | Linked h↔vy sampling: one percentile drives both | accepted | [DESIGN.md §Motion](../../DESIGN.md#motion) |
@@ -78,9 +78,10 @@
 | [0074](0074-a-valid-box-hugs-its-apples.md) | A valid box hugs its apples | accepted | [game.md §Hint and Reveal](../design/game.md#hint-and-reveal) |
 | [0075](0075-hint-picks-the-box-with-the-most-apples.md) | The hint picks the box with the most apples | accepted | [game.md §Hint and Reveal](../design/game.md#hint-and-reveal) |
 | [0076](0076-one-hint-at-a-time.md) | One hint at a time | accepted | [game.md §Hint and Reveal](../design/game.md#hint-and-reveal) |
-| [0077](0077-hint-stays-while-it-is-a-valid-clear.md) | A hint stays on the board while it is a valid clear | accepted | [game.md §Hint and Reveal](../design/game.md#hint-and-reveal) |
+| [0077](0077-hint-stays-while-it-is-a-valid-clear.md) | A hint stays on the board while it is a valid clear | accepted | [game.md §Hint and Reveal](../design/game.md#hint-and-reveal); [DESIGN.md §Motion](../../DESIGN.md#motion) |
 | [0078](0078-reveal-draws-every-valid-box.md) | Reveal draws every valid box of the board as it stands | accepted | [game.md §Hint and Reveal](../design/game.md#hint-and-reveal); [game.md §End of game](../design/game.md#end-of-game); [DESIGN.md §Motion](../../DESIGN.md#motion) |
 | [0079](0079-hint-disables-while-the-board-is-stuck.md) | Hint disables while the board is stuck | accepted | [game.md §Undo and Hint](../design/game.md#undo-and-hint), [game.md §Stuck handling](../design/game.md#stuck-handling) |
 | [0080](0080-undo-disables-while-no-clear-stands-to-be-undone.md) | Undo disables while no clear stands to be undone | accepted | [game.md §Undo and Hint](../design/game.md#undo-and-hint) |
 | [0081](0081-hint-disables-while-a-hint-is-on-the-board.md) | Hint disables while a hint is on the board | accepted | [game.md §Undo and Hint](../design/game.md#undo-and-hint), [game.md §Hint and Reveal](../design/game.md#hint-and-reveal) |
 | [0082](0082-a-game-checks-for-a-stuck-board-when-it-starts.md) | A game checks for a stuck board when it starts | accepted | [game.md §Stuck handling](../design/game.md#stuck-handling), [game.md §Undo and Hint](../design/game.md#undo-and-hint) |
+| [0083](0083-marks-follow-the-board-transpose.md) | Marks follow the board's transpose | accepted | [DESIGN.md §Motion](../../DESIGN.md#motion); [app.md §Settings store](../design/app.md#settings-store), [app.md §Screens and boot](../design/app.md#screens-and-boot) |

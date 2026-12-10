@@ -12,16 +12,6 @@ Entry statuses: 🟡 OPEN · 🟢 RULED · ⛔ BLOCKED. Per-ruling marker: ⚠�
 
 **Open:** Q1 — the user reviews each sound's presence, tone, and volume event by event
 
-## 9. Marks follow the board's transpose
-
-**Status:** 🟢 RULED
-
-**Context:** A hint or reveal box is placed in percentages of the grid for the orientation of that moment. When the board transposes (a phone turns, a window narrows past the 7/10 aspect), the box keeps the old orientation's percentages and frames other cells until something replaces it. ADR-0040 records that as cosmetic and self-healing; with a hint staying on the board while valid (ADR-0077) and Hint doing nothing meanwhile (ADR-0076), a misplaced hint now persists until the board changes.
-
-- R1: Marks re-place themselves when the board transposes: a hint or reveal box drawn in one orientation moves to the same cells in the other.
-- R2: The board view re-places its own marks — the orientation switch (`data-board` on `#app`) notifies it as it changes, and each mark moves to the same cells in the same instant the board flips, keeping its node so the hint's march does not restart — the smallest change, and the same visible result as the alternative — Rejected: making the marks grid items of the board so the flip carries them unaided (no script, but a second grid layer, a new placement rule, and a replacement for the percent placement and its tests)
-- Rejected: cancelling an in-progress drag when the board transposes — a rotation with the pointer held down does not occur in normal play; reproduced with a scripted drag, it commits a rectangle the player never drew
-
 ## 11. Reveal solution on a board with nothing left
 
 **Status:** 🟡 OPEN

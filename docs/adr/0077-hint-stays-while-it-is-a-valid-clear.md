@@ -9,3 +9,5 @@
 **Considered options.** Removing the hint at every clear and undo (rejected: it discards a hint that still works). Removing it when a clear touches it and keeping it gone through an undo (rejected: the player would spend another quota on a hint that is valid again).
 
 **Consequences.** The game state keeps the last hint requested, and the board shows it only while it is a valid clear. A hint can outlive several clears, so a board transposed under it leaves the mark on the wrong cells until the board changes.
+
+**Amendment.** The Consequences sentence on a transposed board no longer holds: a hint still outlives several clears, but the mark follows the board's transpose to the same cells (ADR-0083). The Decision and the rest of the Consequences stand. Current spec: [DESIGN.md §Motion](../../DESIGN.md#motion).
