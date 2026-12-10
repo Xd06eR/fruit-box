@@ -31,8 +31,8 @@ export interface GameState {
   stuck: boolean
   undoLeft: number | null
   hintLeft: number | null
-  // the last hint requested this game: it stays on the board for as long as
-  // it is still a valid clear, whatever happens elsewhere on the board
+  // the last hint requested this game; the board shows it only while it is
+  // still a valid clear, which the app derives from the board
   hint: Rect | null
   undos: Move[]
 }
