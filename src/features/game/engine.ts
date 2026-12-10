@@ -31,6 +31,9 @@ export interface GameState {
   stuck: boolean
   undoLeft: number | null
   hintLeft: number | null
+  // the last hint requested this game: it stays on the board for as long as
+  // it is still a valid clear, whatever happens elsewhere on the board
+  hint: Rect | null
   undos: Move[]
 }
 
@@ -58,6 +61,7 @@ export function createGame(options: CreateGameOptions): GameState {
     stuck: false,
     undoLeft: config.quota,
     hintLeft: config.quota,
+    hint: null,
     undos: [],
   }
   if (options.board !== undefined) {
@@ -155,6 +159,11 @@ function useHint(state: GameState): { state: GameState; hint: Rect | null } {
   if (state.hintLeft === 0) {
     return { state, hint: null }
   }
+  // one hint at a time: while the requested hint is still a valid clear it
+  // stays on the board and the press does nothing
+  if (state.hint !== null && isValidClear(state.board, state.hint)) {
+    return { state, hint: null }
+  }
   const candidates = findValidBoxes(state.board)
   if (candidates.length === 0) {
     return { state, hint: null }
@@ -168,19 +177,24 @@ function useHint(state: GameState): { state: GameState; hint: Rect | null } {
     }
     return apples
   }
-  // a point per apple, so the pick holds the most live apples; a tie goes to
-  // the top-most box, then the left-most. Box area is no measure here:
-  // its empty cells score nothing
+  // a point per apple, so the pick holds the most live apples. Ties go to the
+  // top-most box, then the left-most, then the one whose bottom edge is
+  // higher, then the one whose right edge is further left: a total order, so
+  // the pick never depends on the order the boxes are listed in. Box area is
+  // no measure here: its empty cells score nothing
   const best = candidates.reduce((best, rect) => {
     const apples = applesIn(rect)
     const bestApples = applesIn(best)
     if (apples !== bestApples) return apples > bestApples ? rect : best
     if (rect.r1 !== best.r1) return rect.r1 < best.r1 ? rect : best
-    return rect.c1 < best.c1 ? rect : best
+    if (rect.c1 !== best.c1) return rect.c1 < best.c1 ? rect : best
+    if (rect.r2 !== best.r2) return rect.r2 < best.r2 ? rect : best
+    return rect.c2 < best.c2 ? rect : best
   })
   return {
     state: {
       ...state,
+      hint: best,
       hintLeft: state.hintLeft === null ? null : state.hintLeft - 1,
     },
     hint: best,

@@ -284,6 +284,14 @@ describe('useHint', () => {
     expect(hint).toEqual({ r1: 0, c1: 1, r2: 1, c2: 1 })
   })
 
+  it('breaks a full tie toward the box with the nearer bottom edge', () => {
+    // the horizontal 5+5 and the vertical 5+5 share their top-left apple
+    const board = makeBoard(2, 2, [5, 5, 5, null])
+    const game = createGame({ mode: 'classic', board })
+    const { hint } = useHint(game)
+    expect(hint).toEqual({ r1: 0, c1: 0, r2: 0, c2: 1 })
+  })
+
   it('returns null without consuming a hint when no valid rectangle exists', () => {
     const board = makeBoard(1, 4, [null, null, 9, null])
     const game = createGame({ mode: 'classic', board })
@@ -309,21 +317,74 @@ describe('useHint', () => {
   })
 
   it('returns null when the quota is exhausted', () => {
-    let game = createGame({ mode: 'classic', board: SMALL })
-    game = useHint(game).state
-    game = useHint(game).state
-    const third = useHint(game)
-    expect(third.state.hintLeft).toBe(0)
-    const fourth = useHint(third.state)
+    // each hinted pair is cleared in turn, so every press finds the last hint gone
+    let game = createGame({ mode: 'classic', board: makeBoard(3, 2, [1, 9, 2, 8, 3, 7]) })
+    for (let i = 0; i < 3; i++) {
+      const { state, hint } = useHint(game)
+      if (hint === null) expect.unreachable('a hint is left')
+      expect(state.hintLeft).toBe(2 - i)
+      game = applySelection(state, hint).state
+    }
+    const fourth = useHint(game)
     expect(fourth.hint).toBeNull()
     expect(fourth.state.hintLeft).toBe(0)
   })
 
   it('zen hints are unlimited', () => {
-    let game = createGame({ mode: 'zen', board: SMALL })
-    for (let i = 0; i < 5; i++) game = useHint(game).state
-    const { hint, state } = useHint(game)
-    expect(hint).not.toBeNull()
-    expect(state.hintLeft).toBeNull()
+    let game = createGame({ mode: 'zen', board: makeBoard(3, 2, [1, 9, 2, 8, 3, 7]) })
+    for (let i = 0; i < 3; i++) {
+      const { state, hint } = useHint(game)
+      if (hint === null) expect.unreachable('zen never runs out')
+      expect(state.hintLeft).toBeNull()
+      game = applySelection(state, hint).state
+    }
+  })
+
+  it('keeps a hint on the board through a clear elsewhere, and does nothing while it is there', () => {
+    // two disjoint pairs: the hint takes the left one, the clear takes the right one
+    let game = createGame({ mode: 'classic', board: makeBoard(1, 4, [1, 9, 2, 8]) })
+    game = useHint(game).state
+    const requested = game.hint
+    if (requested === null) expect.unreachable('the hint was requested')
+    expect(requested).toEqual({ r1: 0, c1: 0, r2: 0, c2: 1 })
+    game = applySelection(game, { r1: 0, c1: 2, r2: 0, c2: 3 }).state
+    expect(game.hint).toEqual(requested)
+    expect(isValidClear(game.board, requested)).toBe(true)
+    const pressed = useHint(game)
+    expect(pressed.hint).toBeNull()
+    expect(pressed.state.hintLeft).toBe(2)
+  })
+
+  it('brings the hint back when an undo makes it a valid clear again', () => {
+    // 9+1 and 1+9 share the middle apple: clearing the right pair takes an
+    // apple from the hinted left pair, and the undo returns it
+    let game = createGame({ mode: 'classic', board: makeBoard(1, 3, [9, 1, 9]) })
+    game = useHint(game).state
+    const requested = game.hint
+    if (requested === null) expect.unreachable('the hint was requested')
+    game = applySelection(game, { r1: 0, c1: 1, r2: 0, c2: 2 }).state
+    expect(isValidClear(game.board, requested)).toBe(false)
+    game = undoMove(game).state
+    expect(game.hint).toEqual(requested)
+    expect(isValidClear(game.board, requested)).toBe(true)
+    const pressed = useHint(game)
+    expect(pressed.hint).toBeNull()
+    expect(pressed.state.hintLeft).toBe(2)
+  })
+
+  it('lets a press work again once an undo restores an apple inside the hinted box', () => {
+    // clearing 2+8 opens a gap; the hint then spans it as 9, gap, 1, and the
+    // undo fills the gap, so the box no longer totals 10
+    let game = createGame({ mode: 'classic', board: makeBoard(2, 3, [9, 2, 1, 3, 8, 4]) })
+    game = applySelection(game, { r1: 0, c1: 1, r2: 1, c2: 1 }).state
+    game = useHint(game).state
+    expect(game.hint).toEqual({ r1: 0, c1: 0, r2: 0, c2: 2 })
+    game = undoMove(game).state
+    const requested = game.hint
+    if (requested === null) expect.unreachable('the hint was requested')
+    expect(isValidClear(game.board, requested)).toBe(false)
+    const pressed = useHint(game)
+    expect(pressed.hint).toEqual({ r1: 0, c1: 1, r2: 1, c2: 1 })
+    expect(pressed.state.hintLeft).toBe(1)
   })
 })

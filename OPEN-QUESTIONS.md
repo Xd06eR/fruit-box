@@ -18,13 +18,18 @@ Entry statuses: 🟡 OPEN · 🟢 RULED · ⛔ BLOCKED. Per-ruling marker: ⚠�
 
 **Context:** Two defects in the in-game Hint — the HUD action (3 per game in Classic/Blitz, ∞ in Zen) that highlights one valid rectangle as marching ants.
 
-- R1: Pressing Hint while a hint is already shown is a complete no-op — no quota consumed, no animation replay (the march never stops, so a replay adds nothing). A double-click currently burns a hint on the identical rectangle (the largest-area pick is deterministic on an unchanged board).
+- R1: Pressing Hint while a hint is already shown is a complete no-op — no quota consumed, no animation replay (the march never stops, so a replay adds nothing). ~~A double-click currently burns a hint on the identical rectangle (the largest-area pick is deterministic on an unchanged board).~~ SUPERSEDED → R6
 - R2: The shown hint rectangle must tightly wrap its live apples — its top row, bottom row, left column, and right column each hold at least one live apple. Empty edge rows/columns read as the hint not matching its apples (the box visibly larger than the set it hints); interior gaps between apples are fine and stay legal everywhere else in play. Always satisfiable: shrinking a valid rectangle to its live bounding box leaves the sum and live count unchanged, so the hint shows the picked apples' bounding box.
 - ~~R3: The pick stays largest-area among valid rectangles; R2's shrink applies to the pick. (No fallback question arises: every valid rectangle has a tight form.)~~ SUPERSEDED → R4
-- R4: The pick is the valid rectangle holding the most apples — one point per apple, so the most a single clear can score; ties go to the top-most, then left-most candidate. R2's shrink applies to the pick.
+- R4: The pick is the valid rectangle holding the most apples — one point per apple, so the most a single clear can score; ~~ties go to the top-most, then left-most candidate. R2's shrink applies to the pick.~~ SUPERSEDED → R7
 - Rejected: largest box area — empty cells count toward the area, so a two-apple rectangle spanning many gaps can beat one holding more apples.
+- R5: A hint stays on the board for as long as it is still a valid clear. A clear elsewhere leaves it in place. A clear that takes any apple inside its box, the hinted clear itself included, removes it. An undo leaves it in place, unless it restores an apple inside the box; an undo that makes the box a valid clear again brings the hint back. Game over clears it, and every new game starts with none.
+- R6: One hint at a time. While a hint is on the board, Hint does nothing, whatever changed elsewhere on the board; the press works again once the hint is gone (R5). A second hint could overlap the one already shown, and the press stays free of any way to waste a quota.
+- Rejected: refreshing the hint when the board has changed elsewhere — the new pick could cross the box on the board, and two hints at once reads worse than a simple wait.
+- R7: Ties are judged on the hugged box, never on empty edge cells: top-most, then left-most, then the box whose bottom edge is higher, then the one whose right edge is further left. The order is total, so every build picks the same box.
+- R8: The Help screen's Hint sentence reads "Hint marks the box with the most apples that still totals 10." Its second sentence, "When no rectangle remains, the game offers Undo or End.", is unchanged.
 
-**Open:** Q1 — named the two defects → R1, R2; Q2 — the gappy fallback → mooted by R2 (every valid rectangle has a tight form); Q3 — the pick's criterion → R4
+**Open:** Q1 — named the two defects → R1, R2; Q2 — the gappy fallback → mooted by R2 (every valid rectangle has a tight form); Q3 — the pick's criterion → R4, R7; Q4 — the hint's lifetime and the press while it shows → R5, R6; Q5 — the Help sentence → R8
 
 ## 7. Fix Reveal solution
 
@@ -49,3 +54,21 @@ Entry statuses: 🟡 OPEN · 🟢 RULED · ⛔ BLOCKED. Per-ruling marker: ⚠�
 - R1: The unlimited slot carries its own padding, `0.5px 5px`: the ∞ lifts 0.5px so its ink center rests at the slot's center, where a digit's already rests. Digit slots keep `1px 5px 0` and do not move; the menu's hint slots are untouched.
 - Rejected: a 1px lift — reads a hair high.
 - Known limit: the ∞ glyph belongs to the OS font, so the seating is measured on Windows; another OS's ∞ may rest at another height.
+
+## 9. Marks follow the board's transpose
+
+**Status:** ⛔ BLOCKED
+
+**Context:** A hint or reveal box is placed in percentages of the grid for the orientation of that moment. When the board transposes (a phone turns, a window narrows past the 7/10 aspect), the box keeps the old orientation's percentages and frames other cells until something replaces it. ADR-0040 records that as cosmetic and self-healing; with a hint staying on the board while valid (#6 R5) and Hint doing nothing meanwhile (#6 R6), a misplaced hint now persists until the board changes.
+
+- R1: Marks re-place themselves when the board transposes: a hint or reveal box drawn in one orientation moves to the same cells in the other.
+
+**Gate:** user-time — the user schedules the build for a later session.
+
+## 10. Hint on a stuck board
+
+**Status:** 🟡 OPEN
+
+**Context:** On a stuck board the HUD's Hint button stays enabled, and a press does nothing: no box, no sound, no announcement, and no quota consumed, because the engine finds no valid box. The stuck alert offers Undo and End and game.md offers no hint with it, but the button itself reads broken.
+
+**Open:** Q1 — what a press does on a stuck board: the button disabled while the alert is up, the invalid-release sound as an answer, or something else

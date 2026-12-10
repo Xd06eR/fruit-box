@@ -39,6 +39,8 @@ export class BoardView {
   private readonly timerFill: HTMLElement | null
   private readonly appleCells: HTMLElement[] = []
   private readonly marks: (HTMLElement | SVGElement)[] = []
+  // the hint on the board, if any
+  private hint: Rect | null = null
   private readonly selected = new Set<number>()
   private readonly flying = new Set<number>()
   // flight removals batch into one sweeper per wave: N staggered per-apple
@@ -142,12 +144,26 @@ export class BoardView {
       mark.remove()
     }
     this.marks.length = 0
+    this.hint = null
+  }
+
+  // the hint mark follows the engine's requested hint: it is left untouched
+  // while the same box is still requested (a clear elsewhere must not restart
+  // its march), and it leaves the board once that box is gone
+  setHint(rect: Rect | null): void {
+    const shown = this.hint
+    const same = (a: Rect | null, b: Rect | null): boolean =>
+      a === null || b === null ? a === b : a.r1 === b.r1 && a.c1 === b.c1 && a.r2 === b.r2 && a.c2 === b.c2
+    if (same(rect, shown)) return
+    if (rect === null) this.clearMarks()
+    else this.showHint(rect)
   }
 
   // the hint: marching ants around the suggested rect (static dashes under
   // Reduced motion, per the CSS); positioned in % so it tracks board resizes
   showHint(rect: Rect): void {
     this.clearMarks()
+    this.hint = rect
     const ants = document.createElementNS(SVG_NS, 'svg')
     ants.setAttribute('class', 'hint-ants')
     ants.setAttribute('viewBox', '0 0 100 100')
