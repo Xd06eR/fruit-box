@@ -3,8 +3,11 @@ export { findValidBoxes, findValidRectangles, isStuck, isValidClear, generateBoa
 export { BOARD_COLS, BOARD_ROWS } from './board'
 export {
   applySelection,
+  canHint,
+  canUndo,
   createGame,
   endGame,
+  hintOnBoard,
   normalizeSeedCode,
   tick,
   undoMove,

@@ -57,18 +57,19 @@ export function createGame(options: CreateGameOptions): GameState {
     applesCleared: 0,
     timeLeft: config.timeLimitMs,
     timeGranted: config.timeLimitMs,
-    status: 'playing' as const,
-    stuck: false,
     undoLeft: config.quota,
     hintLeft: config.quota,
     hint: null,
     undos: [],
   }
+  // the verdict a clear would reach, taken once up front: a board passed in
+  // can open finished or stuck
   if (options.board !== undefined) {
-    return { ...base, board: options.board, seed: null }
+    return { ...base, board: options.board, seed: null, ...boardVerdict(options.board) }
   }
   const seed = options.seed ?? randomSeed()
-  return { ...base, board: generateBoard(seed), seed }
+  const board = generateBoard(seed)
+  return { ...base, board, seed, ...boardVerdict(board) }
 }
 
 // short shareable seed codes; the alphabet skips 0/O and 1/I/L lookalikes
@@ -94,6 +95,16 @@ function hasLiveCells(board: Board): boolean {
   return board.cells.some((cell) => cell !== null)
 }
 
+// the verdict on a board: once no valid rectangle remains, the game is over
+// when no apple is left and stuck while apples remain
+function boardVerdict(board: Board): { status: GameState['status']; stuck: boolean } {
+  const noMovesLeft = findValidRectangles(board).length === 0
+  return {
+    status: noMovesLeft && !hasLiveCells(board) ? 'over' : 'playing',
+    stuck: noMovesLeft && hasLiveCells(board),
+  }
+}
+
 function applySelection(state: GameState, rect: Rect): { state: GameState; event: GameEvent } {
   if (state.status !== 'playing' || !isValidClear(state.board, rect)) {
     return { state, event: { type: 'invalid' } }
@@ -111,7 +122,6 @@ function applySelection(state: GameState, rect: Rect): { state: GameState; event
     }
   }
   const board: Board = { rows, cols, cells: nextCells }
-  const noMovesLeft = findValidRectangles(board).length === 0
   const cleared = captured.length
   const config = MODE_CONFIG[state.mode]
   return {
@@ -124,8 +134,7 @@ function applySelection(state: GameState, rect: Rect): { state: GameState; event
         state.timeLeft === null ? null : state.timeLeft + config.refundMs,
       timeGranted:
         state.timeGranted === null ? null : state.timeGranted + config.refundMs,
-      status: noMovesLeft && !hasLiveCells(board) ? 'over' : 'playing',
-      stuck: noMovesLeft && hasLiveCells(board),
+      ...boardVerdict(board),
       undos: [...state.undos, { rect, cells: captured }],
     },
     event: { type: 'cleared', count: cleared },
@@ -133,7 +142,7 @@ function applySelection(state: GameState, rect: Rect): { state: GameState; event
 }
 
 function undoMove(state: GameState): { state: GameState; event: GameEvent } {
-  if (state.status !== 'playing' || state.undoLeft === 0 || state.undos.length === 0) {
+  if (!canUndo(state)) {
     return { state, event: { type: 'undo-unavailable' } }
   }
   const move = state.undos[state.undos.length - 1]
@@ -155,19 +164,31 @@ function undoMove(state: GameState): { state: GameState; event: GameEvent } {
   }
 }
 
+// A HUD tool is available exactly when its press can give something: its
+// button disables while it is not, and the tool's own press refuses there
+export function canUndo(state: GameState): boolean {
+  return state.status === 'playing' && state.undos.length > 0 && state.undoLeft !== 0
+}
+
+// the hint on the board: the requested hint, for as long as it is still a valid clear
+export function hintOnBoard(state: GameState): Rect | null {
+  return state.hint !== null && isValidClear(state.board, state.hint) ? state.hint : null
+}
+
+// one hint at a time: while a hint is on the board the press gives nothing
+export function canHint(state: GameState): boolean {
+  return (
+    state.status === 'playing' && state.hintLeft !== 0 && !state.stuck && hintOnBoard(state) === null
+  )
+}
+
 function useHint(state: GameState): { state: GameState; hint: Rect | null } {
-  if (state.hintLeft === 0) {
-    return { state, hint: null }
-  }
-  // one hint at a time: while the requested hint is still a valid clear it
-  // stays on the board and the press does nothing
-  if (state.hint !== null && isValidClear(state.board, state.hint)) {
+  // no empty-list guard is needed past this refusal: a playing board with no
+  // box carries the stuck flag, and one with no apple is over
+  if (!canHint(state)) {
     return { state, hint: null }
   }
   const candidates = findValidBoxes(state.board)
-  if (candidates.length === 0) {
-    return { state, hint: null }
-  }
   const applesIn = (rect: Rect): number => {
     let apples = 0
     for (let r = rect.r1; r <= rect.r2; r++) {

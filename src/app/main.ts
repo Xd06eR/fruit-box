@@ -2,10 +2,12 @@ import './styles.css'
 
 import {
   applySelection,
+  canHint,
+  canUndo,
   createGame,
   endGame,
   findValidBoxes,
-  isValidClear,
+  hintOnBoard,
   normalizeSeedCode,
   tick,
   undoMove,
@@ -918,6 +920,8 @@ function startGame(mode: Mode, options: { seed?: string; board?: Board } = {}): 
     timer: MODE_TIME_LIMIT[mode] !== undefined,
   })
   updateHud()
+  // a board that opens with no move raises the stuck alert at once
+  if (game.stuck) showBanner()
   if (game.timeLeft !== null) startTimer()
 }
 
@@ -941,7 +945,7 @@ function renderHud(mode: Mode): HTMLElement {
     playClick()
     game = result.state
     view?.setBoard(game.board)
-    view?.setHint(requestedHint())
+    view?.setHint(hintOnBoard(game))
     hideBanner()
     updateHud()
   })
@@ -952,7 +956,7 @@ function renderHud(mode: Mode): HTMLElement {
     if (!game || !view) return
     const { state, hint: rect } = useHint(game)
     game = state
-    view.setHint(requestedHint())
+    view.setHint(hintOnBoard(game))
     if (rect) playClick()
     updateHud()
   })
@@ -993,13 +997,6 @@ function setHudQuota(button: HTMLButtonElement, left: number | null): void {
   slot.classList.toggle('unlimited', left === null)
 }
 
-// the hint on the board is the engine's requested hint, and only for as long
-// as it is still a valid clear
-function requestedHint(): Rect | null {
-  if (!game || game.hint === null || !isValidClear(game.board, game.hint)) return null
-  return game.hint
-}
-
 function announce(message: string): void {
   // the score chip also carries a visually-hidden "Score" label, so the live
   // region must be selected by its defining attribute, never the utility class
@@ -1021,12 +1018,12 @@ function updateHud(): void {
   const undo = hudNode<HTMLButtonElement>('hud-undo')
   const undoLeft = game.undoLeft
   setHudQuota(undo, undoLeft)
-  undo.disabled = undoLeft === 0 || over
+  undo.disabled = !canUndo(game)
   undo.setAttribute('aria-label', `Undo, ${undoLeft === null ? 'unlimited' : undoLeft} remaining`)
   const hint = hudNode<HTMLButtonElement>('hud-hint')
   const hintLeft = game.hintLeft
   setHudQuota(hint, hintLeft)
-  hint.disabled = hintLeft === 0 || over
+  hint.disabled = !canHint(game)
   hint.setAttribute('aria-label', `Hint, ${hintLeft === null ? 'unlimited' : hintLeft} remaining`)
   hudNode<HTMLButtonElement>('hud-end').textContent = over ? 'Results' : 'End'
 }
@@ -1042,7 +1039,7 @@ function commit(rect: Rect | null): void {
     playClear(result.event.count)
     announce(`Cleared ${result.event.count} apples. Score ${game.score}`)
     view.setBoard(game.board)
-    view.setHint(requestedHint())
+    view.setHint(hintOnBoard(game))
   }
   updateHud()
   if (game.stuck) showBanner()

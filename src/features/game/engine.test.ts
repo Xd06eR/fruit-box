@@ -1,8 +1,10 @@
 import { describe, expect, it } from 'vitest'
 
-import type { Board } from '@/features/game'
+import type { Board, GameState } from '@/features/game'
 import {
   applySelection,
+  canHint,
+  canUndo,
   createGame,
   endGame,
   isValidClear,
@@ -18,6 +20,9 @@ function makeBoard(rows: number, cols: number, cells: (number | null)[]): Board 
 
 const SMALL: Board = makeBoard(2, 2, [1, 9, 2, 3])
 const ROW_RECT = { r1: 0, c1: 0, r2: 0, c2: 1 }
+// four disjoint pairs (columns 0-7) over a tail that can never total 10
+const PAIRS: Board = makeBoard(1, 12, [1, 9, 2, 8, 3, 7, 4, 6, 1, 1, 1, 5])
+const pairAt = (c: number) => ({ r1: 0, c1: c, r2: 0, c2: c + 1 })
 
 describe('createGame', () => {
   it('classic starts with 120s, 3 undos, 3 hints, zero score', () => {
@@ -41,6 +46,19 @@ describe('createGame', () => {
     const game = createGame({ mode: 'blitz', board: SMALL })
     expect(game.timeLeft).toBe(60_000)
     expect(game.undoLeft).toBe(3)
+  })
+
+  it('flags a board that opens with no move as stuck', () => {
+    // all 3s: no rectangle can total 10
+    const game = createGame({ mode: 'classic', board: makeBoard(2, 2, [3, 3, 3, 3]) })
+    expect(game.stuck).toBe(true)
+    expect(game.status).toBe('playing')
+  })
+
+  it('ends the game at once when the board passed in holds no apple', () => {
+    const game = createGame({ mode: 'classic', board: makeBoard(1, 2, [null, null]) })
+    expect(game.status).toBe('over')
+    expect(game.stuck).toBe(false)
   })
 
   it('draws a 6-char unambiguous seed when none is given', () => {
@@ -120,7 +138,7 @@ describe('applySelection', () => {
   })
 
   it('flags stuck when the remaining board has live cells but no valid move', () => {
-    // only move is the [1,9] pair at columns 0-1; the rest sums to 9 and can never make 10
+    // clearing the left 1+9 pair (a second one shares the 9) leaves a tail that can never total 10
     const board = makeBoard(1, 6, [1, 9, 1, 1, 1, 5])
     const game = createGame({ mode: 'classic', board })
     const { state } = applySelection(game, { r1: 0, c1: 0, r2: 0, c2: 1 })
@@ -207,6 +225,45 @@ describe('undoMove', () => {
     const second = undoMove(first.state)
     expect(second.event).toEqual({ type: 'undo', restored: 2 })
     expect(second.state.score).toBe(0)
+  })
+})
+
+describe('canUndo', () => {
+  it('is available exactly while a clear stands to be undone', () => {
+    const opening = createGame({ mode: 'classic', board: SMALL })
+    expect(canUndo(opening)).toBe(false)
+    const played = applySelection(opening, ROW_RECT).state
+    expect(canUndo(played)).toBe(true)
+    // every clear undone: quota remains, but nothing stands to be undone
+    expect(canUndo(undoMove(played).state)).toBe(false)
+  })
+
+  it('is gated by the quota, and never in zen', () => {
+    // four clears then three undos spend Classic's quota with a clear still standing
+    const play = (mode: 'classic' | 'zen') => {
+      let game = createGame({ mode, board: PAIRS })
+      for (const c of [0, 2, 4, 6]) game = applySelection(game, pairAt(c)).state
+      for (let i = 0; i < 3; i++) game = undoMove(game).state
+      return game
+    }
+    const classic = play('classic')
+    expect(classic.undos).toHaveLength(1)
+    expect(canUndo(classic)).toBe(false)
+    expect(canUndo(play('zen'))).toBe(true)
+  })
+
+  it('is unavailable once the game is over', () => {
+    const played = applySelection(createGame({ mode: 'classic', board: SMALL }), ROW_RECT).state
+    expect(canUndo(played)).toBe(true)
+    expect(canUndo(endGame(played))).toBe(false)
+  })
+
+  it('a press while it is unavailable leaves the game untouched', () => {
+    // the opening board: quota remains, but nothing stands to be undone
+    const opening = createGame({ mode: 'classic', board: SMALL })
+    const pressed = undoMove(opening)
+    expect(pressed.event).toEqual({ type: 'undo-unavailable' })
+    expect(pressed.state).toBe(opening)
   })
 })
 
@@ -386,5 +443,100 @@ describe('useHint', () => {
     const pressed = useHint(game)
     expect(pressed.hint).toEqual({ r1: 0, c1: 1, r2: 1, c2: 1 })
     expect(pressed.state.hintLeft).toBe(1)
+  })
+})
+
+describe('canHint', () => {
+  it('is unavailable while a hint is on the board', () => {
+    const opening = createGame({ mode: 'classic', board: SMALL })
+    expect(canHint(opening)).toBe(true)
+    expect(canHint(useHint(opening).state)).toBe(false)
+  })
+
+  it('is available again once the hinted box is gone, and not while an undo brings it back', () => {
+    // 9+1 and 1+9 share the middle apple: clearing the right pair takes it
+    // from the hinted left one, and the undo returns it; the 2+8 pair keeps
+    // the board playable in between
+    let game = createGame({ mode: 'classic', board: makeBoard(1, 5, [9, 1, 9, 2, 8]) })
+    game = useHint(game).state
+    const requested = game.hint
+    if (requested === null) expect.unreachable('the hint was requested')
+    game = applySelection(game, { r1: 0, c1: 1, r2: 0, c2: 2 }).state
+    expect(canHint(game)).toBe(true)
+    game = undoMove(game).state
+    expect(game.hint).toEqual(requested)
+    expect(canHint(game)).toBe(false)
+  })
+
+  it('is unavailable on a board that opens with no move', () => {
+    const opening = createGame({ mode: 'classic', board: makeBoard(2, 2, [3, 3, 3, 3]) })
+    expect(canHint(opening)).toBe(false)
+    const pressed = useHint(opening)
+    expect(pressed.hint).toBeNull()
+    expect(pressed.state).toBe(opening)
+  })
+
+  it('is unavailable on a stuck board until an undo gives the board a move', () => {
+    // two 1+9 pairs share the 9; clearing the left one leaves a tail that can never total 10
+    let game = createGame({ mode: 'classic', board: makeBoard(1, 6, [1, 9, 1, 1, 1, 5]) })
+    expect(canHint(game)).toBe(true)
+    game = applySelection(game, pairAt(0)).state
+    expect(game.stuck).toBe(true)
+    expect(canHint(game)).toBe(false)
+    expect(canHint(undoMove(game).state)).toBe(true)
+  })
+
+  it('is gated by the quota, and never in zen', () => {
+    let game = createGame({ mode: 'classic', board: PAIRS })
+    for (let i = 0; i < 3; i++) {
+      expect(canHint(game)).toBe(true)
+      const { state, hint } = useHint(game)
+      if (hint === null) expect.unreachable('a hint is left')
+      game = applySelection(state, hint).state
+    }
+    // the last pair still stands: only the quota blocks the press
+    expect(isValidClear(game.board, pairAt(6))).toBe(true)
+    expect(canHint(game)).toBe(false)
+
+    let zen = createGame({ mode: 'zen', board: PAIRS })
+    for (let i = 0; i < 4; i++) {
+      expect(canHint(zen)).toBe(true)
+      const { state, hint } = useHint(zen)
+      if (hint === null) expect.unreachable('zen never runs out')
+      zen = applySelection(state, hint).state
+    }
+  })
+
+  it('is unavailable once the game is over', () => {
+    const { state, hint } = useHint(createGame({ mode: 'classic', board: PAIRS }))
+    if (hint === null) expect.unreachable('a hint is left')
+    const played = applySelection(state, hint).state
+    expect(canHint(played)).toBe(true)
+    // the finished board still holds valid boxes: the game being over is what blocks
+    expect(canHint(endGame(played))).toBe(false)
+  })
+
+  it('a press while it is unavailable leaves the game untouched', () => {
+    const refuses = (unavailable: GameState) => {
+      expect(canHint(unavailable)).toBe(false)
+      const pressed = useHint(unavailable)
+      expect(pressed.hint).toBeNull()
+      expect(pressed.state).toBe(unavailable)
+    }
+    // a finished game still holds valid boxes, but the game being over is what blocks
+    const played = applySelection(createGame({ mode: 'classic', board: PAIRS }), pairAt(0)).state
+    refuses(endGame(played))
+    // a board passed in with no apple opens finished
+    refuses(createGame({ mode: 'classic', board: makeBoard(1, 2, [null, null]) }))
+    // a stuck board, a spent quota, and a hint already on the board
+    refuses(applySelection(createGame({ mode: 'classic', board: makeBoard(1, 6, [1, 9, 1, 1, 1, 5]) }), pairAt(0)).state)
+    let spent = createGame({ mode: 'classic', board: PAIRS })
+    for (let i = 0; i < 3; i++) {
+      const { state, hint } = useHint(spent)
+      if (hint === null) expect.unreachable('a hint is left')
+      spent = applySelection(state, hint).state
+    }
+    refuses(spent)
+    refuses(useHint(createGame({ mode: 'classic', board: PAIRS })).state)
   })
 })
