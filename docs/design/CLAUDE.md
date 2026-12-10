@@ -7,5 +7,5 @@ Index the folder's docs in this file as they land: a `| Doc | Scope |` table, on
 | Doc | Scope |
 |-----|-------|
 | [app.md](app.md) | Screens and boot, menu screen, settings store, settings screen, help screen |
-| [game.md](game.md) | Game rules, modes, seeds, stuck handling, hint and reveal, end of game, board generation, non-goals |
+| [game.md](game.md) | Game rules, modes, seeds, stuck handling, undo and hint, hint and reveal, end of game, board generation, non-goals |
 | [sharing.md](sharing.md) | Records, share payload codec, copy toast, site metadata, result route, OG preview renderer |

@@ -80,3 +80,7 @@
 | [0076](0076-one-hint-at-a-time.md) | One hint at a time | accepted | [game.md §Hint and Reveal](../design/game.md#hint-and-reveal) |
 | [0077](0077-hint-stays-while-it-is-a-valid-clear.md) | A hint stays on the board while it is a valid clear | accepted | [game.md §Hint and Reveal](../design/game.md#hint-and-reveal) |
 | [0078](0078-reveal-draws-every-valid-box.md) | Reveal draws every valid box of the board as it stands | accepted | [game.md §Hint and Reveal](../design/game.md#hint-and-reveal); [game.md §End of game](../design/game.md#end-of-game); [DESIGN.md §Motion](../../DESIGN.md#motion) |
+| [0079](0079-hint-disables-while-the-board-is-stuck.md) | Hint disables while the board is stuck | accepted | [game.md §Undo and Hint](../design/game.md#undo-and-hint), [game.md §Stuck handling](../design/game.md#stuck-handling) |
+| [0080](0080-undo-disables-while-no-clear-stands-to-be-undone.md) | Undo disables while no clear stands to be undone | accepted | [game.md §Undo and Hint](../design/game.md#undo-and-hint) |
+| [0081](0081-hint-disables-while-a-hint-is-on-the-board.md) | Hint disables while a hint is on the board | accepted | [game.md §Undo and Hint](../design/game.md#undo-and-hint), [game.md §Hint and Reveal](../design/game.md#hint-and-reveal) |
+| [0082](0082-a-game-checks-for-a-stuck-board-when-it-starts.md) | A game checks for a stuck board when it starts | accepted | [game.md §Stuck handling](../design/game.md#stuck-handling), [game.md §Undo and Hint](../design/game.md#undo-and-hint) |

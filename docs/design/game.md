@@ -1,6 +1,6 @@
 # Game design
 
-Fruit Box is a web recreation of [Game Saien's Fruit Box](https://en.gamesaien.com/game/fruit_box/) (the official game): drag a rectangle around apples whose digits total exactly 10 to clear them. This doc fixes the game rules, modes, seeds, stuck handling, hint and reveal, end of game, and board generation.
+Fruit Box is a web recreation of [Game Saien's Fruit Box](https://en.gamesaien.com/game/fruit_box/) (the official game): drag a rectangle around apples whose digits total exactly 10 to clear them. This doc fixes the game rules, modes, seeds, stuck handling, undo and hint, hint and reveal, end of game, and board generation.
 
 ## Faithful core
 
@@ -27,14 +27,20 @@ Fruit Box is a web recreation of [Game Saien's Fruit Box](https://en.gamesaien.c
 
 ## Stuck handling
 
-- After every clear, detect mechanically stuck (no valid rectangle remains).
-- On a stuck board the game raises a signal-only alert — "No moves left" on a ribbon riding the board frame's top edge ([DESIGN.md §Layout](../../DESIGN.md#layout)) — and the exits are the HUD's Undo (disabled when none remain) and End; the alert carries no actions and announces through its `role="alert"` alone, with no separate live-region write. No shuffle, no hint with the alert.
+- A board is checked for stuck — no valid rectangle remains — when the game starts and after every clear. The opening check returns a clear's verdict: a board that holds no apple is finished at once ([§End of game](#end-of-game)), and one that holds apples but no valid rectangle is stuck.
+- On a stuck board the game raises a signal-only alert — "No moves left" on a ribbon riding the board frame's top edge ([DESIGN.md §Layout](../../DESIGN.md#layout)) — and the exits are the HUD's Undo (disabled whenever its press can give nothing, [§Undo and Hint](#undo-and-hint)) and End; the alert carries no actions and announces through its `role="alert"` alone, with no separate live-region write. No shuffle, no hint with the alert: Hint is disabled while the board is stuck.
+
+## Undo and Hint
+
+- Undo and Hint are the HUD's tools; their look lives in [DESIGN.md §Layout](../../DESIGN.md#layout).
+- A button dims and disables whenever its press can give nothing, in every mode, and lights again as soon as a press can. Undo is disabled while no clear stands to be undone — on the opening board and once every clear has been undone — and once its quota is spent; Hint while the board is stuck ([§Stuck handling](#stuck-handling)), while a hint is already on the board ([§Hint and Reveal](#hint-and-reveal)), or its quota is spent; and both once the game is over ([§End of game](#end-of-game)).
+- The button's state and the engine's answer to a press read one rule, so a lit button always gives something.
 
 ## Hint and Reveal
 
 - A valid box is a valid rectangle hugged to its apples: its top row, bottom row, left column, and right column each hold at least one uncleared cell. Gaps count as 0 ([§Faithful core](#faithful-core)), so dropping a rectangle's empty edge cells leaves the sum unchanged, and rectangles that differ only by empty edge cells are the same box. A gap between a box's apples stays inside it, because that clear spans it. Hint and Reveal read one list of valid boxes for the board as it stands.
-- Hint (HUD button) marks the valid box holding the most apples. Ties go to the top-most box, then the left-most, then the one whose bottom edge is higher, then the one whose right edge is further left. One hint shows at a time: while a hint is on the board, a press of Hint leaves the quota and the board untouched.
-- A hint stays on the board for as long as it is still a valid clear. A clear elsewhere leaves it in place, and so does an undo, unless the undo puts an apple back inside the box; an undo that makes the box valid again brings the hint back. A clear that takes any apple inside its box removes it, the hinted clear itself included. Game over clears it, and every new game starts with none.
+- Hint (HUD button) marks the valid box holding the most apples. Ties go to the top-most box, then the left-most, then the one whose bottom edge is higher, then the one whose right edge is further left. One hint shows at a time: while a hint is on the board, a press of Hint leaves the quota and the board untouched, and the Hint button is disabled meanwhile ([§Undo and Hint](#undo-and-hint)).
+- A hint stays on the board for as long as it is still a valid clear, and only the last hint requested is remembered. A clear elsewhere leaves it in place, and so does an undo, unless the undo puts an apple back inside the box; an undo that makes the box valid again brings the hint back. A clear that takes any apple inside its box removes it, the hinted clear itself included. Game over clears it, and every new game starts with none.
 - Reveal solution draws every valid box of the finished board, one static outline per box; boxes that share an apple cross one another. It is the list of what could still be cleared. The overlay's toggle switches it ([§End of game](#end-of-game)); the marks' look lives in [DESIGN.md §Motion](../../DESIGN.md#motion).
 
 ## End of game
