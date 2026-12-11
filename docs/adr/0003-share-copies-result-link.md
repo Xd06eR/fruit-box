@@ -9,3 +9,5 @@
 **Considered options.** The Web Share API sheet (rejected: the OS share popup is unwanted on every device, desktop and phone alike); a hash route (`#/r/<code>`) (rejected: crawlers never see hash fragments, so per-result OG meta must be injected server-side at a real path); sharing an image (rejected: the earlier canvas download/clipboard-image flow was removed in favor of the link).
 
 **Consequences.** Links are permanent — nothing is stored server-side, so nothing expires — but a link is only as reachable as the origin that issued it (localhost links resolve only on that machine). The clipboard is the single share channel, so clipboard failure is the only failure mode and surfaces as a toast.
+
+**Amendment.** Prepending a challenge sentence above the shared URL was rejected because chat unfurls already render title, description, and preview image, and pasted prose pollutes plain-URL fields; copying `https://<host>/r/<code>` alone and the clipboard-failure toast stand. Current spec: [sharing.md §Share payload](../design/sharing.md#share-payload).

@@ -9,3 +9,5 @@
 **Considered options.** Keep appending the per-result block before `</head>` (rejected: a shell description would duplicate onto every `/r/` page); no shell description (rejected: the only indexable page leaves its search snippet to chance).
 
 **Consequences.** The shell's head carries two load-bearing markers (the title string and the seo comment pair); editing them without updating `buildResultHtml` 500s every `/r/` request — the failure is loud by design.
+
+**Amendment.** ADR-0095 updates the shell description sentence to `Drag a box around apples that add up to 10. Can you clear them all?` (and adds `og:image:alt` inside the same marked SEO block); the marker-replacement mechanism, the `metaFor` fallback test pin, and the fail-closed behavior on missing markers stand. Current spec: [sharing.md §Site metadata](../design/sharing.md#site-metadata), [sharing.md §Result route](../design/sharing.md#result-route).

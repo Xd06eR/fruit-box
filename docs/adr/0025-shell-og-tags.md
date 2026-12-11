@@ -9,3 +9,5 @@
 **Considered options.** Keep the metadata scope minimal — description only (rejected: the home link is the site's front door, and the bare-URL share was the reported defect); per-deploy origin injection (rejected: build complexity for a cosmetic gain — preview-deploy cards pointing at production are acceptable).
 
 **Consequences.** Preview deployments serve home-page cards whose URLs and image point at production.
+
+**Amendment.** ADR-0095 adds `og:image:alt` (`Fruit Box — drag a box around apples that add up to 10`) to the shell's social-card tag set inside the marked SEO block; the production-origin hardcoding and the preview-deploy consequence stand. Current spec: [sharing.md §Site metadata](../design/sharing.md#site-metadata).
