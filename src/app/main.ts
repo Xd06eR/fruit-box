@@ -1091,7 +1091,9 @@ function finish(): void {
   panel.append(close)
 
   const perfect = game.applesCleared === TOTAL_CELLS
-  panel.append(el('h2', 'overlay-title', perfect ? 'Perfect!' : 'Game over'))
+  const title = perfect ? 'Perfect!' : game.stuck ? 'No moves left' : 'Game over'
+  overlay.setAttribute('aria-label', title)
+  panel.append(el('h2', 'overlay-title', title))
   panel.append(el('p', 'overlay-score', `Score ${game.score}/${TOTAL_CELLS}`))
   if (game.seed) panel.append(el('p', 'overlay-seed', `Seed: ${game.seed}`))
   if (isNewBest && game.score > 0) panel.append(el('p', 'overlay-best', 'New best!'))
@@ -1112,6 +1114,10 @@ function finish(): void {
   share.addEventListener('click', () => shareResult(payload))
 
   const reveal = btn('share-btn overlay-reveal')
+  // the board is frozen once over, so its valid boxes are computed once: with
+  // none left there is nothing to reveal and the toggle dims and disables
+  const boxes = findValidBoxes(game.board)
+  reveal.disabled = boxes.length === 0
   reveal.setAttribute('aria-label', 'Reveal solution')
   reveal.setAttribute('aria-pressed', 'false')
   reveal.append(lightbulbIcon())
@@ -1123,7 +1129,7 @@ function finish(): void {
       reveal.setAttribute('aria-pressed', 'false')
       return
     }
-    if (game) view?.showReveal(findValidBoxes(game.board))
+    view?.showReveal(boxes)
     reveal.setAttribute('aria-pressed', 'true')
     // reveal = view board + marks: the overlay gets out of the way
     overlay.hidden = true
