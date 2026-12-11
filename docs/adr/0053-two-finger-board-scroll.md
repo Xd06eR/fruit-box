@@ -9,3 +9,5 @@
 **Considered options.** `touch-action: pan-y` on the cloth (rejected: the browser then takes one-finger vertical drags for scrolling, killing vertical drag-selection — the game's core interaction); accepting the no-scroll dead end (rejected: at high zoom the board fills the screen and the page strands, timer running).
 
 **Consequences.** Scroll mode never commits a selection — the cancel drops the in-progress rectangle, and a remaining single finger does not resume selection until a fresh pointerdown. Pointer capture is per-pointer, so both fingers' moves keep reaching the handler. The one documented edge: page-level pinch-zoom, where the meta viewport allows it, nudges the scroll alongside the scale change.
+
+**Amendment.** ADR-0087 merges the help screen's The-drag section into The move and rewords the instruction quoted in the Decision to "On a touch screen, one finger draws and two fingers scroll." The two-finger scroll gesture, its cancel-without-commit rule, and the rest of the Decision stand. Current spec: [app.md §Help screen](../design/app.md#help-screen).
