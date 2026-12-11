@@ -24,7 +24,7 @@ Records are local-only; sharing is a result link with an OG preview card. This d
 ## Result route
 
 - `/r/:code` is served by a serverless function (`api/result.ts`) that fetches the app shell same-origin, replaces the title marker (the exact `<title>Fruit Box</title>`) and the shell's marked SEO block ([§Site metadata](#site-metadata)) with per-result meta (`title`, `description`, `og:type`, `og:title`, `og:description`, `og:image`, `og:image:width`, `og:image:height`, `og:url`, `twitter:card`, `noindex`, plus a `canonical` link), and returns the HTML. A missing marker throws, failing every `/r/` request closed (500) rather than serving a page with duplicated meta. Responses are cached per code (`public, s-maxage=3600, stale-while-revalidate=86400`). `vercel.json` rewrites `/r/:code` to `/api/result?code=:code`.
-- The same URL in a browser boots the app, which decodes the payload and renders a result page: the real board visuals (non-interactive `BoardView`), mode, score, Play (fresh random board in that mode), Play this board (the shared exact board), and Menu. An invalid code renders a friendly invalid-link state.
+- The same URL in a browser boots the app, which decodes the payload and renders a result page: the real board visuals (non-interactive `BoardView`), mode, score, and a centered wrapping action row — New random board (a fresh random board in that mode), Play this board (the shared exact board), and Menu. An invalid code renders a friendly invalid-link state.
 - Links are tied to the origin that issued them: on localhost a link resolves only on that machine while the server runs; deployed to Vercel, it works for anyone.
 
 ## OG preview image

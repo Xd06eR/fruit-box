@@ -91,3 +91,8 @@
 | [0087](0087-how-to-play-is-a-two-section-quick-look-reference.md) | How to play is a two-section quick-look reference | accepted | [app.md §Help screen](../design/app.md#help-screen); [DESIGN.md §Help](../../DESIGN.md#help) |
 | [0088](0088-settings-places-display-directly-below-the-showcase.md) | Settings places Display directly below the showcase | accepted | [DESIGN.md §Settings](../../DESIGN.md#settings); [app.md §Settings screen](../design/app.md#settings-screen) |
 | [0089](0089-the-zoom-dropdown-matches-app-chrome-and-wraps-in-narrow-containers.md) | The Zoom dropdown matches app chrome and wraps in narrow containers | accepted | [DESIGN.md §Settings](../../DESIGN.md#settings) |
+| [0090](0090-normal-muted-ink-meets-wcag-aa-on-paper.md) | Normal muted ink meets WCAG AA on paper | accepted | [DESIGN.md §Color](../../DESIGN.md#color) |
+| [0091](0091-score-readouts-use-tabular-numerals.md) | Score readouts use tabular numerals | accepted | [DESIGN.md §Typography](../../DESIGN.md#typography) |
+| [0092](0092-hover-effects-gate-behind-hover-capable-pointers.md) | Hover effects gate behind hover-capable pointers | accepted | [DESIGN.md §Motion](../../DESIGN.md#motion) |
+| [0093](0093-menu-play-buttons-always-name-their-mode.md) | Menu Play buttons always name their mode | accepted | [app.md §Menu screen](../design/app.md#menu-screen) |
+| [0094](0094-the-result-route-names-and-centers-its-actions.md) | The result route names and centers its actions | accepted | [sharing.md §Result route](../design/sharing.md#result-route) |
