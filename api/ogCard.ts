@@ -206,7 +206,7 @@ function genericBoard(): ReactElement {
 function panel(payload: SharePayload | null): ReactElement {
   const headline =
     payload === null
-      ? 'Clear the whole box.'
+      ? 'Clear them all!'
       : h(
           'span',
           { style: { display: 'flex', alignItems: 'baseline', gap: 10 } },
@@ -227,8 +227,10 @@ function panel(payload: SharePayload | null): ReactElement {
         )
   const subline =
     payload === null
-      ? 'Drag a rectangle around apples that total exactly 10.'
-      : 'Can you clear the whole box?'
+      ? 'Drag a box around apples that add up to 10.'
+      : payload.score === 170
+        ? 'Perfect! Can you do it too?'
+        : 'Can you clear them all?'
   return h(
     'div',
     {

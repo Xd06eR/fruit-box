@@ -11,7 +11,10 @@ export const handler = {
       return await renderCardImage(payload)
     } catch (error) {
       console.error('og render failed', error)
-      return Response.json({ error: 'Failed to render preview image' }, { status: 500 })
+      return Response.json(
+        { error: 'Failed to render preview image' },
+        { status: 500, headers: { 'cache-control': 'no-store' } },
+      )
     }
   },
 }

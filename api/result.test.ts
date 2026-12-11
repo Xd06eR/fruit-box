@@ -18,9 +18,26 @@ describe('metaFor', () => {
     expect(metaFor(CODE, 'https://fruit-box.example')).toEqual({
       title: 'Fruit Box — Blitz 147/170',
       description:
-        'I cleared 147 of 170 apples in Blitz mode. Can you clear the whole box?',
+        'I cleared 147 of 170 apples in Blitz. Can you clear them all?',
+      imageAlt: 'Fruit Box Blitz board with 147 of 170 apples cleared',
       url: `https://fruit-box.example/r/${CODE}`,
       image: `https://fruit-box.example/api/og?c=${CODE}`,
+    })
+  })
+
+  it('celebrates a perfect 170/170 clear in the preview description', () => {
+    const perfectCode = encodeShareCode({
+      mode: 'classic',
+      score: 170,
+      digits: Array.from({ length: 170 }, (_, i) => String((i % 9) + 1)).join(''),
+      cleared: Array.from({ length: 170 }, () => true),
+    })
+    expect(metaFor(perfectCode, 'https://fruit-box.example')).toEqual({
+      title: 'Fruit Box — Classic 170/170',
+      description: 'I cleared all 170 apples in Classic! Can you do it too?',
+      imageAlt: 'Fruit Box Classic board with 170 of 170 apples cleared',
+      url: `https://fruit-box.example/r/${perfectCode}`,
+      image: `https://fruit-box.example/api/og?c=${perfectCode}`,
     })
   })
 
@@ -28,7 +45,8 @@ describe('metaFor', () => {
     expect(metaFor('!!!', 'https://fruit-box.example')).toEqual({
       title: 'Fruit Box',
       description:
-        'Drag a rectangle around apples that total exactly 10. Can you clear the whole box?',
+        'Drag a box around apples that add up to 10. Can you clear them all?',
+      imageAlt: 'Fruit Box — drag a box around apples that add up to 10',
       url: 'https://fruit-box.example/',
       image: 'https://fruit-box.example/api/og',
     })
@@ -62,6 +80,7 @@ describe('buildResultHtml', () => {
     expect(html).toContain(`<title>${meta.title}</title>`)
     expect(html).not.toContain('<title>Fruit Box</title>\n')
     expect(html).toContain(`<meta property="og:image" content="${meta.image}" />`)
+    expect(html).toContain(`<meta property="og:image:alt" content="${meta.imageAlt}" />`)
     expect(html).toContain(`<meta property="og:title" content="${meta.title}" />`)
     expect(html).toContain('<meta name="twitter:card" content="summary_large_image" />')
     expect(html).toContain('<meta name="robots" content="noindex" />')
@@ -69,6 +88,7 @@ describe('buildResultHtml', () => {
     expect(html).not.toContain('Shell description')
     expect((html.match(/<meta name="description"/g) ?? []).length).toBe(1)
     expect((html.match(/<meta property="og:title"/g) ?? []).length).toBe(1)
+    expect((html.match(/<meta property="og:image:alt"/g) ?? []).length).toBe(1)
     expect(html.trimEnd().endsWith('</html>')).toBe(true)
     expect(html).toContain('<script type="module" src="/assets/index-abc.js"></script>')
     expect((html.match(/<head>/g) ?? []).length).toBe(1)
@@ -78,10 +98,12 @@ describe('buildResultHtml', () => {
     const html = buildResultHtml(fixture, {
       title: 'A & B "quoted" <tag>',
       description: 'x & y',
+      imageAlt: 'a & "b" <c>',
       url: 'https://e.example/r/ab',
       image: 'https://e.example/api/og?c=ab',
     })
     expect(html).toContain('content="A &amp; B &quot;quoted&quot; &lt;tag&gt;" />')
+    expect(html).toContain('content="a &amp; &quot;b&quot; &lt;c&gt;" />')
     expect(html).toContain('<title>A &amp; B &quot;quoted&quot; &lt;tag&gt;</title>')
     expect(html).not.toContain('content="A & B')
   })
@@ -95,9 +117,11 @@ describe('buildResultHtml', () => {
     ).toThrow(/seo markers/)
   })
 
-  it('keeps the real shell description in sync with the metaFor fallback', async () => {
+  it('keeps the real shell description and image alt in sync with the metaFor fallback', async () => {
     const shell = await readFile(new URL('../index.html', import.meta.url), 'utf8')
-    expect(shell).toContain(`content="${metaFor(null, 'https://e.example').description}"`)
+    const fallback = metaFor(null, 'https://e.example')
+    expect(shell).toContain(`content="${fallback.description}"`)
+    expect(shell).toContain(`content="${fallback.imageAlt}"`)
   })
 
   it('keeps the real shell markers in place — losing them 500s every /r/ request', async () => {
@@ -149,12 +173,20 @@ describe('handler', () => {
     expect(html).toContain('<meta property="og:image" content="https://fruit-box.example/api/og" />')
   })
 
-  it('returns 500 when the app shell cannot be fetched', async () => {
+  it('returns an uncached, noindex HTML 500 page without leaking internals when the shell fetch fails', async () => {
     vi.stubGlobal('fetch', vi.fn().mockRejectedValue(new Error('boom')))
     const response = await handler.fetch(
       new Request(`https://fruit-box.example/api/result?code=${CODE}`),
     )
     expect(response.status).toBe(500)
+    expect(response.headers.get('content-type')).toContain('text/html')
+    expect(response.headers.get('cache-control')).toBe('no-store')
+    const html = await response.text()
+    expect(html).toContain('<title>Fruit Box — Page unavailable</title>')
+    expect(html).toContain('<meta name="robots" content="noindex" />')
+    expect(html).toContain("Fruit Box couldn't load this page. Please try again.")
+    expect(html).toContain('<a href="/">Back to Fruit Box</a>')
+    expect(html).not.toContain('boom')
   })
 
   it('recovers after a transient shell-fetch failure instead of poisoning the instance', async () => {

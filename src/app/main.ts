@@ -990,7 +990,7 @@ function commit(rect: Rect | null): void {
   game = result.state
   if (result.event.type !== 'cleared') {
     playInvalid()
-    announce('Not a ten')
+    announce("Doesn't add up to 10")
   } else {
     playClear(result.event.count)
     announce(`Cleared ${result.event.count} apples. Score ${game.score}`)
@@ -1062,7 +1062,10 @@ function finish(): void {
   })
   const fresh = btn('overlay-fresh', 'New game')
   fresh.prepend(diceIcon())
-  fresh.addEventListener('click', () => startGame(mode))
+  fresh.addEventListener('click', () => {
+    clearResultUrl()
+    startGame(mode)
+  })
 
   const share = btn('share-btn overlay-share')
   share.setAttribute('aria-label', 'Share result')
@@ -1094,7 +1097,10 @@ function finish(): void {
   const menu = btn('share-btn overlay-menu')
   menu.setAttribute('aria-label', 'Menu')
   menu.append(homeIcon())
-  menu.addEventListener('click', renderMenu)
+  menu.addEventListener('click', () => {
+    clearResultUrl()
+    renderMenu()
+  })
 
   // dismissing the dialog leaves the board as it is — marks included;
   // clearing them is the Reveal toggle's job
@@ -1139,6 +1145,13 @@ function stopTimer(): void {
   cancelAnimationFrame(rafId)
 }
 
+// Leaving a result link for the menu or a fresh random board clears the old
+// result from the address bar; Play this board keeps it because the URL still
+// names the board being played.
+function clearResultUrl(): void {
+  if (RESULT_PATH.test(location.pathname)) history.replaceState(null, '', '/')
+}
+
 function renderResult(payload: SharePayload | null): void {
   stopTimer()
   game = null
@@ -1151,10 +1164,11 @@ function renderResult(payload: SharePayload | null): void {
 
   if (payload === null) {
     card.append(el('h1', 'result-title', 'Fruit Box'))
-    card.append(el('p', 'result-sub', 'This result link is invalid or corrupted.'))
+    card.append(el('p', 'result-sub', "This result link isn't valid."))
     const menu = btn('result-menu', 'Back to menu')
     menu.addEventListener('click', () => {
       playClick()
+      clearResultUrl()
       renderMenu()
     })
     card.append(menu)
@@ -1179,6 +1193,7 @@ function renderResult(payload: SharePayload | null): void {
   const play = btn('result-play', 'New random board')
   play.addEventListener('click', () => {
     playClick()
+    clearResultUrl()
     startGame(payload.mode)
   })
   const playBoard = btn('result-play-board', 'Play this board')
@@ -1191,6 +1206,7 @@ function renderResult(payload: SharePayload | null): void {
   const menu = btn('result-menu', 'Menu')
   menu.addEventListener('click', () => {
     playClick()
+    clearResultUrl()
     renderMenu()
   })
   actions.append(play, playBoard, menu)

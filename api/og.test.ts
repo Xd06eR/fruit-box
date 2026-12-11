@@ -39,7 +39,21 @@ describe('buildCardElement', () => {
     expect(text).toContain('CLASSIC')
     expect(text).toContain(String(PAYLOAD.score))
     expect(text).toContain('/ 170')
-    expect(text).toContain('Can you clear the whole box?')
+    expect(text).toContain('Can you clear them all?')
+  })
+
+  it('celebrates a perfect 170/170 clear on the result card', () => {
+    const perfect = {
+      ...PAYLOAD,
+      score: 170,
+      cleared: Array.from({ length: 170 }, () => true),
+    }
+    const card = buildCardElement(perfect)
+    const text = textLeaves(card).join(' ')
+    expect(text).toContain('170')
+    expect(text).toContain('Perfect! Can you do it too?')
+    expect(text).not.toContain('Can you clear them all?')
+    expect(textLeaves(card).filter((t) => /^[1-9]$/.test(t))).toHaveLength(0)
   })
 
   it('renders one digit leaf per live apple', () => {
@@ -48,9 +62,11 @@ describe('buildCardElement', () => {
     expect(digits).toHaveLength(live)
   })
 
-  it('renders a generic card without result facts when payload is null', () => {
+  it('renders a generic card teaching the rule without result facts', () => {
     const text = textLeaves(buildCardElement(null)).join(' ')
     expect(text).toContain('FRUIT BOX')
+    expect(text).toContain('Clear them all!')
+    expect(text).toContain('Drag a box around apples that add up to 10.')
     expect(text).not.toContain('/ 170')
   })
 })
@@ -99,10 +115,11 @@ describe('og handler', () => {
     expect(response.status).toBe(200)
   })
 
-  it('returns a JSON 500 when rendering fails', async () => {
+  it('returns an uncached JSON 500 when rendering fails', async () => {
     vi.spyOn(ogRender, 'renderCardImage').mockRejectedValueOnce(new Error('wasm boom'))
     const response = await handler.fetch(new Request('https://x.example/api/og'))
     expect(response.status).toBe(500)
+    expect(response.headers.get('cache-control')).toBe('no-store')
     expect(await response.json()).toEqual({ error: 'Failed to render preview image' })
   })
 })

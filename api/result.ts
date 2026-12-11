@@ -5,6 +5,7 @@ import { decodeShareCode } from '../src/features/records/shareCode.js'
 export interface ResultMeta {
   title: string
   description: string
+  imageAlt: string
   url: string
   image: string
 }
@@ -19,6 +20,7 @@ export function buildResultHtml(html: string, meta: ResultMeta): string {
     `<meta property="og:image" content="${escapeHtml(meta.image)}" />`,
     '<meta property="og:image:width" content="1200" />',
     '<meta property="og:image:height" content="630" />',
+    `<meta property="og:image:alt" content="${escapeHtml(meta.imageAlt)}" />`,
     '<meta name="twitter:card" content="summary_large_image" />',
     '<meta name="robots" content="noindex" />',
     `<link rel="canonical" href="${escapeHtml(meta.url)}" />`,
@@ -65,6 +67,24 @@ function fetchIndexHtml(origin: string): Promise<string> {
   return indexHtmlPromise
 }
 
+const ERROR_HTML = `<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="robots" content="noindex" />
+    <title>Fruit Box — Page unavailable</title>
+  </head>
+  <body>
+    <main>
+      <h1>Fruit Box</h1>
+      <p>Fruit Box couldn't load this page. Please try again.</p>
+      <p><a href="/">Back to Fruit Box</a></p>
+    </main>
+  </body>
+</html>
+`
+
 export const handler = {
   async fetch(request: Request): Promise<Response> {
     const url = new URL(request.url)
@@ -82,7 +102,13 @@ export const handler = {
       })
     } catch (error) {
       console.error('result route failed', error)
-      return new Response('Failed to load result page', { status: 500 })
+      return new Response(ERROR_HTML, {
+        status: 500,
+        headers: {
+          'content-type': 'text/html; charset=utf-8',
+          'cache-control': 'no-store',
+        },
+      })
     }
   },
 }
@@ -102,7 +128,8 @@ export function metaFor(code: string | null, origin: string): ResultMeta {
     return {
       title: 'Fruit Box',
       description:
-        'Drag a rectangle around apples that total exactly 10. Can you clear the whole box?',
+        'Drag a box around apples that add up to 10. Can you clear them all?',
+      imageAlt: 'Fruit Box — drag a box around apples that add up to 10',
       url: `${origin}/`,
       image: `${origin}/api/og`,
     }
@@ -110,7 +137,11 @@ export function metaFor(code: string | null, origin: string): ResultMeta {
   const label = MODE_LABEL[payload.mode]
   return {
     title: `Fruit Box — ${label} ${payload.score}/170`,
-    description: `I cleared ${payload.score} of 170 apples in ${label} mode. Can you clear the whole box?`,
+    description:
+      payload.score === 170
+        ? `I cleared all 170 apples in ${label}! Can you do it too?`
+        : `I cleared ${payload.score} of 170 apples in ${label}. Can you clear them all?`,
+    imageAlt: `Fruit Box ${label} board with ${payload.score} of 170 apples cleared`,
     url: `${origin}/r/${code}`,
     image: `${origin}/api/og?c=${code}`,
   }
