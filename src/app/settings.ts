@@ -6,10 +6,10 @@
 // cqw and local px, never vw. The game screen freezes its local geometry to
 // the zoom-100 size (the magnify model): zooming enlarges it 1:1 until it
 // outgrows the viewport, then the page scrolls vertically — horizontal
-// overflow is never allowed. The one remaining dvh term is #app's
-// min-height, which divides out the zoom to stay exactly viewport-height
-// when content fits. Board orientation keys on the zoom-invariant viewport
-// aspect (data-board) instead.
+// overflow is never allowed. The raw dvh terms are #app's min-height (which
+// divides out the zoom to stay exactly viewport-height when content fits) plus
+// the un-zoomed height-fit width terms on the game board and the result card.
+// Board orientation keys on the zoom-invariant viewport aspect (data-board).
 // Also persists the first-run helpSeen flag: storage only, never an attribute.
 
 export interface Settings {

@@ -24,14 +24,13 @@ import { BoardView } from './boardView'
 import { HELP_SCENES } from './helpScenes'
 import type { HelpSceneSpec } from './helpScenes'
 import { playClear, playClick, playInvalid } from './sound'
-import { shareResultLink } from './shareLink'
+import { matchResultPath, shareResultLink } from './shareLink'
 import { getSettings, initSettings, motionReduced, updateSettings, ZOOM_LEVELS } from './settings'
 import type { Settings } from './settings'
 import { sampleDirections, sampleThrow } from './throw'
 
 const STORAGE_KEY = 'fruit-box.records.v1'
 const TOTAL_CELLS = BOARD_ROWS * BOARD_COLS
-const RESULT_PATH = /^\/r\/([A-Za-z0-9_-]+)$/
 const SVG_NS = 'http://www.w3.org/2000/svg'
 const MODE_TIME_LIMIT: Partial<Record<Mode, number>> = {
   classic: 120_000,
@@ -1149,7 +1148,7 @@ function stopTimer(): void {
 // result from the address bar; Play this board keeps it because the URL still
 // names the board being played.
 function clearResultUrl(): void {
-  if (RESULT_PATH.test(location.pathname)) history.replaceState(null, '', '/')
+  if (matchResultPath(location.pathname) !== null) history.replaceState(null, '', '/')
 }
 
 function renderResult(payload: SharePayload | null): void {
@@ -1228,9 +1227,9 @@ function renderResult(payload: SharePayload | null): void {
 initSettings()
 initBoardOrientation()
 
-const bootPath = RESULT_PATH.exec(location.pathname)
-if (bootPath) {
-  renderResult(decodeShareCode(bootPath[1]))
+const bootCode = matchResultPath(location.pathname)
+if (bootCode !== null) {
+  renderResult(decodeShareCode(bootCode))
 } else {
   renderMenu()
 }

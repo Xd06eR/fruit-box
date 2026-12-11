@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
-import { shareResultLink } from './shareLink'
+import { matchResultPath, shareResultLink } from './shareLink'
 
 const PAYLOAD = {
   mode: 'classic' as const,
@@ -30,5 +30,21 @@ describe('shareResultLink', () => {
       clipboard: { writeText: vi.fn().mockRejectedValue(new Error('denied')) },
     })
     await expect(shareResultLink(PAYLOAD)).rejects.toThrow('denied')
+  })
+})
+
+describe('matchResultPath', () => {
+  it('captures any single segment after /r/ so decodeShareCode can judge validity', () => {
+    expect(matchResultPath('/r/abc_123-X')).toBe('abc_123-X')
+    expect(matchResultPath('/r/!!!')).toBe('!!!')
+    expect(matchResultPath('/r/abc%20def')).toBe('abc%20def')
+  })
+
+  it('returns null outside a single-segment /r/ route', () => {
+    expect(matchResultPath('/')).toBeNull()
+    expect(matchResultPath('/r')).toBeNull()
+    expect(matchResultPath('/r/')).toBeNull()
+    expect(matchResultPath('/r/a/b')).toBeNull()
+    expect(matchResultPath('/menu')).toBeNull()
   })
 })

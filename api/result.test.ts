@@ -65,6 +65,7 @@ describe('buildResultHtml', () => {
     <!-- seo:start -->
     <meta name="description" content="Shell description" />
     <meta property="og:title" content="Fruit Box" />
+    <meta property="og:image:alt" content="Shell image alt" />
     <!-- seo:end -->
   </head>
   <body>
@@ -86,6 +87,7 @@ describe('buildResultHtml', () => {
     expect(html).toContain('<meta name="robots" content="noindex" />')
     // the shell's own tags are replaced, never duplicated
     expect(html).not.toContain('Shell description')
+    expect(html).not.toContain('Shell image alt')
     expect((html.match(/<meta name="description"/g) ?? []).length).toBe(1)
     expect((html.match(/<meta property="og:title"/g) ?? []).length).toBe(1)
     expect((html.match(/<meta property="og:image:alt"/g) ?? []).length).toBe(1)
@@ -122,6 +124,10 @@ describe('buildResultHtml', () => {
     const fallback = metaFor(null, 'https://e.example')
     expect(shell).toContain(`content="${fallback.description}"`)
     expect(shell).toContain(`content="${fallback.imageAlt}"`)
+    // both tags must live inside the replaced seo block so /r/ pages never duplicate them
+    const resultHtml = buildResultHtml(shell, metaFor(CODE, 'https://e.example'))
+    expect((resultHtml.match(/<meta name="description"/g) ?? []).length).toBe(1)
+    expect((resultHtml.match(/<meta property="og:image:alt"/g) ?? []).length).toBe(1)
   })
 
   it('keeps the real shell markers in place — losing them 500s every /r/ request', async () => {

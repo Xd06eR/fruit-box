@@ -49,8 +49,9 @@ describe('buildCardElement', () => {
       cleared: Array.from({ length: 170 }, () => true),
     }
     const card = buildCardElement(perfect)
-    const text = textLeaves(card).join(' ')
-    expect(text).toContain('170')
+    const leaves = textLeaves(card)
+    const text = leaves.join(' ')
+    expect(leaves).toContain('170')
     expect(text).toContain('Perfect! Can you do it too?')
     expect(text).not.toContain('Can you clear them all?')
     expect(textLeaves(card).filter((t) => /^[1-9]$/.test(t))).toHaveLength(0)
