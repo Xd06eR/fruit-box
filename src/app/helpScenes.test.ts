@@ -31,8 +31,7 @@ describe('HELP_SCENES teaching contract', () => {
 
     it(`${name}: the band hugs the apples' bounding box`, () => {
       // every boundary line of the target holds at least one apple, so the
-      // band never overreaches the apples; interior lines may be fully
-      // cleared — spanning them is the gaps beat's teaching content
+      // band never overreaches the apples; interior cells may be cleared
       const at = (r: number, c: number) => spec.grid[r].split(' ')[c]
       const rowHasApple = (r: number) => {
         for (let c = spec.target.c1; c <= spec.target.c2; c++) if (at(r, c) !== '.') return true

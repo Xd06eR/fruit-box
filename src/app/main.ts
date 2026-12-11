@@ -408,7 +408,10 @@ function renderMenu(): void {
     row.append(main)
     if (best) row.append(shareButton(mode, best))
     const play = btn('pill-btn', 'Play')
-    if (latchedSeed) play.setAttribute('aria-label', `Play ${label} with seed ${latchedSeed}`)
+    play.setAttribute(
+      'aria-label',
+      latchedSeed ? `Play ${label} with seed ${latchedSeed}` : `Play ${label}`,
+    )
     play.addEventListener('click', (event) => {
       event.stopPropagation()
       startGame(mode, seeded())
@@ -697,11 +700,24 @@ function renderSettings(): void {
     group.append(row)
   }
 
+  const displayGroup = el('fieldset', 'settings-group')
+  displayGroup.append(el('legend', undefined, 'Display'))
+  const colorOptions: { value: Settings['colors']; label: string; hint: string }[] = [
+    { value: 'normal', label: 'Normal', hint: 'The standard look' },
+    { value: 'light', label: 'Light colors', hint: 'Paler, softer apples that are easier on the eyes' },
+    { value: 'high', label: 'High contrast', hint: 'Darker text, bolder outlines' },
+  ]
+  for (const { value, label, hint } of colorOptions) {
+    choiceRow(displayGroup, 'colors', value, label, hint, settings.colors === value, () =>
+      updateSettings({ colors: value }),
+    )
+  }
+
   const motionGroup = el('fieldset', 'settings-group')
   motionGroup.append(el('legend', undefined, 'Motion'))
   const motionOptions: { value: Settings['motion']; label: string; hint: string }[] = [
-    { value: 'auto', label: 'Auto', hint: 'Follows your device\'s motion setting' },
-    { value: 'on', label: 'Reduced', hint: 'No throw animation — apples vanish instantly' },
+    { value: 'auto', label: 'Auto', hint: "Follow your device's setting" },
+    { value: 'on', label: 'Reduced', hint: 'No animations — apples vanish instantly' },
     { value: 'off', label: 'Full', hint: 'Play all animations' },
   ]
   for (const { value, label, hint } of motionOptions) {
@@ -717,22 +733,9 @@ function renderSettings(): void {
     )
   }
 
-  const displayGroup = el('fieldset', 'settings-group')
-  displayGroup.append(el('legend', undefined, 'Display'))
-  const colorOptions: { value: Settings['colors']; label: string; hint: string }[] = [
-    { value: 'normal', label: 'Normal', hint: 'The standard look' },
-    { value: 'light', label: 'Light colors', hint: 'Paler, softer apples that are easier on the eyes' },
-    { value: 'high', label: 'High contrast', hint: 'Darker text and stronger outlines' },
-  ]
-  for (const { value, label, hint } of colorOptions) {
-    choiceRow(displayGroup, 'colors', value, label, hint, settings.colors === value, () =>
-      updateSettings({ colors: value }),
-    )
-  }
-
   const zoomGroup = el('fieldset', 'settings-group')
   zoomGroup.append(el('legend', undefined, 'Zoom'))
-  const zoomRow = el('div', 'settings-choice')
+  const zoomRow = el('div', 'settings-choice settings-zoom')
   const zoomText = el('span', 'settings-text')
   // a span, not a label: clicking the text must not open the dropdown —
   // the select is the row's only hit area (unlike the radio rows)
@@ -763,7 +766,7 @@ function renderSettings(): void {
     renderMenu()
   })
 
-  screen.append(motionGroup, displayGroup, zoomGroup, back)
+  screen.append(displayGroup, motionGroup, zoomGroup, back)
   app.append(screen)
   title.focus()
 }
@@ -818,62 +821,15 @@ function renderHelp(): void {
     return s
   }
 
-  const modesTable = document.createElement('table')
-  modesTable.className = 'help-table'
-  const modeLabels = ['Mode', 'Time', 'Undo', 'Hint']
-  const headRow = document.createElement('tr')
-  for (const label of modeLabels) {
-    const th = document.createElement('th')
-    th.textContent = label
-    headRow.append(th)
-  }
-  const thead = document.createElement('thead')
-  thead.append(headRow)
-  const tbody = document.createElement('tbody')
-  const modeRows = [
-    ['Classic', '120 seconds', '3 per game', '3 per game'],
-    ['Blitz', '60 seconds · +1s back per clear', '3 per game', '3 per game'],
-    ['Zen', 'Untimed', 'Unlimited', 'Unlimited'],
-  ]
-  for (const row of modeRows) {
-    const tr = document.createElement('tr')
-    row.forEach((cellText, i) => {
-      const td = document.createElement('td')
-      td.textContent = cellText
-      // stacked layout below the table's fit floor reads the label from here
-      if (i > 0) td.dataset.label = modeLabels[i]
-      tr.append(td)
-    })
-    tbody.append(tr)
-  }
-  modesTable.append(thead, tbody)
-
   screen.append(
-    section('The goal', 'Clear apples by enclosing groups whose numbers add up to exactly 10.'),
     section(
-      'The drag',
-      'Press and drag anywhere on the board to draw a rectangle. Every apple inside gets a yellow edge. On a touchscreen, one finger draws the box; two fingers scroll the page.',
-      sceneFigure(HELP_SCENES.drag),
-    ),
-    section(
-      'The release',
-      'The rectangle turns red the moment the numbers inside total exactly 10 — release to clear them. Any other total clears nothing.',
-      sceneFigure(HELP_SCENES.release),
-    ),
-    section(
-      'Gaps are fine',
-      "Apples don't need to touch. Cleared cells stay empty, count as 0, and never block a rectangle — only the apples inside count.",
-      sceneFigure(HELP_SCENES.gaps),
-    ),
-    section('Scoring', '1 point per cleared apple. Clear all 170 for a Perfect!'),
-    section(
-      'Modes and tools',
-      modesTable,
-      'Hint marks the box with the most apples that still totals 10. When no rectangle remains, the game offers Undo or End.',
+      'The move',
+      'Drag anywhere on the board to draw a box. Let go when the numbers add up to 10 to clear them. On a touch screen, one finger draws and two fingers scroll.',
+      sceneFigure(HELP_SCENES.move),
     ),
     section(
       'Seeds',
-      "Each game you start from the menu deals from a 6-character seed shown in the HUD. Type a friend's seed on the menu, press Use seed, and every mode plays the identical board.",
+      "Menu games show a 6-character seed at the top. Type a friend's seed and press Use seed to play the same board.",
     ),
   )
 
@@ -1220,7 +1176,7 @@ function renderResult(payload: SharePayload | null): void {
   })
 
   const actions = el('div', 'result-actions')
-  const play = btn('result-play', 'Play Fruit Box')
+  const play = btn('result-play', 'New random board')
   play.addEventListener('click', () => {
     playClick()
     startGame(payload.mode)
