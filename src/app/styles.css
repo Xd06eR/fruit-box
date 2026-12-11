@@ -1393,52 +1393,154 @@ html[data-motion='reduce'] .hint-ants rect {
 }
 
 .result-card {
+  /* height-first fit with a 64rem ceiling so the card reads as a centered
+     ticket rather than a full-bleed takeover; unlike the bare game HUD, the
+     card's chrome makes a 75% width floor overflow 16:9 / 16:10 viewports,
+     so the floor sits at 520px instead */
+  --result-reserve: 320px;
   display: flex;
   flex-direction: column;
-  gap: var(--space-2);
-  width: min(92cqw, 46rem);
+  gap: 18px;
+  width: min(64rem, 92cqw, max(calc((100dvh - var(--result-reserve)) * 1.7), 520px));
+  padding: clamp(16px, 2.4cqw, 24px);
+  background: linear-gradient(180deg, var(--paper), #ffe9bd);
+  border: 2px solid var(--wood-line);
+  border-radius: var(--radius-card);
+  box-shadow:
+    0 4px 0 var(--wood-edge),
+    0 16px 32px rgba(96, 54, 16, 0.2),
+    inset 0 2px 0 #fff;
+}
+
+.result-head {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
 }
 
 .result-mode {
-  margin: 0;
+  display: inline-flex;
+  align-items: center;
+  padding: 6px 18px;
+  border-radius: 999px;
+  background: linear-gradient(180deg, var(--wood-hi) 0%, var(--wood) 58%, var(--wood-lo) 100%);
+  border: 2px solid var(--wood-line);
+  color: #ffe9b8;
   font-weight: 900;
-  letter-spacing: 0.14em;
+  font-size: clamp(1rem, 1.6cqw, 1.2rem);
+  letter-spacing: 0.12em;
+  line-height: 1.2;
   text-transform: uppercase;
-  color: var(--muted);
+  box-shadow: inset 0 2px 0 rgba(255, 255, 255, 0.28);
 }
 
 .result-score {
   margin: 0;
+  display: flex;
+  align-items: baseline;
+  justify-content: center;
+  gap: 8px;
   font-family: 'Baloo 2', 'Nunito', system-ui, sans-serif;
-  font-size: clamp(2rem, 6cqw, 3.2rem);
-  font-weight: 800;
   font-variant-numeric: tabular-nums;
   line-height: 1;
-  color: var(--wood);
+  color: var(--ink);
 }
 
-.result-title {
-  margin: 0;
-  font-family: 'Baloo 2', 'Nunito', system-ui, sans-serif;
+.result-score-num {
+  font-size: clamp(3rem, 6cqw, 4.25rem);
   font-weight: 800;
-  font-size: clamp(2rem, 7cqw, 3rem);
-  color: var(--wood);
-  text-shadow:
-    0 2px 0 #fff,
-    0 5px 0 rgba(74, 42, 16, 0.25);
 }
 
-.result-sub {
-  margin: 0;
-  font-weight: 700;
+.result-score-of {
+  font-family: 'Nunito', system-ui, sans-serif;
+  font-size: clamp(1.1rem, 2.2cqw, 1.45rem);
+  font-weight: 800;
   color: var(--muted);
+}
+
+/* the card owns the hard bottom lip; the nested non-interactive board keeps a
+   soft seat and lets one-finger swipes scroll the page */
+.result-card .board-host {
+  box-shadow:
+    0 2px 0 rgba(74, 42, 16, 0.28),
+    0 6px 14px rgba(96, 54, 16, 0.1),
+    inset 0 2px 0 rgba(255, 255, 255, 0.28);
+  touch-action: auto;
 }
 
 .result-actions {
   display: flex;
   flex-wrap: wrap;
   justify-content: center;
-  gap: var(--space-2);
+  align-items: center;
+  gap: 10px;
+}
+
+/* one shared button geometry and 16px type across all three actions (no
+   .pill-btn / .ghost-btn mixing, which brought 16/17/15.2px type); wood fill
+   marks the primary action, both paper actions share one 4px hard lip */
+.result-actions button {
+  padding: 8px 20px;
+  border-radius: 999px;
+  font-size: 1rem;
+  font-weight: 800;
+  white-space: nowrap;
+  background: var(--paper);
+  box-shadow:
+    0 4px 0 var(--wood-edge),
+    inset 0 2px 0 #fff;
+}
+
+.result-actions .result-play-board {
+  color: #ffe9b8;
+  background: linear-gradient(180deg, var(--wood-hi) 0%, var(--wood) 58%, var(--wood-lo) 100%);
+  box-shadow:
+    0 4px 0 var(--wood-edge),
+    inset 0 2px 0 rgba(255, 255, 255, 0.35);
+}
+
+/* same 641px #app switch and 92cqw width as the menu's single-column layout:
+   natural text-hugging buttons stacked on three centered rows, using the full
+   narrow width for larger apples and a seamless 640px -> 641px transition;
+   sits before .result-card-invalid so the compact invalid card keeps 22rem */
+@container (max-width: 640px) {
+  .result-card {
+    width: 92cqw;
+    gap: 14px;
+    padding: 16px;
+  }
+
+  .result-actions {
+    flex-direction: column;
+    width: 100%;
+  }
+}
+
+.result-card-invalid {
+  width: min(92cqw, 22rem);
+  align-items: center;
+  text-align: center;
+  gap: 10px;
+  padding: 24px 22px;
+}
+
+.result-title {
+  margin: 0;
+  font-family: 'Baloo 2', 'Nunito', system-ui, sans-serif;
+  font-size: 2rem;
+  font-weight: 800;
+  color: var(--wood);
+  text-shadow:
+    0 2px 0 #fff,
+    0 4px 0 rgba(74, 42, 16, 0.2);
+}
+
+.result-sub {
+  margin: 0 0 6px;
+  font-weight: 700;
+  color: var(--muted);
+  text-wrap: pretty;
 }
 
 /* toast */

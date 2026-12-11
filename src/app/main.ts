@@ -1163,9 +1163,10 @@ function renderResult(payload: SharePayload | null): void {
   const card = el('div', 'result-card')
 
   if (payload === null) {
+    card.classList.add('result-card-invalid')
     card.append(el('h1', 'result-title', 'Fruit Box'))
     card.append(el('p', 'result-sub', "This result link isn't valid."))
-    const menu = btn('result-menu', 'Back to menu')
+    const menu = btn('result-back pill-btn', 'Back to menu')
     menu.addEventListener('click', () => {
       playClick()
       clearResultUrl()
@@ -1179,8 +1180,15 @@ function renderResult(payload: SharePayload | null): void {
   }
 
   const modeLabel = payload.mode.charAt(0).toUpperCase() + payload.mode.slice(1)
-  card.append(el('p', 'result-mode', modeLabel))
-  card.append(el('p', 'result-score', `${payload.score} / ${TOTAL_CELLS}`))
+  const head = el('div', 'result-head')
+  head.append(el('span', 'result-mode', modeLabel))
+  const score = el('p', 'result-score')
+  score.append(
+    el('span', 'result-score-num', String(payload.score)),
+    el('span', 'result-score-of', `/ ${TOTAL_CELLS}`),
+  )
+  head.append(score)
+  card.append(head)
 
   const boardHost = el('div', 'board-host')
   card.append(boardHost)
@@ -1190,12 +1198,6 @@ function renderResult(payload: SharePayload | null): void {
   })
 
   const actions = el('div', 'result-actions')
-  const play = btn('result-play', 'New random board')
-  play.addEventListener('click', () => {
-    playClick()
-    clearResultUrl()
-    startGame(payload.mode)
-  })
   const playBoard = btn('result-play-board', 'Play this board')
   playBoard.addEventListener('click', () => {
     playClick()
@@ -1203,18 +1205,24 @@ function renderResult(payload: SharePayload | null): void {
     const board: Board = { rows: BOARD_ROWS, cols: BOARD_COLS, cells }
     startGame(payload.mode, { board })
   })
+  const play = btn('result-play', 'New board')
+  play.addEventListener('click', () => {
+    playClick()
+    clearResultUrl()
+    startGame(payload.mode)
+  })
   const menu = btn('result-menu', 'Menu')
   menu.addEventListener('click', () => {
     playClick()
     clearResultUrl()
     renderMenu()
   })
-  actions.append(play, playBoard, menu)
+  actions.append(playBoard, play, menu)
   card.append(actions)
 
   screen.append(card)
   app.append(screen)
-  play.focus()
+  playBoard.focus()
 }
 
 initSettings()
