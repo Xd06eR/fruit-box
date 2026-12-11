@@ -1396,8 +1396,11 @@ html[data-motion='reduce'] .hint-ants rect {
   /* height-first fit with a 64rem ceiling so the card reads as a centered
      ticket rather than a full-bleed takeover; unlike the bare game HUD, the
      card's chrome makes a 75% width floor overflow 16:9 / 16:10 viewports,
-     so the floor sits at 520px instead */
+     so the floor sits at 520px instead. The card is its own inline-size
+     container so the nested board frame and cloth margins scale with the card
+     (like .game-screen), not with #app when a window widens at fixed height */
   --result-reserve: 320px;
+  container-type: inline-size;
   display: flex;
   flex-direction: column;
   gap: 18px;
@@ -1428,7 +1431,7 @@ html[data-motion='reduce'] .hint-ants rect {
   border: 2px solid var(--wood-line);
   color: #ffe9b8;
   font-weight: 900;
-  font-size: clamp(1rem, 1.6cqw, 1.2rem);
+  font-size: clamp(1rem, 2.05cqw, 1.2rem);
   letter-spacing: 0.12em;
   line-height: 1.2;
   text-transform: uppercase;
@@ -1448,13 +1451,13 @@ html[data-motion='reduce'] .hint-ants rect {
 }
 
 .result-score-num {
-  font-size: clamp(3rem, 6cqw, 4.25rem);
+  font-size: clamp(3rem, 7.25cqw, 4.25rem);
   font-weight: 800;
 }
 
 .result-score-of {
   font-family: 'Nunito', system-ui, sans-serif;
-  font-size: clamp(1.1rem, 2.2cqw, 1.45rem);
+  font-size: clamp(1.1rem, 2.47cqw, 1.45rem);
   font-weight: 800;
   color: var(--muted);
 }
