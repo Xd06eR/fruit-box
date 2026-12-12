@@ -150,6 +150,54 @@ describe('buildResultHtml', () => {
   })
 })
 
+describe('site favicon', () => {
+  it('links a static 32px PNG fallback before the SVG favicon outside the replaced seo block', async () => {
+    const shell = await readFile(new URL('../index.html', import.meta.url), 'utf8')
+    const pngLink = '<link rel="icon" type="image/png" sizes="any" href="/favicon-32.png" />'
+    const svgLink = '<link rel="icon" type="image/svg+xml" href="/favicon.svg" />'
+    const pngAt = shell.indexOf(pngLink)
+    const svgAt = shell.indexOf(svgLink)
+    const seoStart = shell.indexOf('<!-- seo:start -->')
+    expect(shell).not.toContain('href="data:,"')
+    expect(pngAt).toBeGreaterThan(-1)
+    expect(svgAt).toBeGreaterThan(pngAt)
+    expect(seoStart).toBeGreaterThan(svgAt)
+
+    const resultHtml = buildResultHtml(shell, metaFor(CODE, 'https://e.example'))
+    expect(resultHtml).toContain(pngLink)
+    expect(resultHtml).toContain(svgLink)
+  })
+
+  it('ships a Variant B favicon.svg matching the in-game #apple paths and a 32x32 PNG fallback', async () => {
+    const shell = await readFile(new URL('../index.html', import.meta.url), 'utf8')
+    const svg = await readFile(new URL('../public/favicon.svg', import.meta.url), 'utf8')
+    const png = await readFile(new URL('../public/favicon-32.png', import.meta.url))
+
+    const pathOf = (prefix: string): string => {
+      const match = shell.match(new RegExp(`<path d="(${prefix}[^"]+)"`))
+      if (match === null) throw new Error(`missing #apple path ${prefix}`)
+      return match[1]
+    }
+    for (const prefix of ['M50 27 ', 'M50 24 ', 'M53 21 ']) {
+      expect(svg).toContain(`d="${pathOf(prefix)}"`)
+    }
+    expect(svg).toContain('xmlns="http://www.w3.org/2000/svg"')
+    expect(svg).toContain('viewBox="0 0 100 100"')
+    expect(svg).toContain('scale(1.1)')
+    expect(svg).toContain('stroke="#9c1018" stroke-width="4"')
+    expect(svg).toContain('stroke="#7c4a22" stroke-width="5.6"')
+    expect(svg).toContain('scale(1.15)')
+    for (const color of ['#ffb3a0', '#fb5b48', '#e82c25', '#b80f1a', '#a5d94f', '#4f9b26', '#3f7d1d', '#8f0d16']) {
+      expect(svg).toContain(color)
+    }
+    expect(svg).not.toMatch(/https?:\/\/(?!www\.w3\.org\/2000\/svg)/)
+
+    expect([...png.subarray(0, 8)]).toEqual([137, 80, 78, 71, 13, 10, 26, 10])
+    expect(png.readUInt32BE(16)).toBe(32)
+    expect(png.readUInt32BE(20)).toBe(32)
+  })
+})
+
 describe('handler', () => {
   afterEach(() => {
     resetResultRouteCache()
@@ -204,6 +252,46 @@ describe('handler', () => {
     expect(html).toContain('<meta name="robots" content="noindex" />')
     expect(html).toContain("Fruit Box couldn't load this page. Please try again.")
     expect(html).toContain('<a href="/">Back to Fruit Box</a>')
+    expect(html).not.toContain('boom')
+  })
+
+  it('styles the 500 page as a self-contained Fruit Box paper card with same-origin fonts and favicon', async () => {
+    vi.stubGlobal('fetch', vi.fn().mockRejectedValue(new Error('boom')))
+    const response = await handler.fetch(
+      new Request(`https://fruit-box.example/api/result?code=${CODE}`),
+    )
+    expect(response.status).toBe(500)
+    expect(response.headers.get('cache-control')).toBe('no-store')
+    const html = await response.text()
+
+    const pngLink = '<link rel="icon" type="image/png" sizes="any" href="/favicon-32.png" />'
+    const svgLink = '<link rel="icon" type="image/svg+xml" href="/favicon.svg" />'
+    expect(html.indexOf(pngLink)).toBeGreaterThan(-1)
+    expect(html.indexOf(svgLink)).toBeGreaterThan(html.indexOf(pngLink))
+
+    expect(html).toContain("font-family: 'Baloo 2'; src: url('/fonts/baloo-2.woff2') format('woff2')")
+    expect(html).toContain("font-family: 'Nunito'; src: url('/fonts/nunito.woff2') format('woff2')")
+    expect(html).toContain('font-display: swap')
+    for (const stop of ['#fff9ec', '#ffeecb', '#ffdfae']) {
+      expect(html).toContain(stop)
+    }
+    expect(html).toContain('border-radius: 22px')
+    expect(html).toContain('0 4px 0 var(--wood-edge)')
+    expect(html).toContain('min-height: 44px')
+    expect(html).toContain('main > a:focus-visible')
+    expect(html).toContain('@media (prefers-reduced-motion: reduce)')
+
+    const markTag = html.match(/<img\b[^>]*>/)?.[0] ?? ''
+    expect(markTag).toContain('src="/favicon.svg"')
+    expect(markTag).toContain('alt=""')
+    expect(markTag).toContain('width="72"')
+    expect(markTag).toContain('height="72"')
+    expect(html).toContain('<h1>Fruit Box</h1>')
+    expect(html).toContain("Fruit Box couldn't load this page. Please try again.")
+    expect(html).toContain('<a href="/">Back to Fruit Box</a>')
+
+    expect(html).not.toContain('<script')
+    expect(html).not.toMatch(/https?:\/\//)
     expect(html).not.toContain('boom')
   })
 

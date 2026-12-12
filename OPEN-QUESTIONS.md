@@ -14,13 +14,19 @@ Entry statuses: 🟡 OPEN · 🟢 RULED · ⛔ BLOCKED. Per-ruling marker: ⚠�
 
 ## 5. Copy and link-preview refinement
 
-**Status:** 🟡 OPEN
+**Status:** 🟢 RULED
 
-**Context:** Only the favicon and static 500-page visuals remain open from the copy, link-preview, and Result-route walkthrough; the OG preview cards are baked in [sharing.md §OG preview image](docs/design/sharing.md#og-preview-image).
+**Context:** Favicon (Q4-C) and static 500-page styling (Q4-D) are ruled in R29–R34 and await the batch bake; the OG preview cards are baked in [sharing.md §OG preview image](docs/design/sharing.md#og-preview-image).
 
-**Open:**
-- Q4-C — favicon (`index.html:6` is empty `<link rel="icon" href="data:," />`): candidate is a small apple icon derived from the existing `#apple` SVG artwork (inline data URI or `public/` asset, zero third-party requests).
-- Q4-D — static 500 HTML page styling (`ERROR_HTML` in `api/result.ts:70-86`): semantic and `noindex`/`no-store` already shipped, but visually unstyled browser-default HTML; decide whether to add a few lines of inline paper/wood CSS or keep it minimal.
+- R29: Favicon artwork is Variant B, the small-size-tuned `#apple` on a transparent background — same vector paths and Normal-state colors as `index.html`'s `#apple`, scaled 1.1× with a 4-unit body outline (up from 3), 5.6-unit stem (up from 5), and 1.15× specular highlights so the 16px tab reads ~14px wide with a crisp silhouette on light and dark browser chrome — beats Variant A (12.8px body, thin leaf at 16px) and Variant C (paper tile rim shrinks the apple to ~10px at 16px).
+- R30: Favicon ships as two static files, `/favicon.svg` plus a 32×32 `/favicon-32.png` fallback — Safari ≤18.7 lacks SVG favicon support (Can I Use: Safari 26+), while Chrome/Edge 80+ and Firefox 41+ support it; listing the PNG first (`sizes="any"`) and the SVG second (`type="image/svg+xml"`) makes SVG-capable browsers fetch only the SVG while older Safari uses the PNG. The 180×180 `apple-touch-icon` stays out of scope.
+- R31: Favicon assets live in `public/` rather than an inline base64 data URI — the browser and CDN cache one static fetch across `/` and `/r/<code>`, keeping `index.html` (which is also the `/r/<code>` HTML body) free of ~2 KB of repeated base64 per response.
+- R32: The static 500 page (`ERROR_HTML` in `api/result.ts`) adopts the Option 2 paper-card layout — radial page glow, centered 22px-radius paper card (2px `#5c3617` border, `0 4px 0 #4a2a10` lip + soft seat + `inset 0 2px 0 #fff`), a 72px apple mark above the Baloo 2 `Fruit Box` wordmark, the existing message, and a wood-gradient `Back to Fruit Box` pill (44px min-height, 999px radius, `:focus-visible` 3px `#2f7de1` ring, reduced-motion safe) — replacing browser-default unstyled HTML while keeping copy, `noindex`, `no-store`, and zero error interpolation unchanged.
+- R33: The 500 page loads same-origin `/fonts/baloo-2.woff2` and `/fonts/nunito.woff2` via inline `@font-face` with `font-display: swap` and system fallbacks — static `public/` assets are served outside the `/index.html` shell-fetch path, so the Baloo 2 wordmark renders whenever static assets are reachable and degrades cleanly to system fonts otherwise (progressive enhancement within ADR-0097's self-contained layout rule).
+- R34: The 500 page links the same `/favicon-32.png` + `/favicon.svg` pair in `<head>` and reuses `/favicon.svg` as the card's 72px `<img>` apple mark at fixed 72×72 dimensions — one shared artwork file across shell, result route, and error page, with no layout shift if the image fails to load.
+- Rejected: keeping the 500 page as unstyled browser-default HTML (looks unfinished next to the game); an inline base64 favicon in `index.html` (adds ~2 KB to every `/r/<code>` HTML response and defeats cross-page icon caching); a paper-tile favicon (shrinks the 16px apple to ~10px); adding a 180×180 `apple-touch-icon` (out of scope for Q4-C); duplicating an inline `<svg>` copy of the apple inside `ERROR_HTML` (second copy to maintain).
+
+**Open:** None — Q4-C settled in R29–R31; Q4-D settled in R32–R34. Ready to build and bake together.
 
 ## 6. README intro copy alignment
 
