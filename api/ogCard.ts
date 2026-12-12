@@ -9,10 +9,12 @@ export const OG_HEIGHT = 630
 
 const RESULT_PANEL_W = 400
 const RESULT_PANEL_PAD = 40
-const FRAME_PAD = 12
-// plain-cloth margin between the grid and the frame (2.81% of the grid,
-// matching the live board's 2.83% in styles.css .board-cloth)
-const CLOTH_PAD = 19
+// frame padding (1.2%) and cloth margin (~2.7%) of the 744px host width,
+// mirroring .board-host and .board-cloth's cqw padding in styles.css while
+// keeping the 17x10 grid at an integer 680x400 (40px cells): fractional cell
+// widths make Yoga's flexWrap push the 17th cell onto a clipped 11th row
+const FRAME_PAD = 9
+const CLOTH_PAD = 20
 const REGION_LEFT = 16
 const REGION_RIGHT = 40
 
@@ -374,7 +376,10 @@ function resultBoard(payload: SharePayload): ReactElement {
           position: 'relative',
           width: frameOuterW,
           height: frameOuterH,
-          padding: FRAME_PAD,
+          // the 3px border sits on the childless backing plate, so the content
+          // wrapper insets by FRAME_PAD + 3 to keep 9px of wood inside the
+          // border on all four sides (only the bottom adds the 8px lip)
+          padding: FRAME_PAD + 3,
           display: 'flex',
         },
       },
@@ -408,8 +413,8 @@ function resultBoard(payload: SharePayload): ReactElement {
             borderRadius: 16,
             backgroundImage: `url("${GINGHAM_TILE}")`,
             // the game's 1.05cqw resolves against the cloth's content box
-            // (boardW), pinning the same 0.1785 tile-to-cell ratio as /r/
-            backgroundSize: '7.1px 7.1px',
+            // (boardW = 680px), pinning the 0.1785 tile-to-cell ratio
+            backgroundSize: '7.14px 7.14px',
             boxShadow:
               'inset 0 3px 12px rgba(60,90,30,0.3), inset 0 0 0 2px rgba(255,255,255,0.6)',
           },

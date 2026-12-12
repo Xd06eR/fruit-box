@@ -101,7 +101,7 @@ afterEach(() => {
 
 describe('appleSvgImage', () => {
   it('bakes the game two-layer digit shadow without a body smudge on board apples', () => {
-    const boardPx = Math.ceil((676 / 17) * 2)
+    const boardPx = Math.ceil((680 / 17) * 2)
     expect(boardPx).toBe(80)
     const board = appleSvgImage(boardPx, '3')
     expect(board.split(DIGIT_PATHS['3'])).toHaveLength(4)
@@ -214,15 +214,32 @@ describe('buildCardElement', () => {
     )
     expect(frame[0].props.children ?? null).toBeNull()
 
-    const wells = elementsWithStyle(card, { padding: 19, flexWrap: 'wrap' })
+    // The 3px border lives on the childless backing plate, so the content
+    // wrapper must inset by FRAME_PAD + 3 to leave equal wood on all 4 sides.
+    // Frame padding (1.2% of host width) and cloth padding (~2.7%) mirror
+    // the live board's cqw chrome; integer 40px cells keep Yoga's flexWrap
+    // from rounding the 17th cell onto a clipped 11th row.
+    const hostW = Number(frame[0].props.style?.width)
+    const frameContent = elementsWithStyle(card, { padding: 12, display: 'flex' })
+    expect(frameContent).toHaveLength(1)
+
+    const wells = elementsWithStyle(card, { padding: 20, flexWrap: 'wrap' })
     expect(wells).toHaveLength(1)
     const well = wells[0]
+    expect(Number(frameContent[0].props.style?.width) - 12 * 2).toBe(well.props.style?.width)
+    expect(Number(frameContent[0].props.style?.height) - 12 * 2).toBeCloseTo(
+      Number(well.props.style?.height),
+      5,
+    )
+    const woodPx = Number(frameContent[0].props.style?.padding) - 3
+    expect(woodPx / hostW).toBeCloseTo(0.012, 2)
+    expect(Number(well.props.style?.padding) / hostW).toBeCloseTo(0.026, 2)
     expect(well.props.style?.borderRadius).toBe(16)
     expect(well.props.style?.boxShadow).toBeUndefined()
 
-    const overlays = elementsWithStyle(card, { backgroundSize: '7.1px 7.1px' })
+    const overlays = elementsWithStyle(card, { backgroundSize: '7.14px 7.14px' })
     expect(overlays).toHaveLength(1)
-    expect(overlays[0].props.style?.width).toBe(714)
+    expect(overlays[0].props.style?.width).toBe(720)
     expect(Number(overlays[0].props.style?.height)).toBeGreaterThan(400)
     expect(overlays[0].props.style?.border).toBeUndefined()
     expect(overlays[0].props.style?.boxShadow).toBe(
@@ -234,6 +251,19 @@ describe('buildCardElement', () => {
     const cellGrid = elementsWithStyle(card, { flexWrap: 'wrap' })
     for (const grid of cellGrid) {
       expect(grid.props.style?.boxShadow).toBeUndefined()
+    }
+    const grid = cellGrid.find((el) => el.props.style?.padding === undefined)
+    expect(Number(grid?.props.style?.width) / 17).toBe(40)
+    expect(Number(grid?.props.style?.height) / 10).toBe(40)
+    // Pin the 170 cell elements themselves, not just their container: 40.5px
+    // cells inside a 680px grid still wrap onto an 11th clipped row in Yoga.
+    const gridChildren = grid?.props.children
+    const gridCells = (Array.isArray(gridChildren) ? gridChildren : [gridChildren]) as StyledElement[]
+    expect(gridCells).toHaveLength(170)
+    for (const cellEl of gridCells) {
+      expect(cellEl.props.style?.width).toBe(40)
+      expect(cellEl.props.style?.height).toBe(40)
+      expect(cellEl.props.style?.flexShrink).toBe(0)
     }
   })
 
