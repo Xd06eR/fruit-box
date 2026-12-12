@@ -21,22 +21,26 @@ let renderReady: Promise<void> | null = null
 
 // Both wasm files resolve through their packages' export maps so bundlers
 // (Vercel's build, local verification) trace them as ordinary assets.
+// Apples (with their body shadow and digit baked in) are rasterized once per
+// size, digit, and scale and reused as PNG data URIs; resvg parses a nested
+// SVG per <image> otherwise, which is ~4x slower.
+function rasterizeApplePng(sizePx: number, digit: string, hero: boolean): string {
+  const png = new resvgWasm.Resvg(appleSvgImage(sizePx, digit, hero)).render().asPng()
+  return `data:image/png;base64,${Buffer.from(png).toString('base64')}`
+}
+
 function ensureRenderStack(): Promise<void> {
   renderReady ??= Promise.all([
     initSatori(readFileSync(YOGA_WASM_PATH)),
     resvgWasm.initWasm(readFileSync(RESVG_WASM_PATH)),
-  ]).then(() => {
-    // apples are rasterized once per size and reused as PNG data URIs;
-    // resvg parses a nested SVG per <image> otherwise, which is ~4x slower
-    setAppleRasterizer((sizePx) => {
-      const png = new resvgWasm.Resvg(appleSvgImage(sizePx)).render().asPng()
-      return `data:image/png;base64,${Buffer.from(png).toString('base64')}`
-    })
-  })
+  ]).then(() => undefined)
   // A failed init must not poison every later request in this instance.
   renderReady.catch(() => {
     renderReady = null
   })
+  // Idempotent (stable reference): re-installs the rasterizer if it was reset
+  // after wasm init without clearing the warm apple cache on normal requests.
+  setAppleRasterizer(rasterizeApplePng)
   return renderReady
 }
 

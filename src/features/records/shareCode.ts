@@ -9,6 +9,13 @@ export interface SharePayload {
   cleared: boolean[]
 }
 
+// Score and cleared travel as independent fields on the wire, so a crafted
+// payload can set one without the other; perfect copy and board redraws
+// require both to agree.
+export function isPerfect(payload: SharePayload): boolean {
+  return payload.score === BOARD_CELLS && payload.cleared.every(Boolean)
+}
+
 const BOARD_CELLS = 170
 const BYTE_LENGTH = 108
 const CODE_LENGTH = 144

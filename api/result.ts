@@ -1,6 +1,6 @@
 // Node ESM on Vercel rejects directory imports, so the codec is imported by
 // file path instead of through the records barrel.
-import { decodeShareCode } from '../src/features/records/shareCode.js'
+import { decodeShareCode, isPerfect } from '../src/features/records/shareCode.js'
 
 export interface ResultMeta {
   title: string
@@ -137,10 +137,9 @@ export function metaFor(code: string | null, origin: string): ResultMeta {
   const label = MODE_LABEL[payload.mode]
   return {
     title: `Fruit Box — ${label} ${payload.score}/170`,
-    description:
-      payload.score === 170
-        ? `I cleared all 170 apples in ${label}! Can you do it too?`
-        : `I cleared ${payload.score} of 170 apples in ${label}. Can you clear them all?`,
+    description: isPerfect(payload)
+      ? `I cleared all 170 apples in ${label}! Can you do it too?`
+      : `I cleared ${payload.score} of 170 apples in ${label}. Can you clear them all?`,
     imageAlt: `Fruit Box ${label} board with ${payload.score} of 170 apples cleared`,
     url: `${origin}/r/${code}`,
     image: `${origin}/api/og?c=${code}`,

@@ -1,8 +1,16 @@
-import { describe, expect, it, vi } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 
 import { encodeShareCode } from '../src/features/records'
 
-import { buildCardElement, OG_HEIGHT, OG_WIDTH } from './ogCard'
+import {
+  APPLE_SVG_FALLBACK,
+  appleSvgImage,
+  buildCardElement,
+  OG_HEIGHT,
+  OG_WIDTH,
+  setAppleRasterizer,
+} from './ogCard'
+import { DIGIT_PATHS } from './ogDigitPaths'
 import { loadFonts } from './ogFonts'
 import { handler } from './og'
 import * as ogRender from './ogRender'
@@ -29,20 +37,126 @@ function textLeaves(node: unknown): string[] {
   return (Array.isArray(children) ? children : [children]).flatMap(textLeaves)
 }
 
+interface StyledElement {
+  props: { style?: Record<string, unknown>; children?: unknown }
+}
+
+function findByText(node: unknown, text: string): StyledElement | null {
+  if (typeof node !== 'object' || node === null) return null
+  const element = node as StyledElement
+  const children = element.props?.children
+  if (children === text) return element
+  for (const child of Array.isArray(children) ? children : [children]) {
+    const found = findByText(child, text)
+    if (found !== null) return found
+  }
+  return null
+}
+
+function elementsWithBackground(node: unknown, fragment: string): StyledElement[] {
+  if (typeof node !== 'object' || node === null) return []
+  const element = node as StyledElement
+  const children = element.props?.children
+  const bg = element.props?.style?.backgroundImage ?? element.props?.style?.background
+  const here = typeof bg === 'string' && bg.includes(fragment) ? [element] : []
+  return [
+    ...here,
+    ...(Array.isArray(children) ? children : [children]).flatMap((child) =>
+      elementsWithBackground(child, fragment),
+    ),
+  ]
+}
+
+function elementsWithTransform(node: unknown, transform: string): StyledElement[] {
+  if (typeof node !== 'object' || node === null) return []
+  const element = node as StyledElement
+  const children = element.props?.children
+  const here = element.props?.style?.transform === transform ? [element] : []
+  return [
+    ...here,
+    ...(Array.isArray(children) ? children : [children]).flatMap((child) =>
+      elementsWithTransform(child, transform),
+    ),
+  ]
+}
+
+function elementsWithStyle(node: unknown, match: Record<string, unknown>): StyledElement[] {
+  if (typeof node !== 'object' || node === null) return []
+  const element = node as StyledElement
+  const children = element.props?.children
+  const style = element.props?.style ?? {}
+  const here = Object.entries(match).every(([k, v]) => style[k] === v) ? [element] : []
+  return [
+    ...here,
+    ...(Array.isArray(children) ? children : [children]).flatMap((child) =>
+      elementsWithStyle(child, match),
+    ),
+  ]
+}
+
+afterEach(() => {
+  setAppleRasterizer(null)
+  vi.restoreAllMocks()
+})
+
+describe('appleSvgImage', () => {
+  it('bakes body drop-shadow and two-layer digit shadow at the production board raster size', () => {
+    const boardPx = Math.ceil((676 / 17) * 2)
+    expect(boardPx).toBe(80)
+    const board = appleSvgImage(boardPx, '3')
+    expect(board.split(DIGIT_PATHS['3'])).toHaveLength(4)
+    expect(board).toContain('<feDropShadow')
+    expect(board).toContain('<feGaussianBlur')
+    expect(board).toContain('translate(0 5.00)')
+    expect(board).toContain('id="hb" x="-60%" y="-40%" width="220%" height="180%"')
+    expect(board).not.toContain('<mask')
+  })
+
+  it('keeps hero apple digit shadows subtle instead of scaling up the board offset', () => {
+    const hero = appleSvgImage(472, '7', true)
+    expect(hero.split(DIGIT_PATHS['7'])).toHaveLength(4)
+    expect(hero).toContain('translate(0 1.48)')
+    expect(hero).not.toContain('translate(0 4.93)')
+  })
+})
+
 describe('buildCardElement', () => {
+  it.each([
+    ['generic', null],
+    ['result', PAYLOAD],
+    [
+      'perfect',
+      { ...PAYLOAD, score: 170, cleared: Array.from({ length: 170 }, () => true) },
+    ],
+  ] as const)('carries the shared Fruit Box wordmark on the %s card', (_name, payload) => {
+    const card = buildCardElement(payload)
+    const mark = findByText(card, 'Fruit Box')
+    expect(mark?.props.style?.fontFamily).toBe('Baloo 2')
+    expect(mark?.props.style?.fontWeight).toBe(800)
+    expect(mark?.props.style?.color).toBe('#8f5a2b')
+    expect(mark?.props.style?.whiteSpace).toBe('nowrap')
+    expect(String(mark?.props.style?.textShadow)).toContain('rgba(74,42,16,0.22)')
+    expect(textLeaves(card)).not.toContain('FRUIT BOX')
+  })
+
   it('produces a 1200x630 card carrying the result facts', () => {
     const card = buildCardElement(PAYLOAD) as { props: { style: { width: number; height: number } } }
     expect(card.props.style.width).toBe(OG_WIDTH)
     expect(card.props.style.height).toBe(OG_HEIGHT)
     const text = textLeaves(card).join(' ')
-    expect(text).toContain('FRUIT BOX')
+    expect(text).toContain('Fruit Box')
     expect(text).toContain('CLASSIC')
     expect(text).toContain(String(PAYLOAD.score))
     expect(text).toContain('/ 170')
     expect(text).toContain('Can you clear them all?')
   })
 
-  it('celebrates a perfect 170/170 clear on the result card', () => {
+  it('uses the standard muted ink on the / 170 suffix', () => {
+    const suffix = findByText(buildCardElement(PAYLOAD), '/ 170')
+    expect(suffix?.props.style?.color).toBe('#82623e')
+  })
+
+  it('celebrates a perfect 170/170 clear by redrawing the opening board', () => {
     const perfect = {
       ...PAYLOAD,
       score: 170,
@@ -54,7 +168,20 @@ describe('buildCardElement', () => {
     expect(leaves).toContain('170')
     expect(text).toContain('Perfect! Can you do it too?')
     expect(text).not.toContain('Can you clear them all?')
-    expect(textLeaves(card).filter((t) => /^[1-9]$/.test(t))).toHaveLength(0)
+    expect(leaves.filter((t) => /^[1-9]$/.test(t))).toHaveLength(170)
+  })
+
+  it('keeps live cells and the standard challenge CTA when a crafted payload claims 170 without clearing every cell', () => {
+    const forged = {
+      ...PAYLOAD,
+      score: 170,
+      cleared: Array.from({ length: 170 }, (_, i) => i < 10),
+    }
+    const card = buildCardElement(forged)
+    const leaves = textLeaves(card)
+    expect(leaves.filter((t) => /^[1-9]$/.test(t))).toHaveLength(160)
+    expect(leaves.join(' ')).toContain('Can you clear them all?')
+    expect(leaves).not.toContain('Perfect!')
   })
 
   it('renders one digit leaf per live apple', () => {
@@ -63,12 +190,72 @@ describe('buildCardElement', () => {
     expect(digits).toHaveLength(live)
   })
 
-  it('renders a generic card teaching the rule without result facts', () => {
-    const text = textLeaves(buildCardElement(null)).join(' ')
-    expect(text).toContain('FRUIT BOX')
+  it('switches between baked PNGs and text digits when the rasterizer is reset', () => {
+    const live = PAYLOAD.cleared.filter((c) => !c).length
+    setAppleRasterizer(() => 'data:image/png;base64,AAAA')
+    expect(textLeaves(buildCardElement(null)).filter((t) => /^[1-9]$/.test(t))).toHaveLength(0)
+    setAppleRasterizer(null)
+    expect(textLeaves(buildCardElement(null)).filter((t) => /^[1-9]$/.test(t))).toHaveLength(2)
+    expect(textLeaves(buildCardElement(PAYLOAD)).filter((t) => /^[1-9]$/.test(t))).toHaveLength(live)
+  })
+
+  it('matches the in-game frame, cloth margin, and childless shadow layers on result cards', () => {
+    const card = buildCardElement(PAYLOAD)
+    const frame = elementsWithBackground(card, 'linear-gradient(180deg, #a9713c 0%, #7c4c22 100%)')
+    expect(frame).toHaveLength(1)
+    expect(frame[0].props.style?.borderRadius).toBe(26)
+    expect(frame[0].props.style?.width).toBe(744)
+    expect(Number(frame[0].props.style?.height)).toBeGreaterThan(400)
+    expect(frame[0].props.style?.boxShadow).toBeUndefined()
+    expect(frame[0].props.style?.borderBottom).toBe('6px solid rgba(74,42,16,0.35)')
+    expect(frame[0].props.style?.borderTop).toBe('3px solid #5c3617')
+    expect(frame[0].props.children ?? null).toBeNull()
+
+    const wells = elementsWithStyle(card, { padding: 19, flexWrap: 'wrap' })
+    expect(wells).toHaveLength(1)
+    const well = wells[0]
+    expect(well.props.style?.borderRadius).toBe(16)
+    expect(well.props.style?.boxShadow).toBeUndefined()
+
+    const overlays = elementsWithStyle(card, { backgroundSize: '7.5px 7.5px' })
+    expect(overlays).toHaveLength(1)
+    expect(overlays[0].props.style?.width).toBe(714)
+    expect(Number(overlays[0].props.style?.height)).toBeGreaterThan(400)
+    expect(overlays[0].props.style?.boxShadow).toBeUndefined()
+    expect(overlays[0].props.style?.border).toBe('2px solid rgba(255,255,255,0.6)')
+    expect(String(overlays[0].props.style?.backgroundImage)).toContain(
+      'linear-gradient(180deg, rgba(60,90,30,0.22) 0%, rgba(60,90,30,0) 14px)',
+    )
+    expect(overlays[0].props.children ?? null).toBeNull()
+
+    // The subtree carrying all 170 cells must sit outside any boxShadow filter group.
+    const cellGrid = elementsWithStyle(card, { flexWrap: 'wrap' })
+    for (const grid of cellGrid) {
+      expect(grid.props.style?.boxShadow).toBeUndefined()
+    }
+  })
+
+  it('renders the generic card as a compact tilted crate with two tilted hero apples (3 and 7)', () => {
+    const card = buildCardElement(null)
+    const leaves = textLeaves(card)
+    const text = leaves.join(' ')
+    expect(text).toContain('Fruit Box')
     expect(text).toContain('Clear them all!')
     expect(text).toContain('Drag a box around apples that add up to 10.')
     expect(text).not.toContain('/ 170')
+    expect(leaves.filter((t) => /^[1-9]$/.test(t))).toEqual(['3', '7'])
+
+    const heroes = elementsWithBackground(card, APPLE_SVG_FALLBACK)
+    expect(heroes).toHaveLength(2)
+    expect(heroes.map((el) => [el.props.style?.width, el.props.style?.transform])).toEqual([
+      [236, 'rotate(-10deg) translateY(5px)'],
+      [236, 'rotate(9deg) translateY(-5px)'],
+    ])
+
+    const crates = elementsWithTransform(card, 'rotate(-3deg)')
+    expect(crates).toHaveLength(1)
+    expect(crates[0].props.style?.width).toBe(522)
+    expect(crates[0].props.style?.height).toBe(318)
   })
 })
 
@@ -101,6 +288,23 @@ describe('og handler', () => {
       const buffer = await response.arrayBuffer()
       expect([...new Uint8Array(buffer).slice(0, 4)]).toEqual(PNG_MAGIC)
       expect(pngSize(buffer)).toEqual({ width: OG_WIDTH, height: OG_HEIGHT })
+    },
+  )
+
+  it(
+    'renders a full 170-apple board well inside the serverless time budget',
+    { timeout: 30_000 },
+    async () => {
+      const perfectCode = encodeShareCode({
+        ...PAYLOAD,
+        score: 170,
+        cleared: Array.from({ length: 170 }, () => true),
+      })
+      const start = performance.now()
+      const response = await handler.fetch(new Request(`https://x.example/api/og?c=${perfectCode}`))
+      expect(response.status).toBe(200)
+      // Per-cell satori textShadow masks push a 170-apple render past 6.5s.
+      expect(performance.now() - start).toBeLessThan(5_000)
     },
   )
 

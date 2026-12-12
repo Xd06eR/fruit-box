@@ -41,6 +41,18 @@ describe('metaFor', () => {
     })
   })
 
+  it('does not celebrate a forged 170 score when cells remain uncleared', () => {
+    const forgedCode = encodeShareCode({
+      mode: 'classic',
+      score: 170,
+      digits: Array.from({ length: 170 }, (_, i) => String((i % 9) + 1)).join(''),
+      cleared: Array.from({ length: 170 }, (_, i) => i < 10),
+    })
+    expect(metaFor(forgedCode, 'https://fruit-box.example').description).toBe(
+      'I cleared 170 of 170 apples in Classic. Can you clear them all?',
+    )
+  })
+
   it('falls back to generic meta for a missing or invalid code', () => {
     expect(metaFor('!!!', 'https://fruit-box.example')).toEqual({
       title: 'Fruit Box',
