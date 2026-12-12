@@ -20,14 +20,15 @@
 ## Visual design
 
 - Always read [DESIGN.md](DESIGN.md) before making any visual or UI decisions.
-- [DESIGN.md](DESIGN.md) carries visual design only; system design (screens, boot, storage, routing) lives in [docs/design/](docs/design/).
+- [DESIGN.md](DESIGN.md) is the only home for visual design (colors, typography, spacing, sizing, layout tiers, artwork, presentation motion); [docs/design/](docs/design/) carries system design only (screens, boot, storage, rules, state predicates, copy, accessible names, contracts) and links to `DESIGN.md` for presentation — never write visual values into `docs/design/`.
 - Do not deviate without explicit user approval.
 - When reviewing or QA-ing UI, flag code that does not match [DESIGN.md](DESIGN.md).
 
 ## Documentation
 
-- [docs/design/](docs/design/) — canonical design; implementation derives from these.
+- [DESIGN.md](DESIGN.md) — canonical visual design; implementation derives from it for presentation.
+- [docs/design/](docs/design/) — canonical system design; implementation derives from these for behavior and contracts.
 - [docs/adr/](docs/adr/) — decision snapshots.
-- [OPEN-QUESTIONS.md](OPEN-QUESTIONS.md) — the design capture surface: rulings land as they are made; entries leave when the design is finalized into `docs/design/`.
+- [OPEN-QUESTIONS.md](OPEN-QUESTIONS.md) — the design capture surface: rulings land as they are made; entries leave when finalized into `DESIGN.md` (visual) or `docs/design/` (system).
 
 Any skill exploring a codebase or producing domain-facing text respects [ADRs](docs/adr/) covering the code being explored.
