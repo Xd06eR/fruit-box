@@ -9,3 +9,5 @@
 **Considered options.** Keeping "rectangle" and "total exactly 10" in external and assistive strings (rejected: two voices for one rule); adding "Perfect!" or "No moves left" to the result preview `<title>` (rejected: the score format stays uniform and scannable across chat clients); keeping "invalid or corrupted" and "Not a ten" (rejected: technical and shorthand phrasing where plain rule words already exist).
 
 **Consequences.** Search snippets, chat unfurls, the OG card, and the app speak one language; screen-reader users hear the rule's own wording on a failed release; internal math code and comments are untouched.
+
+**Amendment.** ADR-0100 narrows the `170/170` copy split: the plain-voice strings stand, and the perfect copy and board redraw require score and cleared cells to agree ([sharing.md §Result route](../design/sharing.md#result-route)) so crafted payloads never celebrate a partial board.
