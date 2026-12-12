@@ -1482,14 +1482,14 @@ html[data-motion='reduce'] .hint-ants rect {
 
 /* one shared button geometry and 16px type across all three actions (no
    .pill-btn / .ghost-btn mixing, which brought 16/17/15.2px type); wood fill
-   marks the primary action, both paper actions share one 4px hard lip */
+   marks the primary action, both paper-gradient actions share one 4px hard lip */
 .result-actions button {
   padding: 8px 20px;
   border-radius: 999px;
   font-size: 1rem;
   font-weight: 800;
   white-space: nowrap;
-  background: var(--paper);
+  background: linear-gradient(180deg, var(--paper), #ffe4b0);
   box-shadow:
     0 4px 0 var(--wood-edge),
     inset 0 2px 0 #fff;

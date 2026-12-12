@@ -30,3 +30,14 @@ Entry statuses: 🟡 OPEN · 🟢 RULED · ⛔ BLOCKED. Per-ruling marker: ⚠�
 3. Settings' fixed 172px showcase stage (ADR-0030) overflows a 320px window at 200% CSS zoom (160px local width).
 
 **Open:** Q1 — the user decides whether any of the three parked items becomes scheduled work
+
+## 8. Result link action button fill
+
+**Status:** 🟢 RULED
+
+**Context:** On `/r/<code>` (valid result link), `Play this board` is a wood-gradient pill while `New board` and `Menu` use a flat `var(--paper)` (`#fffdf4`) fill (`src/app/styles.css:1486-1504`, ruled in ADR-0094 Second Amendment / ADR-0098). The user wants the plain-white button(s) changed to the gradient of the in-game end-of-game overlay's `Play again` / `New game` buttons. Code fact: those overlay buttons (`src/app/styles.css:182-206`) use the base-button paper-to-cream gradient `linear-gradient(180deg, var(--paper), #ffe4b0)` with 16px radius, not the wood gradient. Side-by-side preview: `.scratch/design-previews/design-system-preview.html`.
+
+- R1: On `/r/<code>`, `New board` and `Menu` switch from flat `var(--paper)` (`#fffdf4`) to the in-game overlay's base-button paper-to-cream gradient `linear-gradient(180deg, var(--paper), #ffe4b0)`; `Play this board` stays the sole wood-gradient primary action — matches the overlay buttons the user named while preserving the primary/secondary hierarchy.
+- R2: All three result-link actions keep one shared shape: the `999px` pill radius (`8px 20px` padding, `1rem` weight 800, 44px min-height, 2px `--wood-line` border, `0 4px 0 var(--wood-edge)` hard lip), matching `Play this board` and the result mode pill — only the secondary fill changes, no mixed 16px/999px radii. Hover (`brightness(1.04)` under `@media (hover: hover)`), active press (`translateY(3px)`, 1px lip), `:focus-visible` ring, and High contrast (`#ffffff → #ffe4b0`) inherit from existing base-button rules.
+
+**Open:** none — Q1 resolved by R1; Q2 resolved by R2 (all three actions stay 999px pills; fill-only change)
