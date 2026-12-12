@@ -22,6 +22,7 @@ const WOOD_HI = '#c68b52'
 const WOOD = '#8f5a2b'
 const WOOD_LO = '#6f421d'
 const WOOD_LINE = '#5c3617'
+const WOOD_EDGE = '#4a2a10'
 const MUTED = '#82623e'
 const MINT = '#f2f9e3'
 
@@ -363,8 +364,7 @@ function resultBoard(payload: SharePayload): ReactElement {
         ...woodBar,
         borderRadius: 26,
         background: 'linear-gradient(180deg, #a9713c 0%, #7c4c22 100%)',
-        boxShadow:
-          '0 4px 0 rgba(74,42,16,0.55), 0 10px 20px rgba(96,54,16,0.18), inset 0 2px 0 rgba(255,255,255,0.28)',
+        boxShadow: `0 8px 0 ${WOOD_EDGE}, 0 18px 34px rgba(96,54,16,0.35), inset 0 2px 0 rgba(255,255,255,0.28)`,
       },
     }),
     h(
@@ -407,7 +407,9 @@ function resultBoard(payload: SharePayload): ReactElement {
             height: clothOuterH,
             borderRadius: 16,
             backgroundImage: `url("${GINGHAM_TILE}")`,
-            backgroundSize: '7.5px 7.5px',
+            // the game's 1.05cqw resolves against the cloth's content box
+            // (boardW), pinning the same 0.1785 tile-to-cell ratio as /r/
+            backgroundSize: '7.1px 7.1px',
             boxShadow:
               'inset 0 3px 12px rgba(60,90,30,0.3), inset 0 0 0 2px rgba(255,255,255,0.6)',
           },
@@ -461,12 +463,13 @@ function resultCard(payload: SharePayload): ReactElement {
             style: {
               padding: '6px 18px',
               borderRadius: 999,
-              background: `linear-gradient(180deg, ${WOOD_HI}, ${WOOD_LO})`,
+              background: `linear-gradient(180deg, ${WOOD_HI} 0%, ${WOOD} 58%, ${WOOD_LO} 100%)`,
               border: `2px solid ${WOOD_LINE}`,
+              boxShadow: 'inset 0 2px 0 rgba(255,255,255,0.28)',
               color: '#ffe9b8',
               fontSize: 19,
               fontWeight: 900,
-              letterSpacing: 2,
+              letterSpacing: 2.28,
               lineHeight: 1.2,
             },
           },

@@ -16,7 +16,9 @@ Entry statuses: 🟡 OPEN · 🟢 RULED · ⛔ BLOCKED. Per-ruling marker: ⚠�
 
 **Status:** 🟡 OPEN
 
-**Context:** Only the favicon and static 500-page visuals remain open from the copy, link-preview, and Result-route walkthrough; the OG preview cards are baked in [sharing.md §OG preview image](docs/design/sharing.md#og-preview-image).
+**Context:** The favicon, static 500-page visuals, and one OG board-chrome parity sync remain open from the copy, link-preview, and Result-route walkthrough; the OG preview cards are baked in [sharing.md §OG preview image](docs/design/sharing.md#og-preview-image).
+
+- R28: Result and perfect OG cards copy the live game chrome exactly: frame lip and seat use `.game-screen .board-host` (`0 8px 0 #4a2a10, 0 18px 34px rgba(96,54,16,0.35)`), the gingham tile is `7.1px` (`1.05cqw` of the cloth content box = `0.1785×` cell, matching `/r/`), and the mode pill copies `.result-mode` (three-stop wood gradient `#c68b52 → #8f5a2b 58% → #6f421d`, `inset 0 2px 0 rgba(255,255,255,0.28)` highlight, `0.12em` tracking). Rejected: moving the 17:10 `aspect-ratio` from the OG grid to the outer frame like `.board-host` — live outer-frame sizing squeezes cells into rectangles (~6.5% vertical apple squash on `/r/`), whereas the OG grid keeps cells square and apples round.
 
 **Open:**
 - Q4-C — favicon (`index.html:6` is empty `<link rel="icon" href="data:," />`): candidate is a small apple icon derived from the existing `#apple` SVG artwork (inline data URI or `public/` asset, zero third-party requests).

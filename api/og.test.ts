@@ -209,8 +209,9 @@ describe('buildCardElement', () => {
     expect(frame[0].props.style?.width).toBe(744)
     expect(Number(frame[0].props.style?.height)).toBeGreaterThan(400)
     expect(frame[0].props.style?.border).toBe('3px solid #5c3617')
-    expect(String(frame[0].props.style?.boxShadow)).toContain('0 4px 0 rgba(74,42,16,0.55)')
-    expect(String(frame[0].props.style?.boxShadow)).toContain('inset 0 2px 0 rgba(255,255,255,0.28)')
+    expect(frame[0].props.style?.boxShadow).toBe(
+      '0 8px 0 #4a2a10, 0 18px 34px rgba(96,54,16,0.35), inset 0 2px 0 rgba(255,255,255,0.28)',
+    )
     expect(frame[0].props.children ?? null).toBeNull()
 
     const wells = elementsWithStyle(card, { padding: 19, flexWrap: 'wrap' })
@@ -219,7 +220,7 @@ describe('buildCardElement', () => {
     expect(well.props.style?.borderRadius).toBe(16)
     expect(well.props.style?.boxShadow).toBeUndefined()
 
-    const overlays = elementsWithStyle(card, { backgroundSize: '7.5px 7.5px' })
+    const overlays = elementsWithStyle(card, { backgroundSize: '7.1px 7.1px' })
     expect(overlays).toHaveLength(1)
     expect(overlays[0].props.style?.width).toBe(714)
     expect(Number(overlays[0].props.style?.height)).toBeGreaterThan(400)
@@ -234,6 +235,15 @@ describe('buildCardElement', () => {
     for (const grid of cellGrid) {
       expect(grid.props.style?.boxShadow).toBeUndefined()
     }
+  })
+
+  it('matches the in-game result mode pill gradient, top highlight, and tracking', () => {
+    const chip = findByText(buildCardElement(PAYLOAD), 'CLASSIC')
+    expect(chip?.props.style?.background).toBe(
+      'linear-gradient(180deg, #c68b52 0%, #8f5a2b 58%, #6f421d 100%)',
+    )
+    expect(chip?.props.style?.boxShadow).toBe('inset 0 2px 0 rgba(255,255,255,0.28)')
+    expect(chip?.props.style?.letterSpacing).toBe(2.28)
   })
 
   it('renders the generic card as a compact tilted crate with two tilted hero apples (3 and 7)', () => {
