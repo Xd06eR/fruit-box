@@ -54,25 +54,30 @@ const woodBar = {
 
 // The game board's apple artwork (index.html #apple symbol), embedded as an
 // image so the card's apples are pixel-identical to the game's. When the resvg
-// rasterizer is installed, the soft body drop-shadow and the two-layer digit
-// shadow (soft halo + hard offset, mirroring .num in styles.css) are baked into
-// the same PNG: satori textShadow masks cost ~40ms per apple in resvg (~7s per
-// full board), while baked PNGs cost zero satori masks.
+// rasterizer is installed, the digit and its two-layer dark-red shadow
+// (mirroring .num in styles.css) are baked into the PNG as vector paths. Hero
+// apples also bake a soft body drop-shadow; board apples omit it because a
+// blurred shadow baked into a 40px PNG reads as a smudge across the 170-cell
+// cloth. Baked PNGs cost zero per-cell satori textShadow masks (~7s per board).
 const APPLE_BODY_PATH =
   'M50 27 C44 20 28 18 19 30 C10 42 12 62 23 75 C32 86 44 89 50 82 C56 89 68 86 77 75 C88 62 90 42 81 30 C72 18 56 20 50 27 Z'
 
 export function appleSvgImage(sizePx: number, digit: string, hero = false): string {
   const unit = 100 / (sizePx / 2)
-  const bodyDy = (hero ? 5 : 2.2) * unit
-  const bodyBlur = (hero ? 8 : 2.2) * unit
+  const bodyDy = 3 * unit
+  const bodyBlur = 3 * unit
   const hardDy = (hero ? 3.5 : 2) * unit
-  const haloBlur = (hero ? 3.5 : 2) * unit
+  const haloBlur = (hero ? 3.5 : 4) * unit
   const glyph = DIGIT_PATHS[digit] ?? ''
   const mark =
     glyph === ''
       ? ''
       : `<g transform="translate(0 3)"><path d="${glyph}" fill="rgba(122,14,5,0.5)" filter="url(#hb)" transform="translate(0 ${(hardDy * 0.5).toFixed(2)})"/><path d="${glyph}" fill="rgba(122,14,5,0.6)" transform="translate(0 ${hardDy.toFixed(2)})"/><path d="${glyph}" fill="#fff"/></g>`
-  return `<svg xmlns="http://www.w3.org/2000/svg" width="${sizePx}" height="${sizePx}" viewBox="0 0 100 100"><defs><radialGradient id="b" cx="36%" cy="30%" r="80%"><stop offset="0%" stop-color="#ffb3a0"/><stop offset="38%" stop-color="#fb5b48"/><stop offset="72%" stop-color="#e82c25"/><stop offset="100%" stop-color="#b80f1a"/></radialGradient><linearGradient id="l" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#a5d94f"/><stop offset="1" stop-color="#4f9b26"/></linearGradient><clipPath id="c"><path d="${APPLE_BODY_PATH}"/></clipPath><filter id="ds" x="-15%" y="-15%" width="130%" height="130%"><feDropShadow dx="0" dy="${bodyDy.toFixed(2)}" stdDeviation="${(bodyBlur / 2).toFixed(2)}" flood-color="#50230a" flood-opacity="0.28"/></filter><filter id="hb" x="-60%" y="-40%" width="220%" height="180%"><feGaussianBlur stdDeviation="${(haloBlur / 2).toFixed(2)}"/></filter></defs><g filter="url(#ds)"><path d="${APPLE_BODY_PATH}" fill="url(#b)" stroke="#9c1018" stroke-width="3" stroke-linejoin="round"/><path d="M50 24 C49 16 52 11 57 7" fill="none" stroke="#7c4a22" stroke-width="5" stroke-linecap="round"/><path d="M53 21 C61 9 77 9 82 14 C78 26 62 30 53 21 Z" fill="url(#l)" stroke="#3f7d1d" stroke-width="2" stroke-linejoin="round"/><g clip-path="url(#c)"><ellipse cx="50" cy="88" rx="30" ry="18" fill="#8f0d16" opacity=".38"/></g><ellipse cx="32" cy="37" rx="4.5" ry="8" fill="#fff" opacity=".5" transform="rotate(-22 32 37)"/><circle cx="41" cy="29" r="2.4" fill="#fff" opacity=".55"/>${mark}</g></svg>`
+  const dsDef = hero
+    ? `<filter id="ds" x="-15%" y="-15%" width="130%" height="130%"><feDropShadow dx="0" dy="${bodyDy.toFixed(2)}" stdDeviation="${(bodyBlur / 2).toFixed(2)}" flood-color="#50230a" flood-opacity="0.28"/></filter>`
+    : ''
+  const bodyFilter = hero ? ' filter="url(#ds)"' : ''
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="${sizePx}" height="${sizePx}" viewBox="0 0 100 100"><defs><radialGradient id="b" cx="36%" cy="30%" r="80%"><stop offset="0%" stop-color="#ffb3a0"/><stop offset="38%" stop-color="#fb5b48"/><stop offset="72%" stop-color="#e82c25"/><stop offset="100%" stop-color="#b80f1a"/></radialGradient><linearGradient id="l" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#a5d94f"/><stop offset="1" stop-color="#4f9b26"/></linearGradient><clipPath id="c"><path d="${APPLE_BODY_PATH}"/></clipPath>${dsDef}<filter id="hb" x="-60%" y="-40%" width="220%" height="180%"><feGaussianBlur stdDeviation="${(haloBlur / 2).toFixed(2)}"/></filter></defs><g${bodyFilter}><path d="${APPLE_BODY_PATH}" fill="url(#b)" stroke="#9c1018" stroke-width="3" stroke-linejoin="round"/><path d="M50 24 C49 16 52 11 57 7" fill="none" stroke="#7c4a22" stroke-width="5" stroke-linecap="round"/><path d="M53 21 C61 9 77 9 82 14 C78 26 62 30 53 21 Z" fill="url(#l)" stroke="#3f7d1d" stroke-width="2" stroke-linejoin="round"/><g clip-path="url(#c)"><ellipse cx="50" cy="88" rx="30" ry="18" fill="#8f0d16" opacity=".38"/></g><ellipse cx="32" cy="37" rx="4.5" ry="8" fill="#fff" opacity=".5" transform="rotate(-22 32 37)"/><circle cx="41" cy="29" r="2.4" fill="#fff" opacity=".55"/>${mark}</g></svg>`
 }
 
 export const APPLE_SVG_FALLBACK = `data:image/svg+xml;base64,${btoa(appleSvgImage(100, ''))}`
@@ -345,10 +350,9 @@ function resultBoard(payload: SharePayload): ReactElement {
         flexShrink: 0,
       },
     },
-    // Childless backing plate: keeps the frame gradient and drop-shadow out of
-    // the 170-apple subtree (satori turns a parent's boxShadow into an
-    // offscreen filter over all of its children). Satori ignores the `inset`
-    // shorthand, so absolute layers carry explicit top/left/width/height.
+    // Childless backing plate with the game .board-host chrome: keeps the frame
+    // gradient and shadows out of the 170-apple subtree. Satori ignores the
+    // `inset` shorthand, so absolute layers carry explicit top/left/width/height.
     h('div', {
       style: {
         position: 'absolute',
@@ -359,8 +363,8 @@ function resultBoard(payload: SharePayload): ReactElement {
         ...woodBar,
         borderRadius: 26,
         background: 'linear-gradient(180deg, #a9713c 0%, #7c4c22 100%)',
-        borderTop: '3px solid #5c3617',
-        borderBottom: '6px solid rgba(74,42,16,0.35)',
+        boxShadow:
+          '0 4px 0 rgba(74,42,16,0.55), 0 10px 20px rgba(96,54,16,0.18), inset 0 2px 0 rgba(255,255,255,0.28)',
       },
     }),
     h(
@@ -392,8 +396,8 @@ function resultBoard(payload: SharePayload): ReactElement {
             flexWrap: 'wrap',
           },
         },
-        // Childless gingham + top-shade + inner-rim layer, mirroring
-        // .board-cloth::before without a large blurred inset filter.
+        // Childless gingham + four-sided inset-rim layer, mirroring
+        // .board-cloth::before without wrapping the 170-cell grid in a filter.
         h('div', {
           style: {
             position: 'absolute',
@@ -402,9 +406,10 @@ function resultBoard(payload: SharePayload): ReactElement {
             width: clothOuterW,
             height: clothOuterH,
             borderRadius: 16,
-            border: '2px solid rgba(255,255,255,0.6)',
-            backgroundImage: `linear-gradient(180deg, rgba(60,90,30,0.22) 0%, rgba(60,90,30,0) 14px), url("${GINGHAM_TILE}")`,
+            backgroundImage: `url("${GINGHAM_TILE}")`,
             backgroundSize: '7.5px 7.5px',
+            boxShadow:
+              'inset 0 3px 12px rgba(60,90,30,0.3), inset 0 0 0 2px rgba(255,255,255,0.6)',
           },
         }),
         h(

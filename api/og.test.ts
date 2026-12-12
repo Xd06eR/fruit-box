@@ -100,21 +100,23 @@ afterEach(() => {
 })
 
 describe('appleSvgImage', () => {
-  it('bakes body drop-shadow and two-layer digit shadow at the production board raster size', () => {
+  it('bakes the game two-layer digit shadow without a body smudge on board apples', () => {
     const boardPx = Math.ceil((676 / 17) * 2)
     expect(boardPx).toBe(80)
     const board = appleSvgImage(boardPx, '3')
     expect(board.split(DIGIT_PATHS['3'])).toHaveLength(4)
-    expect(board).toContain('<feDropShadow')
+    expect(board).not.toContain('<feDropShadow')
     expect(board).toContain('<feGaussianBlur')
     expect(board).toContain('translate(0 5.00)')
     expect(board).toContain('id="hb" x="-60%" y="-40%" width="220%" height="180%"')
+    expect(board).toContain('stdDeviation="5.00"')
     expect(board).not.toContain('<mask')
   })
 
-  it('keeps hero apple digit shadows subtle instead of scaling up the board offset', () => {
+  it('keeps the soft body lift and subtle digit shadow on hero apples', () => {
     const hero = appleSvgImage(472, '7', true)
     expect(hero.split(DIGIT_PATHS['7'])).toHaveLength(4)
+    expect(hero).toContain('<feDropShadow')
     expect(hero).toContain('translate(0 1.48)')
     expect(hero).not.toContain('translate(0 4.93)')
   })
@@ -199,16 +201,16 @@ describe('buildCardElement', () => {
     expect(textLeaves(buildCardElement(PAYLOAD)).filter((t) => /^[1-9]$/.test(t))).toHaveLength(live)
   })
 
-  it('matches the in-game frame, cloth margin, and childless shadow layers on result cards', () => {
+  it('matches the in-game frame, four-sided cloth inset shadow, and childless layers on result cards', () => {
     const card = buildCardElement(PAYLOAD)
     const frame = elementsWithBackground(card, 'linear-gradient(180deg, #a9713c 0%, #7c4c22 100%)')
     expect(frame).toHaveLength(1)
     expect(frame[0].props.style?.borderRadius).toBe(26)
     expect(frame[0].props.style?.width).toBe(744)
     expect(Number(frame[0].props.style?.height)).toBeGreaterThan(400)
-    expect(frame[0].props.style?.boxShadow).toBeUndefined()
-    expect(frame[0].props.style?.borderBottom).toBe('6px solid rgba(74,42,16,0.35)')
-    expect(frame[0].props.style?.borderTop).toBe('3px solid #5c3617')
+    expect(frame[0].props.style?.border).toBe('3px solid #5c3617')
+    expect(String(frame[0].props.style?.boxShadow)).toContain('0 4px 0 rgba(74,42,16,0.55)')
+    expect(String(frame[0].props.style?.boxShadow)).toContain('inset 0 2px 0 rgba(255,255,255,0.28)')
     expect(frame[0].props.children ?? null).toBeNull()
 
     const wells = elementsWithStyle(card, { padding: 19, flexWrap: 'wrap' })
@@ -221,10 +223,9 @@ describe('buildCardElement', () => {
     expect(overlays).toHaveLength(1)
     expect(overlays[0].props.style?.width).toBe(714)
     expect(Number(overlays[0].props.style?.height)).toBeGreaterThan(400)
-    expect(overlays[0].props.style?.boxShadow).toBeUndefined()
-    expect(overlays[0].props.style?.border).toBe('2px solid rgba(255,255,255,0.6)')
-    expect(String(overlays[0].props.style?.backgroundImage)).toContain(
-      'linear-gradient(180deg, rgba(60,90,30,0.22) 0%, rgba(60,90,30,0) 14px)',
+    expect(overlays[0].props.style?.border).toBeUndefined()
+    expect(overlays[0].props.style?.boxShadow).toBe(
+      'inset 0 3px 12px rgba(60,90,30,0.3), inset 0 0 0 2px rgba(255,255,255,0.6)',
     )
     expect(overlays[0].props.children ?? null).toBeNull()
 
