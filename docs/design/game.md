@@ -1,6 +1,6 @@
 # Game design
 
-Fruit Box is a web recreation of [Game Saien's Fruit Box](https://en.gamesaien.com/game/fruit_box/) (the official game): drag a rectangle around apples whose digits total exactly 10 to clear them. This doc fixes the game rules, modes, seeds, stuck handling, undo and hint, hint and reveal, end of game, and board generation.
+Fruit Box is a web recreation of [Game Saien's Fruit Box](https://en.gamesaien.com/game/fruit_box/) (the official game): drag a rectangle around apples whose digits total exactly 10 to clear them. This doc fixes the game rules, modes, seeds, stuck handling, undo and hint, hint and reveal, end of game, board generation, sound, and non-goals.
 
 ## Faithful core
 
@@ -10,6 +10,7 @@ Fruit Box is a web recreation of [Game Saien's Fruit Box](https://en.gamesaien.c
 - Cleared cells become gaps: they count as 0 and do not block future rectangles.
 - Scoring: 1 point per cleared apple.
 - Live selection feedback (the official game's behavior): the rubber band (the rectangle that follows the drag) has a fill that turns red the moment the enclosed sum hits exactly 10; no numeric sum is ever shown. Releasing on a non-10 selection has no visual effect (a soft invalid sound only).
+- Touch scrolling: on the board, one finger draws the selection; a second finger down cancels any in-progress selection without committing and switches to page scroll, following the tracked touches' centroid (re-anchored when a finger lifts) until fewer than two remain, and a remaining finger does not resume selection until a fresh pointerdown.
 
 ## Modes
 
@@ -18,6 +19,8 @@ Fruit Box is a web recreation of [Game Saien's Fruit Box](https://en.gamesaien.c
 | Classic | 120s countdown | 3 per game | 3 per game |
 | Blitz | 60s countdown, +1s refunded per valid clear (the countdown may exceed 60s) | 3 per game | 3 per game |
 | Zen | untimed | unlimited | unlimited |
+
+- Blitz's +1s clear refund is never revoked by Undo, and re-clearing after an undo grants it again. Classic has no refunds, so its timer scale's denominator stays at the mode limit.
 
 ## Seeds
 
@@ -28,7 +31,7 @@ Fruit Box is a web recreation of [Game Saien's Fruit Box](https://en.gamesaien.c
 ## Stuck handling
 
 - A board is checked for stuck — no valid rectangle remains — when the game starts and after every clear. The opening check returns a clear's verdict: a board that holds no apple is finished at once ([§End of game](#end-of-game)), and one that holds apples but no valid rectangle is stuck.
-- On a stuck board the game raises a signal-only alert — "No moves left" on a ribbon riding the board frame's top edge ([DESIGN.md §Layout](../../DESIGN.md#layout)) — and the exits are the HUD's Undo (disabled whenever its press can give nothing, [§Undo and Hint](#undo-and-hint)) and End; the alert carries no actions and announces through its `role="alert"` alone, with no separate live-region write. No shuffle, no hint with the alert: Hint is disabled while the board is stuck. Once the game is over the ribbon stays hidden, including when the end overlay is dismissed on a stuck-ended board ([§End of game](#end-of-game)).
+- On a stuck board the game raises a signal-only alert — "No moves left" on a ribbon riding the board frame's top edge ([DESIGN.md §Layout](../../DESIGN.md#layout)) — and the exits are the HUD's Undo (disabled whenever its press can give nothing, [§Undo and Hint](#undo-and-hint)) and End; the alert carries no actions, sets `pointer-events: none` so drags pass straight through it, and announces through its `role="alert"` alone, with no separate live-region write. No shuffle, no hint with the alert: Hint is disabled while the board is stuck. Once the game is over the ribbon stays hidden, including when the end overlay is dismissed on a stuck-ended board ([§End of game](#end-of-game)).
 
 ## Undo and Hint
 
@@ -57,8 +60,12 @@ Fruit Box is a web recreation of [Game Saien's Fruit Box](https://en.gamesaien.c
 - Solvability floor: regenerate until at least 10 valid rectangles exist, capped at 100 attempts; after the cap, the last draw is accepted as-is.
 - Full-clear is not guaranteed: "Perfect!" is a rare achievement.
 
+## Sound
+
+- WebAudio-synthesized effects (no asset files), unlocked on first pointer interaction. Three voices: clear (a pop pitched up by the number of apples in that clear; the throw's sound half), invalid (a soft low blip, the only failed-release signal), and click (UI actions).
+
 ## Non-goals
 
 - Daily mode and cross-player comparability.
 - Live sum display, combo scoring, streaks, leaderboards, accounts.
-- Keyboard gameplay, per-cell screen-reader board semantics, deep focus management, and other non-pointer interaction: play is pointer-driven (mouse or touch) by design; accessibility work targets perception (contrast, motion, zoom, accessible names), not alternative input. The board is announced to assistive technology as a single summary image (a remaining-apples count), never per-cell state. A polite live region (`aria-live="polite"`) announces `Doesn't add up to 10` on an invalid release and `Cleared <N> apples. Score <score>` on a clear; the stuck ribbon announces separately through `role="alert"` ([§Stuck handling](#stuck-handling)), never through this live region. The timer track carries no accessible value; time is never announced.
+- Keyboard gameplay, per-cell screen-reader board semantics, deep focus management, and other non-pointer interaction: play is pointer-driven (mouse or touch) by design; accessibility work targets perception (contrast, motion, zoom, accessible names), not alternative input. The board is announced to assistive technology as a single summary image (a remaining-apples count), never per-cell state. The number-only HUD score pill carries a visually hidden "Score" label and announces digit changes through its `role="status"`. A polite live region (`aria-live="polite"`) announces `Doesn't add up to 10` on an invalid release and `Cleared <N> apples. Score <score>` on a clear; the stuck ribbon announces separately through `role="alert"` ([§Stuck handling](#stuck-handling)), never through this live region. The timer track carries no accessible value; time is never announced.
