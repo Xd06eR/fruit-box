@@ -4,6 +4,7 @@ import { dragRectCells, markGeometry } from './boardGeometry'
 import { isBoardTransposed, onBoardTranspose } from './boardOrientation'
 import { motionReduced } from './settings'
 import { sampleDirections, sampleThrow } from './throw'
+import { createTimerFill } from './timerFill'
 
 const SVG_NS = 'http://www.w3.org/2000/svg'
 
@@ -36,7 +37,7 @@ export class BoardView {
     lineWidth: number
     radius: number
   } | null = null
-  private readonly timerFill: HTMLElement | null
+  private readonly setTimerFillRatio: (ratio: number) => void
   private readonly appleCells: HTMLElement[] = []
   // each mark with the cells it frames, so a transpose can re-place it
   private readonly marks: { node: HTMLElement | SVGElement; rect: Rect; inset: number }[] = []
@@ -92,12 +93,13 @@ export class BoardView {
     if (options.timer !== false) {
       const timer = document.createElement('div')
       timer.className = 'timer-v'
-      this.timerFill = document.createElement('div')
-      this.timerFill.className = 'timer-v-fill'
-      timer.appendChild(this.timerFill)
+      const timerFill = document.createElement('div')
+      timerFill.className = 'timer-v-fill'
+      timer.appendChild(timerFill)
       cloth.appendChild(timer)
+      this.setTimerFillRatio = createTimerFill(timerFill)
     } else {
-      this.timerFill = null
+      this.setTimerFillRatio = createTimerFill(null)
     }
 
     // the band covers the cloth, not the grid: drags may start in the cloth
@@ -131,9 +133,9 @@ export class BoardView {
   }
 
   setTimerFill(ratio: number): void {
-    // the CSS picks the axis (height on the vertical track, width in the
+    // the CSS picks the axis (scaleY on the vertical track, scaleX in the
     // compact horizontal state), so the JS stays orientation-agnostic
-    this.timerFill?.style.setProperty('--fill', `${Math.max(0, Math.min(1, ratio)) * 100}%`)
+    this.setTimerFillRatio(ratio)
   }
 
   setBoard(board: Board): void {

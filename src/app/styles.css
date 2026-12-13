@@ -989,8 +989,13 @@ button:focus-visible {
 
 .timer-v-fill {
   width: 100%;
-  height: var(--fill, 100%);
+  height: 100%;
   background: linear-gradient(90deg, #7ed957, #37a94b);
+  /* compositor-only drain: JS writes a unitless 0..1 --fill ratio, avoiding
+     the per-frame layout pass that height/width percentage writes would trigger */
+  transform: scaleY(var(--fill, 1));
+  transform-origin: bottom center;
+  will-change: transform;
 }
 
 /* compact state: below the breakpoint the HUD falls back to flex and wraps
@@ -1035,8 +1040,10 @@ button:focus-visible {
     flex-direction: row;
   }
   .timer-v-fill {
-    width: var(--fill, 100%);
-    height: 100%;
+    /* anchored left so the track still drains from the right; the full green
+       ramp scales with the remaining fill instead of clipping its dark end */
+    transform: scaleX(var(--fill, 1));
+    transform-origin: left center;
   }
 }
 

@@ -23,6 +23,7 @@ import { initBoardOrientation } from './boardOrientation'
 import { BoardView } from './boardView'
 import { HELP_SCENES } from './helpScenes'
 import type { HelpSceneSpec } from './helpScenes'
+import { createHudSync } from './hudSync'
 import { playClear, playClick, playInvalid } from './sound'
 import { matchResultPath, shareResultLink } from './shareLink'
 import { getSettings, initSettings, motionReduced, updateSettings, ZOOM_LEVELS } from './settings'
@@ -44,6 +45,7 @@ const app = appRoot
 let records = loadRecords()
 let game: GameState | null = null
 let view: BoardView | null = null
+let hudSync: ReturnType<typeof createHudSync> | null = null
 // the seed latch: a committed code deals that board from every mode entry
 // until cleared; session memory only, a reload resets it
 let latchedSeed: string | null = null
@@ -350,6 +352,7 @@ function renderMenu(): void {
   game = null
   view?.destroy()
   view = null
+  hudSync = null
   app.replaceChildren()
 
   const menu = el('div', 'menu')
@@ -887,7 +890,8 @@ function renderHud(mode: Mode): HTMLElement {
   if (game?.seed) idle.append(el('span', 'hud-seed', game.seed))
   hud.append(idle)
   const scoreChip = el('span', 'hud-score')
-  scoreChip.append(el('span', 'visually-hidden', 'Score '), el('span', 'hud-score-num'))
+  const scoreNum = el('span', 'hud-score-num')
+  scoreChip.append(el('span', 'visually-hidden', 'Score '), scoreNum)
   hud.append(scoreChip)
   const actions = el('div', 'hud-actions')
 
@@ -935,21 +939,15 @@ function renderHud(mode: Mode): HTMLElement {
 
   actions.append(undo, hint, end)
   hud.append(actions)
+  hudSync = createHudSync({
+    scoreChip,
+    scoreNum,
+    undo,
+    hint,
+    end,
+    setTimerFill: (ratio) => view?.setTimerFill(ratio),
+  })
   return hud
-}
-
-function hudNode<T extends HTMLElement = HTMLElement>(className: string): T {
-  const node = document.querySelector<T>(`.${className}`)
-  if (!node) throw new Error(`missing .${className} in the current screen`)
-  return node
-}
-
-// the slot is built by renderHud; updateHud only writes the numeral (∞ for Zen)
-function setHudQuota(button: HTMLButtonElement, left: number | null): void {
-  const slot = button.querySelector('.hud-quota')
-  if (slot === null) throw new Error('missing .hud-quota in a HUD action')
-  slot.textContent = left === null ? '∞' : String(left)
-  slot.classList.toggle('unlimited', left === null)
 }
 
 function announce(message: string): void {
@@ -960,27 +958,17 @@ function announce(message: string): void {
 }
 
 function updateHud(): void {
-  if (!game) return
-  const score = hudNode('hud-score')
-  score.setAttribute('role', 'status')
-  // number-only pill: the readout grows naturally and the HUD grid's spare
-  // space absorbs the growth
-  hudNode('hud-score-num').textContent = `${game.score}/${TOTAL_CELLS}`
-  if (game.timeLeft !== null && game.timeGranted !== null) {
-    view?.setTimerFill(game.timeLeft / game.timeGranted)
-  }
-  const over = game.status === 'over'
-  const undo = hudNode<HTMLButtonElement>('hud-undo')
-  const undoLeft = game.undoLeft
-  setHudQuota(undo, undoLeft)
-  undo.disabled = !canUndo(game)
-  undo.setAttribute('aria-label', `Undo, ${undoLeft === null ? 'unlimited' : undoLeft} remaining`)
-  const hint = hudNode<HTMLButtonElement>('hud-hint')
-  const hintLeft = game.hintLeft
-  setHudQuota(hint, hintLeft)
-  hint.disabled = !canHint(game)
-  hint.setAttribute('aria-label', `Hint, ${hintLeft === null ? 'unlimited' : hintLeft} remaining`)
-  hudNode<HTMLButtonElement>('hud-end').textContent = over ? 'Results' : 'End'
+  if (!game || !hudSync) return
+  hudSync({
+    score: game.score,
+    totalCells: TOTAL_CELLS,
+    timeRatio: game.timeLeft !== null && game.timeGranted !== null ? game.timeLeft / game.timeGranted : null,
+    undoLeft: game.undoLeft,
+    hintLeft: game.hintLeft,
+    undoDisabled: !canUndo(game),
+    hintDisabled: !canHint(game),
+    over: game.status === 'over',
+  })
 }
 
 function commit(rect: Rect | null): void {
