@@ -35,7 +35,7 @@ Fruit Box is a web recreation of [Game Saien's Fruit Box](https://en.gamesaien.c
 
 ## Undo and Hint
 
-- Undo and Hint are the HUD's tools; their look lives in [DESIGN.md §Layout](../../DESIGN.md#layout).
+- Undo and Hint are the HUD's tools; their look lives in [DESIGN.md §Layout](../../DESIGN.md#layout). Their accessible names read `Undo, <N> remaining` and `Hint, <N> remaining` (`Undo, unlimited remaining` and `Hint, unlimited remaining` in Zen), matching the visible label and quota slot.
 - A button dims and disables whenever its press can give nothing, in every mode, and lights again as soon as a press can. Undo is disabled while no clear stands to be undone — on the opening board and once every clear has been undone — and once its quota is spent; Hint while the board is stuck ([§Stuck handling](#stuck-handling)), while a hint is already on the board ([§Hint and Reveal](#hint-and-reveal)), or its quota is spent; and both once the game is over ([§End of game](#end-of-game)).
 - The button's state and the engine's answer to a press read one rule, so a lit button always gives something.
 
