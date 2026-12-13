@@ -3,7 +3,7 @@
 | ADR | Title | Status | Canonical touched |
 |---|---|---|---|
 | [0001](0001-og-card-satori-resvg.md) | OG card rendered by satori + resvg-wasm | accepted | [sharing.md §OG preview image](../design/sharing.md#og-preview-image) |
-| [0002](0002-uniform-random-board.md) | Board generated as uniform random digits | accepted | [game.md §Board generation](../design/game.md#board-generation), [game.md §Hint and Reveal](../design/game.md#hint-and-reveal) |
+| [0002](0002-uniform-random-board.md) | Board generated as uniform random digits | superseded by 0105 | [game.md §Board generation](../design/game.md#board-generation), [game.md §Hint and Reveal](../design/game.md#hint-and-reveal) |
 | [0003](0003-share-copies-result-link.md) | Share copies a result link to the clipboard | accepted | [sharing.md §Share payload](../design/sharing.md#share-payload) |
 | [0004](0004-og-card-landscape-two-column.md) | OG card is a 1200x630 two-column landscape | accepted | [sharing.md §OG preview image](../design/sharing.md#og-preview-image) |
 | [0005](0005-self-hosted-fonts.md) | Fonts self-hosted, no third-party requests | accepted | [DESIGN.md §Typography](../../DESIGN.md#typography); [sharing.md §OG preview image](../design/sharing.md#og-preview-image) |
@@ -106,3 +106,4 @@
 | [0102](0102-the-site-favicon-is-a-tab-tuned-apple-svg-with-a-32px-png-fallback.md) | The site favicon is a tab-tuned apple SVG with a 32px PNG fallback | accepted | [sharing.md §Site metadata](../design/sharing.md#site-metadata), [sharing.md §Result route](../design/sharing.md#result-route) |
 | [0103](0103-the-result-routes-secondary-actions-use-the-base-button-paper-gradient.md) | The result route's secondary actions use the base-button paper gradient | accepted | [DESIGN.md §Layout](../../DESIGN.md#layout) |
 | [0104](0104-visual-design-specs-live-only-in-design-md.md) | Visual design specs live only in DESIGN.md | accepted | [DESIGN.md §Product Context](../../DESIGN.md#product-context) |
+| [0105](0105-guaranteed-full-clear-board-generation.md) | Guaranteed full-clear board generation | accepted | [game.md §Board generation](../design/game.md#board-generation), [game.md §Seeds](../design/game.md#seeds), [game.md §Stuck handling](../design/game.md#stuck-handling), [game.md §Hint and Reveal](../design/game.md#hint-and-reveal) |

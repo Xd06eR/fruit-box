@@ -1,6 +1,6 @@
 # 0002 — Board generated as uniform random digits
 
-**Status:** accepted
+**Status:** superseded by 0105
 
 **Context.** The first generator placed constructive pieces, each a ready-made adjacent sum-10 group, so every nearby apple was a solution and the game had no difficulty. Transcribing two official boards (340 cells) matched plain uniform random 1-9 within sampling noise: the official's difficulty comes from randomness itself. Any two adjacent cells sum to 10 with probability 9/81 (~11%), so a 170-cell board holds dozens of valid rectangles spread thin (about one adjacent pair per row) — the player searches instead of collecting freebies.
 
