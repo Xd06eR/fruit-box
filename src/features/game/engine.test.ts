@@ -73,6 +73,14 @@ describe('createGame', () => {
     expect(a.board.cells).toEqual(b.board.cells)
   })
 
+  it('deals the same board for the same seed across Classic, Zen, and Blitz', () => {
+    const classic = createGame({ mode: 'classic', seed: 'K7X2P9' })
+    const zen = createGame({ mode: 'zen', seed: 'K7X2P9' })
+    const blitz = createGame({ mode: 'blitz', seed: 'K7X2P9' })
+    expect(zen.board.cells).toEqual(classic.board.cells)
+    expect(blitz.board.cells).toEqual(classic.board.cells)
+  })
+
   it('stores no seed when a board override is passed', () => {
     const game = createGame({ mode: 'classic', board: SMALL })
     expect(game.seed).toBeNull()

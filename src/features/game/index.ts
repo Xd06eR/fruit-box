@@ -1,6 +1,7 @@
 export type { Board, Mode, Rect } from './types'
-export { findValidBoxes, findValidRectangles, isStuck, isValidClear, generateBoard } from './board'
+export { findValidBoxes, findValidRectangles, isStuck, isValidClear } from './board'
 export { BOARD_COLS, BOARD_ROWS } from './board'
+export { generateBoard } from './boardGenerator'
 export {
   applySelection,
   canHint,

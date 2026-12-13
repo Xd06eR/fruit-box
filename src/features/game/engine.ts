@@ -1,4 +1,5 @@
-import { findValidBoxes, findValidRectangles, generateBoard, isValidClear } from './board'
+import { findValidBoxes, findValidRectangles, isValidClear } from './board'
+import { generateBoard } from './boardGenerator'
 import type { Board, Mode, Rect } from './types'
 
 interface ModeConfig {

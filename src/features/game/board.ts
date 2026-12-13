@@ -1,29 +1,7 @@
 import type { Board, Rect } from './types'
-import { hashSeed, mulberry32 } from './prng'
 
 export const BOARD_ROWS = 10
 export const BOARD_COLS = 17
-
-// the official's difficulty comes from randomness itself: uniform digits make
-// adjacent sum-10 pairs naturally sparse while dozens of valid rectangles exist
-// board-wide. The floor is insurance against the rare near-dead draw.
-const MIN_SOLUTIONS = 10
-
-export function generateBoard(seed: string): Board {
-  const rng = mulberry32(hashSeed(seed))
-  let board: Board = { rows: BOARD_ROWS, cols: BOARD_COLS, cells: [] }
-  let all: Rect[] = []
-  for (let attempt = 0; attempt < 100; attempt++) {
-    const cells = new Array<number>(BOARD_ROWS * BOARD_COLS)
-    for (let i = 0; i < cells.length; i++) {
-      cells[i] = 1 + Math.floor(rng() * 9)
-    }
-    board = { rows: BOARD_ROWS, cols: BOARD_COLS, cells }
-    all = findValidRectangles(board)
-    if (all.length >= MIN_SOLUTIONS) break
-  }
-  return board
-}
 
 interface PrefixTables {
   sumPrefix: number[]

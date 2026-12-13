@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import { findValidBoxes, findValidRectangles, generateBoard, isValidClear, isStuck } from '@/features/game'
+import { findValidBoxes, findValidRectangles, isValidClear, isStuck } from '@/features/game'
 import type { Board, Rect } from '@/features/game'
 
 function makeBoard(rows: number, cols: number, cells: (number | null)[]): Board {
@@ -88,46 +88,4 @@ describe('isStuck', () => {
     expect(isStuck(makeBoard(1, 4, [null, null, 9, null]))).toBe(true)
     expect(isStuck(makeBoard(2, 2, [1, 9, 2, 3]))).toBe(false)
   })
-})
-
-describe('generateBoard', () => {
-  it('produces a 17x10 board of digits 1-9 with no gaps', () => {
-    const board = generateBoard('test-seed')
-    expect(board.rows).toBe(10)
-    expect(board.cols).toBe(17)
-    expect(board.cells).toHaveLength(170)
-    for (const cell of board.cells) {
-      expect(cell).toBeGreaterThanOrEqual(1)
-      expect(cell).toBeLessThanOrEqual(9)
-    }
-  })
-
-  it('is deterministic for the same seed and varies across seeds', () => {
-    const a = generateBoard('seed-a')
-    const b = generateBoard('seed-a')
-    const c = generateBoard('seed-b')
-    expect(a.cells).toEqual(b.cells)
-    expect(a.cells).not.toEqual(c.cells)
-  })
-
-  it('meets the solvability floor of 10 valid rectangles', () => {
-    const board = generateBoard('floor-check')
-    expect(findValidRectangles(board).length).toBeGreaterThanOrEqual(10)
-  })
-})
-
-describe('generateBoard digit distribution', () => {
-  it.each(['dist-check', 'dist-check-2', 'dist-check-3'])(
-    'is uniform random 1-9 for seed %s, matching the official board texture',
-    (seed) => {
-      const board = generateBoard(seed)
-      const digits = board.cells.filter((c): c is number => c !== null)
-      const ones = digits.filter((d) => d === 1).length
-      const mean = digits.reduce((a, b) => a + b, 0) / digits.length
-      expect(ones).toBeGreaterThan(3)
-      expect(ones).toBeLessThan(35)
-      expect(mean).toBeGreaterThan(4.3)
-      expect(mean).toBeLessThan(5.7)
-    },
-  )
 })
