@@ -59,3 +59,35 @@ export function updateBest(
   }
   return { ...records, [mode]: entry }
 }
+
+const STORAGE_KEY = 'fruit-box.records.v1'
+
+// Blocked storage (SecurityError), full quota (QuotaExceededError), and
+// malformed JSON (SyntaxError) fall back to session-only records; unexpected
+// errors (including bugs in JSON.stringify or parseRecords) still throw.
+function isExpectedStorageError(error: unknown): boolean {
+  return (
+    error instanceof SyntaxError ||
+    (error instanceof DOMException &&
+      (error.name === 'SecurityError' || error.name === 'QuotaExceededError'))
+  )
+}
+
+export function loadRecords(): Records {
+  try {
+    return parseRecords(JSON.parse(localStorage.getItem(STORAGE_KEY) ?? 'null'))
+  } catch (error) {
+    if (!isExpectedStorageError(error)) throw error
+    console.error('failed to load records', error)
+    return {}
+  }
+}
+
+export function saveRecords(next: Records): void {
+  try {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(next))
+  } catch (error) {
+    if (!isExpectedStorageError(error)) throw error
+    console.error('failed to save records', error)
+  }
+}

@@ -57,10 +57,22 @@ function apply(): void {
   root.style.setProperty('--zoom', String(current.zoom / 100))
 }
 
+// Blocked storage (SecurityError), full quota (QuotaExceededError), and
+// malformed JSON (SyntaxError) fall back to session-only settings; unexpected
+// errors still throw.
+function isExpectedStorageError(error: unknown): boolean {
+  return (
+    error instanceof SyntaxError ||
+    (error instanceof DOMException &&
+      (error.name === 'SecurityError' || error.name === 'QuotaExceededError'))
+  )
+}
+
 export function initSettings(): void {
   try {
     current = parseSettings(JSON.parse(localStorage.getItem(STORAGE_KEY) ?? 'null'))
   } catch (error) {
+    if (!isExpectedStorageError(error)) throw error
     console.error('failed to load settings', error)
     current = DEFAULTS
   }
@@ -76,12 +88,14 @@ export function getSettings(): Settings {
 }
 
 export function updateSettings(patch: Partial<Settings>): void {
-  current = parseSettings({ ...current, ...patch })
+  const next = parseSettings({ ...current, ...patch })
   try {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(current))
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(next))
   } catch (error) {
+    if (!isExpectedStorageError(error)) throw error
     console.error('failed to save settings', error)
   }
+  current = next
   apply()
 }
 

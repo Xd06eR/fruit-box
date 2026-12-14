@@ -1,6 +1,7 @@
 import type { Board, Rect } from '@/features/game'
 
-import { dragRectCells, markGeometry } from './boardGeometry'
+import { dragRectCells, halfPixelTolerance, markGeometry, toLocalPoint } from './boardGeometry'
+import type { GridBox } from './boardGeometry'
 import { isBoardTransposed, onBoardTranspose } from './boardOrientation'
 import { motionReduced } from './settings'
 import { sampleDirections, sampleThrow } from './throw'
@@ -341,26 +342,35 @@ export class BoardView {
     this.pendingRemoval.set(index, performance.now() + duration + 30)
   }
 
+  private gridBox(rect: DOMRect): GridBox {
+    return {
+      left: rect.left,
+      top: rect.top,
+      width: rect.width,
+      height: rect.height,
+      offsetWidth: this.grid.offsetWidth,
+      offsetHeight: this.grid.offsetHeight,
+    }
+  }
+
   private toLocal(e: PointerEvent): { x: number; y: number } {
-    const rect = this.grid.getBoundingClientRect()
-    // clientX and rects are post-zoom px under the app's zoom setting, while
-    // style px are local: derive the applied zoom and convert
-    const scale = rect.width / this.grid.offsetWidth
-    return { x: (e.clientX - rect.left) / scale, y: (e.clientY - rect.top) / scale }
+    return toLocalPoint(e.clientX, e.clientY, this.gridBox(this.grid.getBoundingClientRect()))
   }
 
   // local px throughout, matching toLocal
   private dragRect(a: { x: number; y: number }, b: { x: number; y: number }): Rect | null {
+    const box = this.gridBox(this.grid.getBoundingClientRect())
     return dragRectCells(
       a.x,
       a.y,
       b.x,
       b.y,
-      this.grid.offsetWidth,
-      this.grid.offsetHeight,
+      box.offsetWidth,
+      box.offsetHeight,
       this.board.cols,
       this.board.rows,
       isBoardTransposed(),
+      halfPixelTolerance(box),
     )
   }
 

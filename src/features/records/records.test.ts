@@ -1,6 +1,6 @@
-import { describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 
-import { parseRecords, updateBest } from '@/features/records'
+import { loadRecords, parseRecords, saveRecords, updateBest } from '@/features/records'
 import type { RecordEntry } from '@/features/records'
 
 function entry(score: number, date = '2026-11-22', timeTenths?: number): RecordEntry {
@@ -109,5 +109,55 @@ describe('parseRecords', () => {
     expect(parsed.zen?.timeTenths).toBeUndefined()
     expect(parseRecords({ classic: entry(170, '2026-11-22', 47.5) })).toEqual({})
     expect(parseRecords({ classic: entry(170, '2026-11-22', 65_536) })).toEqual({})
+  })
+})
+
+describe('records storage', () => {
+  afterEach(() => {
+    vi.unstubAllGlobals()
+    vi.restoreAllMocks()
+  })
+
+  it('falls back to empty records when storage reads throw or hold malformed JSON', () => {
+    const errorSpy = vi.spyOn(console, 'error').mockImplementation(() => {})
+    vi.stubGlobal('localStorage', {
+      getItem: () => {
+        throw new DOMException('Access denied', 'SecurityError')
+      },
+    })
+    expect(loadRecords()).toEqual({})
+    expect(errorSpy).toHaveBeenCalledTimes(1)
+    expect(errorSpy.mock.calls[0]?.[0]).toBe('failed to load records')
+
+    errorSpy.mockClear()
+    vi.stubGlobal('localStorage', { getItem: () => '{not json' })
+    expect(loadRecords()).toEqual({})
+    expect(errorSpy).toHaveBeenCalledTimes(1)
+  })
+
+  it('logs without throwing when a record write hits full or blocked storage', () => {
+    const errorSpy = vi.spyOn(console, 'error').mockImplementation(() => {})
+    vi.stubGlobal('localStorage', {
+      setItem: () => {
+        throw new DOMException('Quota exceeded', 'QuotaExceededError')
+      },
+    })
+    expect(() => saveRecords({ classic: entry(120) })).not.toThrow()
+    expect(errorSpy).toHaveBeenCalledTimes(1)
+    expect(errorSpy.mock.calls[0]?.[0]).toBe('failed to save records')
+  })
+
+  it('rethrows unexpected storage errors instead of masking bugs', () => {
+    vi.spyOn(console, 'error').mockImplementation(() => {})
+    vi.stubGlobal('localStorage', {
+      getItem: () => {
+        throw new TypeError('unexpected read')
+      },
+      setItem: () => {
+        throw new TypeError('unexpected write')
+      },
+    })
+    expect(() => loadRecords()).toThrow(TypeError)
+    expect(() => saveRecords({ classic: entry(120) })).toThrow(TypeError)
   })
 })

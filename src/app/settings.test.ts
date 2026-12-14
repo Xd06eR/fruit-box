@@ -94,3 +94,85 @@ describe('settings zoom', () => {
     expect(settings.getSettings().zoom).toBe(100)
   })
 })
+
+describe('settings storage failures', () => {
+  beforeEach(() => {
+    vi.resetModules()
+  })
+
+  afterEach(() => {
+    vi.unstubAllGlobals()
+    vi.restoreAllMocks()
+  })
+
+  it('falls back to defaults when storage reads throw or hold malformed JSON', async () => {
+    const errorSpy = vi.spyOn(console, 'error').mockImplementation(() => {})
+    vi.stubGlobal('window', { matchMedia: () => ({ matches: false, addEventListener: () => {} }) })
+    vi.stubGlobal('localStorage', {
+      getItem: () => {
+        throw new DOMException('Access denied', 'SecurityError')
+      },
+      setItem: () => {},
+    })
+    const root = { dataset: {} as Record<string, string>, style: { setProperty: () => {} } }
+    vi.stubGlobal('document', { documentElement: root, body: { style: { setProperty: () => {} } } })
+    const blocked = await import('./settings')
+    blocked.initSettings()
+    expect(blocked.getSettings()).toEqual({ motion: 'auto', colors: 'normal', zoom: 100, helpSeen: false })
+    expect(root.dataset.motion).toBe('full')
+    expect(errorSpy).toHaveBeenCalledTimes(1)
+
+    vi.resetModules()
+    stubDom(new Map([['fruit-box.settings.v1', '{broken']]))
+    const corrupt = await import('./settings')
+    corrupt.initSettings()
+    expect(corrupt.getSettings().zoom).toBe(100)
+  })
+
+  it('applies settings in memory when persistence is full or blocked, and rethrows unexpected errors', async () => {
+    const errorSpy = vi.spyOn(console, 'error').mockImplementation(() => {})
+    const root = { dataset: {} as Record<string, string>, style: { setProperty: () => {} } }
+    vi.stubGlobal('window', { matchMedia: () => ({ matches: false, addEventListener: () => {} }) })
+    vi.stubGlobal('document', { documentElement: root, body: { style: { setProperty: () => {} } } })
+    vi.stubGlobal('localStorage', {
+      getItem: () => null,
+      setItem: () => {
+        throw new DOMException('Quota exceeded', 'QuotaExceededError')
+      },
+    })
+    const settings = await import('./settings')
+    settings.initSettings()
+    expect(() => settings.updateSettings({ motion: 'on', colors: 'high', zoom: 150 })).not.toThrow()
+    expect(settings.getSettings()).toMatchObject({ motion: 'on', colors: 'high', zoom: 150 })
+    expect(root.dataset.motion).toBe('reduce')
+    expect(root.dataset.colors).toBe('high')
+    expect(errorSpy).toHaveBeenCalledTimes(1)
+    expect(errorSpy.mock.calls[0]?.[0]).toBe('failed to save settings')
+
+    vi.resetModules()
+    errorSpy.mockClear()
+    vi.stubGlobal('localStorage', {
+      getItem: () => null,
+      setItem: () => {
+        throw new DOMException('Blocked', 'SecurityError')
+      },
+    })
+    const blockedWrite = await import('./settings')
+    blockedWrite.initSettings()
+    expect(() => blockedWrite.updateSettings({ zoom: 175 })).not.toThrow()
+    expect(blockedWrite.getSettings().zoom).toBe(175)
+    expect(errorSpy).toHaveBeenCalledTimes(1)
+
+    vi.resetModules()
+    vi.stubGlobal('localStorage', {
+      getItem: () => null,
+      setItem: () => {
+        throw new TypeError('unexpected')
+      },
+    })
+    const buggy = await import('./settings')
+    buggy.initSettings()
+    expect(() => buggy.updateSettings({ zoom: 125 })).toThrow(TypeError)
+    expect(buggy.getSettings().zoom).toBe(100)
+  })
+})

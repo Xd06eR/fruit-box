@@ -20,12 +20,13 @@ import {
   boardFromPayload,
   decodeShareCode,
   formatTimeTenths,
-  parseRecords,
+  loadRecords,
   payloadFromGame,
   perfectTimeTenths,
+  saveRecords,
   updateBest,
 } from '@/features/records'
-import type { Records, SharePayload } from '@/features/records'
+import type { SharePayload } from '@/features/records'
 
 import { initBoardOrientation } from './boardOrientation'
 import { BoardView } from './boardView'
@@ -40,7 +41,6 @@ import { getSettings, initSettings, motionReduced, updateSettings, ZOOM_LEVELS }
 import type { Settings } from './settings'
 import { sampleDirections, sampleThrow } from './throw'
 
-const STORAGE_KEY = 'fruit-box.records.v1'
 const TOTAL_CELLS = BOARD_ROWS * BOARD_COLS
 const SVG_NS = 'http://www.w3.org/2000/svg'
 
@@ -306,23 +306,6 @@ function buildHelpScene(spec: HelpSceneSpec): { root: HTMLElement; play: () => v
   return { root, play }
 }
 
-function loadRecords(): Records {
-  try {
-    return parseRecords(JSON.parse(localStorage.getItem(STORAGE_KEY) ?? 'null'))
-  } catch (error) {
-    console.error('failed to load records', error)
-    return {}
-  }
-}
-
-function saveRecords(next: Records): void {
-  try {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(next))
-  } catch (error) {
-    console.error('failed to save records', error)
-  }
-}
-
 // one toast lives at a time; a new share replaces the previous toast instantly
 let liveToast: HTMLElement | null = null
 
@@ -342,16 +325,19 @@ function toast(message: string, failed = false): void {
 }
 
 function shareResult(payload: SharePayload): void {
-  shareResultLink(payload)
-    .then(() => {
+  // Two-argument then: only a clipboard rejection takes the failure path, never
+  // an error thrown while playing the success feedback
+  shareResultLink(payload).then(
+    () => {
       playClick()
       toast('Link copied to clipboard')
-    })
-    .catch((error: unknown) => {
+    },
+    (error: unknown) => {
       console.error('share failed', error)
       playInvalid()
       toast('Share failed', true)
-    })
+    },
+  )
 }
 
 function renderMenu(): void {
