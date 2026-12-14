@@ -1126,7 +1126,10 @@ function finish(): void {
   close.addEventListener('click', () => {
     playClick()
     overlayMotion.close(overlay, () => {
-      document.querySelector<HTMLElement>('.hud-end')?.focus()
+      // a screen switch during the exit fade must not pull focus back to the HUD
+      if (game?.status === 'over' && overlay.isConnected) {
+        document.querySelector<HTMLElement>('.hud-end')?.focus()
+      }
     })
   })
 

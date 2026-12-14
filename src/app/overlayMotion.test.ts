@@ -20,7 +20,7 @@ function makeHarness(reduced = false, initiallyHidden = true) {
   Object.defineProperty(target, 'offsetWidth', {
     get() {
       flushCount += 1
-      closedAtFlush = target.hidden === false && !tokens.has('is-open')
+      closedAtFlush = target.hidden === false && !tokens.has('is-open') && !tokens.has('is-closing')
       return 320
     },
   })
@@ -55,42 +55,48 @@ function makeHarness(reduced = false, initiallyHidden = true) {
 }
 
 describe('createOverlayMotion', () => {
-  it('opens from hidden by committing the closed frame before adding is-open', () => {
+  it('opens from hidden by committing the pre-open frame before adding is-open', () => {
     const h = makeHarness()
     h.motion.open(h.target)
     expect(h.target.hidden).toBe(false)
     expect(h.tokens.has('is-open')).toBe(true)
+    expect(h.tokens.has('is-closing')).toBe(false)
     expect(h.getFlushCount()).toBe(1)
     expect(h.wasClosedAtFlush()).toBe(true)
   })
 
-  it('removes is-open on close and hides only after the exit duration', () => {
+  it('swaps is-open for is-closing on close and clears is-closing once hidden', () => {
     const h = makeHarness(false, false)
     h.motion.open(h.target)
     let hiddenCalls = 0
     h.motion.close(h.target, () => { hiddenCalls += 1 })
     expect(h.target.hidden).toBe(false)
     expect(h.tokens.has('is-open')).toBe(false)
+    expect(h.tokens.has('is-closing')).toBe(true)
 
     h.advance(219)
     expect(h.target.hidden).toBe(false)
+    expect(h.tokens.has('is-closing')).toBe(true)
     expect(hiddenCalls).toBe(0)
 
     h.advance(1)
     expect(h.target.hidden).toBe(true)
+    expect(h.tokens.has('is-closing')).toBe(false)
     expect(hiddenCalls).toBe(1)
   })
 
-  it('retargets mid-exit to open without re-hiding or forcing another flush', () => {
+  it('retargets mid-exit to open by clearing is-closing without another flush', () => {
     const h = makeHarness(false, true)
     h.motion.open(h.target)
     let hiddenCalls = 0
     h.motion.close(h.target, () => { hiddenCalls += 1 })
     h.advance(60)
+    expect(h.tokens.has('is-closing')).toBe(true)
 
     h.motion.open(h.target)
     expect(h.target.hidden).toBe(false)
     expect(h.tokens.has('is-open')).toBe(true)
+    expect(h.tokens.has('is-closing')).toBe(false)
     expect(h.getFlushCount()).toBe(1)
 
     h.advance(500)
@@ -98,7 +104,7 @@ describe('createOverlayMotion', () => {
     expect(hiddenCalls).toBe(0)
   })
 
-  it('hides immediately with no transition state or timer when motion is reduced', () => {
+  it('hides immediately with no transition classes or timer when motion is reduced', () => {
     const h = makeHarness(true, false)
     h.motion.open(h.target)
     let hiddenCalls = 0
@@ -120,6 +126,7 @@ describe('createOverlayMotion', () => {
 
     h.advance(170)
     expect(h.target.hidden).toBe(true)
+    expect(h.tokens.has('is-closing')).toBe(false)
     expect(hiddenCalls).toBe(1)
   })
 })

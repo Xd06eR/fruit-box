@@ -35,17 +35,21 @@ export function createOverlayMotion(options: OverlayMotionOptions): {
       if (pending?.target === target) clearPending()
       if (target.hidden) {
         target.classList.remove('is-open')
+        target.classList.remove('is-closing')
         target.hidden = false
-        // commit the closed frame so the transition into .is-open runs on unhide
+        // commit the pre-open frame so the transition into .is-open runs on unhide
         void target.offsetWidth
       }
+      target.classList.remove('is-closing')
       target.classList.add('is-open')
     },
     close(target: OverlayMotionTarget, onHidden: () => void): void {
       if (pending?.target === target) return
       if (pending !== null) clearPending()
       target.classList.remove('is-open')
+      target.classList.add('is-closing')
       if (options.reduced()) {
+        target.classList.remove('is-closing')
         target.hidden = true
         onHidden()
         return
@@ -53,6 +57,7 @@ export function createOverlayMotion(options: OverlayMotionOptions): {
       const timer = setTimer(() => {
         if (pending?.target !== target) return
         pending = null
+        target.classList.remove('is-closing')
         target.hidden = true
         onHidden()
       }, exitMs)

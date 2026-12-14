@@ -1475,10 +1475,10 @@ html[data-colors='light'] .overlay-medal-of {
   width: 100%;
 }
 
-/* closed-state transitions are the exit: shorter and quieter than the
-   entrance, and their 220ms duration matches overlayMotion.ts's default
-   exitMs. Driving .is-open with transitions lets mid-flight reversals
-   retarget from the current interpolated frame without jumping */
+/* pre-open base holds the entrance start; .is-closing holds the exit target
+   (shorter than the entrance, and its 220ms duration matches overlayMotion.ts's
+   default exitMs). Driving both classes with transitions lets mid-flight
+   reversals retarget from the current interpolated frame without jumping */
 .game-screen .overlay {
   opacity: 0;
   transition: opacity 220ms var(--ease-out);
@@ -1498,6 +1498,26 @@ html[data-colors='light'] .overlay-medal-of {
   transition:
     opacity 200ms var(--ease-out),
     scale 200ms var(--ease-out);
+}
+
+.game-screen .overlay.is-closing {
+  opacity: 0;
+  transition-duration: 220ms;
+  transition-delay: 0s;
+}
+
+.game-screen .overlay.is-closing .overlay-panel {
+  opacity: 0;
+  transform: translateY(14px);
+  transition-duration: 220ms;
+  transition-delay: 0s;
+}
+
+.game-screen .overlay.is-closing .overlay-medallion {
+  opacity: 0;
+  scale: 0.9;
+  transition-duration: 200ms;
+  transition-delay: 0s;
 }
 
 .game-screen .overlay.is-open {
