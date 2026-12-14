@@ -10,4 +10,4 @@
 
 **Consequences.** None beyond the line itself.
 
-**Amendment.** The stat list gains a timed Perfect! `Time <t>s` chip ahead of the seed and New-best chips (ADR-0109, [game.md §End of game](../design/game.md#end-of-game), [DESIGN.md §Layout](../../DESIGN.md#layout)). What stands: no separate apples-cleared figure appears, because scoring is 1 point per cleared apple; the title is retitled to match.
+**Amendment.** The stat list gains a timed Perfect! `Time <t>s` chip ahead of the seed and New-best chips (ADR-0109, [game.md §End of game](../design/game.md#end-of-game), [DESIGN.md §Layout](../../DESIGN.md#layout)). ADR-0114 removes the visible `/170` denominator from the end-overlay medallion, keeping it only in visually hidden ` of 170` text (`Score N of 170`); the ban on a separate apples-cleared figure stands, because scoring is 1 point per cleared apple, and the title is retitled to match. Current spec: [game.md §End of game](../design/game.md#end-of-game).
