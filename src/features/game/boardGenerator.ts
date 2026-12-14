@@ -2,7 +2,7 @@ import { BOARD_COLS, BOARD_ROWS, findValidBoxes } from './board'
 import { hashSeed, mulberry32 } from './prng'
 import type { Board } from './types'
 
-// Dial D1 ("Official Twin"): forward pair-chain growth seals a hidden full-clear
+// Forward pair-chain growth seals a hidden full-clear
 // witness using complementary pairs and natural-weighted small sets for a near-official
 // 1-9 mix (mean ~4.86, not exact uniform marginals); the gate holds the opening
 // texture near the official board and rejects boards a blind top-to-bottom sweep clears.
