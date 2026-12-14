@@ -785,7 +785,7 @@ button:focus-visible {
   /* vertical space reserved for the HUD plus the #app padding; the wrapped
      HUD is ~44px taller than one row. An element is never its own query
      container, so the reserve cannot key on the game container — the #app
-     container at 800px is the practical proxy for the 630px wrap; from 631
+     container at 800px is the practical proxy for the 680px wrap; from 681
      to 800 local px the HUD still holds one row and the larger reserve runs
      conservative, and the short-window corners fit structurally */
   --hud-reserve: 150px;
@@ -1003,8 +1003,8 @@ button:focus-visible {
    container puts the HUD, cloth, and timer under one breakpoint */
 /* the wrapped HUD is ~44px taller than one row; an element is never its own
    query container, so the reserve cannot key on the game container — the
-   #app container at 800px is the practical proxy for the 630px wrap. From
-   631 to 800 local px the HUD still holds one row and the larger reserve
+   #app container at 800px is the practical proxy for the 680px wrap. From
+   681 to 800 local px the HUD still holds one row and the larger reserve
    runs conservative, and the short-window corners fit structurally */
 @container (max-width: 800px) {
   .game-screen {
@@ -1046,13 +1046,15 @@ button:focus-visible {
 
 /* the actions' own line, once the row truly cannot hold them. The HUD exit
    relabels to "Results" when the game is over — the row's widest state — so
-   the breakpoint keys on that content width: Undo and Hint group at the
-   left, under the mode and seed, End alone at the right under the score, one
-   vertical seam on each side, and no band where End sits left. The cost is
-   disclosed: while a game is live (the narrower "End" label) the row may
-   split with ~20-40px of spare in the band just above the playing wrap
-   point */
-@container game (max-width: 630px) {
+   680px keys the split on the widest floored-font row (viewports <=937.5px,
+   where CLASSIC + a 6-char seed up to WWWWWW in proportional Nunito +
+   170/170 + Undo/Hint quotas + Results measures 678.9px): Undo and Hint
+   group at the left under the mode and seed, End alone at the right under
+   the score. Narrower seeds, shorter labels, or lower scores may split with
+   spare space on row 1 above their own wrap point. Under App size zoom > 100%
+   on wide viewports the vw font clamps rise above their floors (up to
+   765.3px capped), so a wide seed there can still wrap before the split */
+@container game (max-width: 680px) {
   .hud-actions {
     flex-basis: 100%;
   }
@@ -1345,39 +1347,28 @@ html[data-motion='reduce'] .hint-ants rect {
   height: 100%;
 }
 
-/* optical center sits below the geometric center, clear of the stem and top
-   indentation, matching the board digit's downward nudge */
+/* single score numeral centers between the apple's top notch (y = 27%) and
+   bottom notch (y = 82%), so margin-top: 9% seats its center at y = 54.5% */
 .overlay-medal-lockup {
   position: relative;
   display: flex;
-  align-items: baseline;
+  align-items: center;
   justify-content: center;
-  gap: 3px;
-  margin-top: 10%;
+  margin-top: 9%;
   font-variant-numeric: tabular-nums;
   line-height: 1;
   white-space: nowrap;
 }
 
-/* cqi tracks the medallion's own width, so the lockup scales with the apple
+/* cqi tracks the medallion's own width, so the numeral scales with the apple
    even when the panel yields below its 20rem floor at high zoom */
 .overlay-medal-n {
   font-family: 'Baloo 2', 'Nunito', system-ui, sans-serif;
   font-weight: 800;
-  font-size: clamp(1rem, 24cqi, 3.3rem);
+  font-size: clamp(1.5rem, 29cqi, 4rem);
+  line-height: 0.95;
   color: #fff;
   text-shadow: var(--digit-shadow);
-}
-
-.overlay-medal-of {
-  font-size: clamp(0.5rem, 9.5cqi, 1.05rem);
-  font-weight: 800;
-  color: rgba(255, 233, 184, 0.95);
-  text-shadow: 0 1px 0 rgba(122, 14, 5, 0.45);
-}
-
-html[data-colors='light'] .overlay-medal-of {
-  text-shadow: none;
 }
 
 .overlay-meta {

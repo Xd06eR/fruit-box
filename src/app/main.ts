@@ -1065,7 +1065,7 @@ function finish(): void {
   lockup.append(
     el('span', 'visually-hidden', 'Score '),
     el('span', 'overlay-medal-n', String(summary.score)),
-    el('span', 'overlay-medal-of', `/ ${summary.totalCells}`),
+    el('span', 'visually-hidden', ` of ${summary.totalCells}`),
   )
   medallion.append(lockup)
   panel.append(medallion)
