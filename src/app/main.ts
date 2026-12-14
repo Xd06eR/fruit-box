@@ -24,6 +24,8 @@ import { BoardView } from './boardView'
 import { HELP_SCENES } from './helpScenes'
 import type { HelpSceneSpec } from './helpScenes'
 import { createHudSync } from './hudSync'
+import { buildEndSummary } from './endSummary'
+import { createOverlayMotion } from './overlayMotion'
 import { playClear, playClick, playInvalid } from './sound'
 import { matchResultPath, shareResultLink } from './shareLink'
 import { getSettings, initSettings, motionReduced, updateSettings, ZOOM_LEVELS } from './settings'
@@ -56,6 +58,7 @@ let replayBoard: Board | null = null
 let rafId = 0
 let lastTimestamp = 0
 let currentDigits = ''
+const overlayMotion = createOverlayMotion({ reduced: motionReduced })
 
 function el(tag: string, className?: string, text?: string): HTMLElement {
   const node = document.createElement(tag)
@@ -581,6 +584,15 @@ function diceIcon(): SVGElement {
   )
 }
 
+function clockIcon(): SVGElement {
+  const svg = svgPart('svg', { class: 'overlay-chip-icon', viewBox: '0 0 24 24', 'aria-hidden': 'true' })
+  svg.append(
+    svgPart('circle', { cx: '12', cy: '12', r: '8.5', ...STROKE }),
+    stroke('M12 7.5V12l3 2'),
+  )
+  return svg
+}
+
 function lightbulbIcon(): SVGElement {
   return icon(
     stroke('M12 3.8a6 6 0 0 0-3.4 10.9c.7.5 1.1 1.2 1.2 2h4.4c.1-.8.5-1.5 1.2-2A6 6 0 0 0 12 3.8Z'),
@@ -928,7 +940,7 @@ function renderHud(mode: Mode): HTMLElement {
       // the same top-right button is the way back to the results once the game is over
       const overlay = document.querySelector<HTMLElement>('.overlay')
       if (overlay) {
-        overlay.hidden = false
+        overlayMotion.open(overlay)
         overlay.querySelector<HTMLElement>('.overlay-again')?.focus()
       }
       return
@@ -1027,19 +1039,37 @@ function finish(): void {
   const overlay = document.querySelector<HTMLElement>('.overlay')
   if (!overlay) return
   overlay.replaceChildren()
+  const summary = buildEndSummary(game, isNewBest, TOTAL_CELLS)
+  overlay.setAttribute('aria-label', summary.title)
   const panel = el('div', 'overlay-panel')
 
   const close = btn('share-btn overlay-close', '✕')
   close.setAttribute('aria-label', 'Close')
   panel.append(close)
 
-  const perfect = game.applesCleared === TOTAL_CELLS
-  const title = perfect ? 'Perfect!' : game.stuck ? 'No moves left' : 'Game over'
-  overlay.setAttribute('aria-label', title)
-  panel.append(el('h2', 'overlay-title', title))
-  panel.append(el('p', 'overlay-score', `Score ${game.score}/${TOTAL_CELLS}`))
-  if (game.seed) panel.append(el('p', 'overlay-seed', `Seed: ${game.seed}`))
-  if (isNewBest && game.score > 0) panel.append(el('p', 'overlay-best', 'New best!'))
+  // same #apple symbol and digit shadow token as the board, so every Display
+  // mode re-skins the medallion identically to the apples behind it
+  const medallion = el('div', 'overlay-medallion')
+  medallion.append(appleArtwork())
+  const lockup = el('div', 'overlay-medal-lockup')
+  lockup.append(
+    el('span', 'visually-hidden', 'Score '),
+    el('span', 'overlay-medal-n', String(summary.score)),
+    el('span', 'overlay-medal-of', `/ ${summary.totalCells}`),
+  )
+  medallion.append(lockup)
+  panel.append(medallion)
+  panel.append(el('h2', 'overlay-title', summary.title))
+
+  if (summary.chips.length > 0) {
+    const meta = el('div', 'overlay-meta')
+    for (const chip of summary.chips) {
+      const pill = el('span', `overlay-chip overlay-chip-${chip.kind}`, chip.label)
+      if (chip.kind === 'time') pill.prepend(clockIcon())
+      meta.append(pill)
+    }
+    panel.append(meta)
+  }
 
   const again = btn('overlay-again', 'Play again')
   again.prepend(againIcon())
@@ -1068,6 +1098,8 @@ function finish(): void {
   reveal.setAttribute('aria-pressed', 'false')
   reveal.append(lightbulbIcon())
   reveal.addEventListener('click', () => {
+    // ignore presses during the exit fade so a double-click cannot undo the reveal
+    if (!overlay.classList.contains('is-open')) return
     const on = reveal.getAttribute('aria-pressed') === 'true'
     if (on) {
       playClick()
@@ -1078,7 +1110,7 @@ function finish(): void {
     view?.showReveal(boxes)
     reveal.setAttribute('aria-pressed', 'true')
     // reveal = view board + marks: the overlay gets out of the way
-    overlay.hidden = true
+    overlayMotion.close(overlay, () => {})
   })
 
   const menu = btn('share-btn overlay-menu')
@@ -1093,8 +1125,9 @@ function finish(): void {
   // clearing them is the Reveal toggle's job
   close.addEventListener('click', () => {
     playClick()
-    overlay.hidden = true
-    document.querySelector<HTMLElement>('.hud-end')?.focus()
+    overlayMotion.close(overlay, () => {
+      document.querySelector<HTMLElement>('.hud-end')?.focus()
+    })
   })
 
   const pair = el('div', 'overlay-pair')
@@ -1103,7 +1136,7 @@ function finish(): void {
   icons.append(share, reveal, menu)
   panel.append(pair, icons)
   overlay.append(panel)
-  overlay.hidden = false
+  overlayMotion.open(overlay)
   again.focus()
 }
 

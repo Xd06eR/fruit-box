@@ -43,6 +43,9 @@
   --leaf-lo: #4f9b26;
   --leaf-line: #3f7d1d;
   --stem: #7c4a22;
+  --digit-shadow:
+    0 2px 0 rgba(122, 14, 5, 0.6),
+    0 0 4px rgba(122, 14, 5, 0.5);
   --zoom: 1;
   --space-1: 0.4rem;
   --space-2: 0.75rem;
@@ -89,6 +92,7 @@ html[data-colors='light'] {
   --leaf-lo: #7fbc63;
   --leaf-line: #5e9440;
   --stem: #a5754a;
+  --digit-shadow: none;
 }
 
 /* Settings: High contrast — maximum-strength separation: near-black text and
@@ -110,17 +114,9 @@ html[data-colors='high'] {
   --stem: #46280e;
   --band-fill: rgba(255, 200, 40, 0.62);
   --band-fill-sum10: rgba(232, 44, 37, 0.75);
-}
-
-html[data-colors='high'] .num {
-  text-shadow:
+  --digit-shadow:
     0 2px 0 rgba(0, 0, 0, 0.95),
     0 0 6px rgba(0, 0, 0, 0.9);
-}
-
-/* Settings: Light colors drops the digit's dark-red legibility shadow */
-html[data-colors='light'] .num {
-  text-shadow: none;
 }
 
 * {
@@ -1127,9 +1123,7 @@ button:focus-visible {
   font-size: 46cqw;
   line-height: 1;
   color: #fff;
-  text-shadow:
-    0 2px 0 rgba(122, 14, 5, 0.6),
-    0 0 4px rgba(122, 14, 5, 0.5);
+  text-shadow: var(--digit-shadow);
   pointer-events: none;
   transform: translateY(3%);
 }
@@ -1247,7 +1241,7 @@ html[data-motion='reduce'] .hint-ants rect {
   display: flex;
   align-items: center;
   justify-content: center;
-  background: rgba(74, 42, 16, 0.5);
+  background: rgba(74, 42, 16, 0.3);
   z-index: 10;
 }
 
@@ -1271,7 +1265,17 @@ html[data-motion='reduce'] .hint-ants rect {
    still-modal size while the floors keep the 44px tap target */
 .game-screen .overlay-panel {
   position: relative;
-  padding: clamp(16px, 1.9cqw, 24px);
+  align-items: center;
+  text-align: center;
+  border-width: 2px;
+  box-shadow:
+    0 4px 0 var(--wood-edge),
+    0 16px 32px rgba(96, 54, 16, 0.2),
+    inset 0 2px 0 #fff;
+  /* top padding seats the title ~10px below the 44% medallion's visual chin
+     (0.39 × 44% panel width of overhang below the border); percentage padding
+     would resolve against the viewport, so it tracks the panel in cqw */
+  padding: clamp(68px, 8.6cqw, 106px) clamp(14px, 1.6cqw, 20px) clamp(12px, 1.5cqw, 18px);
   gap: clamp(10px, 1.2cqw, 15px);
   /* below the 20rem floor the clamp yields to the viewport, so sub-320px
      windows wrap the pair's labels instead of clipping the panel */
@@ -1313,30 +1317,114 @@ html[data-motion='reduce'] .hint-ants rect {
 }
 
 .game-screen .overlay-title {
-  font-size: clamp(1.5rem, 2.4cqw, 1.85rem);
+  font-size: clamp(1.6rem, 2.6cqw, 2rem);
+  line-height: 1.15;
+  text-wrap: balance;
 }
 
-.overlay-score,
-.overlay-best {
-  margin: 0;
-  font-weight: 800;
+.overlay-medallion {
+  position: absolute;
+  top: 0;
+  left: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 44%;
+  aspect-ratio: 1;
+  container-type: inline-size;
+  transform: translate(-50%, -50%);
+  filter: drop-shadow(0 3px 3px rgba(80, 35, 10, 0.28));
 }
 
-.overlay-seed {
-  margin: 0;
+.overlay-medallion > .apple {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+/* optical center sits below the geometric center, clear of the stem and top
+   indentation, matching the board digit's downward nudge */
+.overlay-medal-lockup {
+  position: relative;
+  display: flex;
+  align-items: baseline;
+  justify-content: center;
+  gap: 3px;
+  margin-top: 10%;
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+  white-space: nowrap;
+}
+
+/* cqi tracks the medallion's own width, so the lockup scales with the apple
+   even when the panel yields below its 20rem floor at high zoom */
+.overlay-medal-n {
+  font-family: 'Baloo 2', 'Nunito', system-ui, sans-serif;
   font-weight: 800;
-  letter-spacing: 0.1em;
+  font-size: clamp(1rem, 24cqi, 3.3rem);
+  color: #fff;
+  text-shadow: var(--digit-shadow);
+}
+
+.overlay-medal-of {
+  font-size: clamp(0.5rem, 9.5cqi, 1.05rem);
+  font-weight: 800;
+  color: rgba(255, 233, 184, 0.95);
+  text-shadow: 0 1px 0 rgba(122, 14, 5, 0.45);
+}
+
+html[data-colors='light'] .overlay-medal-of {
+  text-shadow: none;
+}
+
+.overlay-meta {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: clamp(5px, 0.6cqw, 8px);
+}
+
+.overlay-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 3px 10px;
+  border: 1px solid rgba(92, 54, 23, 0.22);
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.65);
   color: var(--muted);
+  font-size: clamp(0.8rem, 1.5cqw, 0.95rem);
+  font-weight: 800;
+  line-height: 1.2;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
 }
 
-.overlay-best {
+.overlay-chip-time {
+  gap: 5px;
+  color: var(--ink);
+  background: rgba(255, 255, 255, 0.85);
+  border-color: rgba(92, 54, 23, 0.28);
+}
+
+.overlay-chip-icon {
+  width: 1em;
+  height: 1em;
+  /* round shapes need slight baseline overshoot to sit naturally beside Nunito */
+  transform: translateY(0.02em);
+}
+
+.overlay-chip-seed {
+  letter-spacing: 0.08em;
+  color: var(--ink);
+  background: rgba(255, 255, 255, 0.8);
+}
+
+.overlay-chip-best {
   color: var(--warn);
-}
-
-.game-screen .overlay-score,
-.game-screen .overlay-best,
-.game-screen .overlay-seed {
-  font-size: clamp(0.95rem, 1.7cqw, 1.05rem);
+  border-color: rgba(217, 72, 31, 0.35);
+  background: rgba(217, 72, 31, 0.08);
 }
 
 .game-screen .overlay-panel button {
@@ -1371,6 +1459,63 @@ html[data-motion='reduce'] .hint-ants rect {
 
 .overlay-pair button {
   flex: 1;
+}
+
+/* specificity (0,2,0) stays below button:active:not(:disabled) (0,2,1) so the
+   primary button keeps the global physical press collapse */
+.overlay-panel .overlay-again {
+  color: #ffe9b8;
+  background: linear-gradient(180deg, var(--wood-hi) 0%, var(--wood) 58%, var(--wood-lo) 100%);
+  box-shadow:
+    0 4px 0 var(--wood-edge),
+    inset 0 2px 0 rgba(255, 255, 255, 0.35);
+}
+
+.game-screen .overlay-pair {
+  width: 100%;
+}
+
+/* closed-state transitions are the exit: shorter and quieter than the
+   entrance, and their 220ms duration matches overlayMotion.ts's default
+   exitMs. Driving .is-open with transitions lets mid-flight reversals
+   retarget from the current interpolated frame without jumping */
+.game-screen .overlay {
+  opacity: 0;
+  transition: opacity 220ms var(--ease-out);
+}
+
+.game-screen .overlay-panel {
+  opacity: 0;
+  transform: translateY(-32px);
+  transition:
+    opacity 220ms var(--ease-out),
+    transform 220ms var(--ease-out);
+}
+
+.game-screen .overlay-medallion {
+  opacity: 0;
+  scale: 0.85;
+  transition:
+    opacity 200ms var(--ease-out),
+    scale 200ms var(--ease-out);
+}
+
+.game-screen .overlay.is-open {
+  opacity: 1;
+  transition-duration: 180ms;
+}
+
+.game-screen .overlay.is-open .overlay-panel {
+  opacity: 1;
+  transform: translateY(0);
+  transition-duration: 380ms;
+}
+
+.game-screen .overlay.is-open .overlay-medallion {
+  opacity: 1;
+  scale: 1;
+  transition-duration: 440ms;
+  transition-delay: 40ms;
 }
 
 /* the ring's arrowhead carries its visual mass up top, so it sits 1px low
@@ -1834,4 +1979,10 @@ html[data-motion='reduce'] .menu-row {
 
 html[data-motion='reduce'] .toast {
   animation: none;
+}
+
+html[data-motion='reduce'] .game-screen .overlay,
+html[data-motion='reduce'] .game-screen .overlay-panel,
+html[data-motion='reduce'] .game-screen .overlay-medallion {
+  transition: none;
 }
