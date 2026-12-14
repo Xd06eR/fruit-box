@@ -1,4 +1,4 @@
-# 0006 — Share payload is bit-packed into a fixed 144-char code
+# 0006 — Share payload is bit-packed into a base64url code
 
 **Status:** accepted
 
@@ -9,3 +9,5 @@
 **Considered options.** Plain JSON + base64url (rejected: several hundred chars per link); a short ID backed by server-side storage (rejected: it reintroduces the backend the design rules out).
 
 **Consequences.** The wire format is frozen by every link already shared, so a golden-vector test pins it and both ends validate at the boundary. Fixed-length codes make truncation detectable (a wrong-length code is rejected outright).
+
+**Amendment.** ADR-0112 keeps the 860-bit prefix and 108-byte (144-char) layout byte-identical and appends an optional 2-byte big-endian `timeTenths` trailer at bytes 108–109 on timed perfect shares, producing 110-byte codes encoded unpadded at 147 chars (148 with one trailing `=`). Decoding accepts 144, 147, and 148 chars and rejects other lengths: the fixed-length format now spans 144, 147, and 148 chars, while wrong-length rejection rejects codes outside those three lengths; the frozen prefix, golden vector, and zod boundary validation stand ([sharing.md §Share payload](../design/sharing.md#share-payload)).
