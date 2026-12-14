@@ -26,7 +26,7 @@ export interface GameState {
   score: number
   applesCleared: number
   timeLeft: number | null
-  // total seconds ever granted this game (limit + refunds): the timer track's scale
+  // total milliseconds ever granted this game (limit + refunds): the timer track's scale
   timeGranted: number | null
   status: 'playing' | 'over'
   stuck: boolean
@@ -116,8 +116,9 @@ function applySelection(state: GameState, rect: Rect): { state: GameState; event
   for (let r = rect.r1; r <= rect.r2; r++) {
     for (let c = rect.c1; c <= rect.c2; c++) {
       const index = r * cols + c
-      if (nextCells[index] !== null) {
-        captured.push({ index, digit: nextCells[index]! })
+      const digit = nextCells[index]
+      if (digit !== null) {
+        captured.push({ index, digit })
         nextCells[index] = null
       }
     }

@@ -4,7 +4,7 @@ import { createRequire } from 'node:module'
 import * as resvgWasm from '@resvg/resvg-wasm'
 import satoriRender, { init as initSatori } from 'satori/standalone'
 
-import type { SharePayload } from '../src/features/records'
+import type { SharePayload } from '../src/features/records/shareCode.js'
 
 import { appleSvgImage, buildCardElement, OG_HEIGHT, OG_WIDTH, setAppleRasterizer } from './ogCard.js'
 import { loadFonts } from './ogFonts.js'

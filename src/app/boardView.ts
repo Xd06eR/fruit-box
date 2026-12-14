@@ -8,7 +8,7 @@ import { createTimerFill } from './timerFill'
 
 const SVG_NS = 'http://www.w3.org/2000/svg'
 
-export interface BoardViewOptions {
+interface BoardViewOptions {
   interactive?: boolean
   timer?: boolean
 }

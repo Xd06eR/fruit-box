@@ -189,7 +189,7 @@ describe('site favicon', () => {
     expect(resultHtml).toContain(svgLink)
   })
 
-  it('ships a Variant B favicon.svg matching the in-game #apple paths and a 32x32 PNG fallback', async () => {
+  it('ships the favicon.svg matching the in-game #apple paths and a 32x32 PNG fallback', async () => {
     const shell = await readFile(new URL('../index.html', import.meta.url), 'utf8')
     const svg = await readFile(new URL('../public/favicon.svg', import.meta.url), 'utf8')
     const png = await readFile(new URL('../public/favicon-32.png', import.meta.url))

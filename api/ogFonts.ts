@@ -1,7 +1,7 @@
 import { BALOO2_EXTRABOLD_TTF } from './baloo2ExtraBold.js'
 import { NUNITO_EXTRABOLD_TTF } from './nunitoExtraBold.js'
 
-export interface OgFont {
+interface OgFont {
   name: string
   data: ArrayBuffer
   weight: 100 | 200 | 300 | 400 | 500 | 600 | 700 | 800 | 900

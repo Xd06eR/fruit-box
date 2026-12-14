@@ -1,28 +1,28 @@
 // Synchronizes the game HUD from a plain state snapshot, writing only the
 // nodes whose inputs changed. The rAF timer loop calls this every frame, so
 // unchanged fields must not touch textContent, disabled, or ARIA attributes.
-export interface HudTextNode {
+interface HudTextNode {
   textContent: string | null
 }
 
-export interface HudRoleNode {
+interface HudRoleNode {
   setAttribute(name: string, value: string): void
 }
 
-export interface HudQuotaSlot {
+interface HudQuotaSlot {
   textContent: string | null
   classList: {
     toggle(token: string, force: boolean): void
   }
 }
 
-export interface HudActionNode {
+interface HudActionNode {
   disabled: boolean
   setAttribute(name: string, value: string): void
   querySelector(selector: string): HudQuotaSlot | null
 }
 
-export interface HudSyncNodes {
+interface HudSyncNodes {
   scoreChip: HudRoleNode
   scoreNum: HudTextNode
   undo: HudActionNode

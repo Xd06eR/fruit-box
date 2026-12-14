@@ -17,13 +17,13 @@ const SPIN_BASE_DEG = 34
 const SPIN_ANCHOR = 50
 const SPIN_EXPONENT = 0.5
 
-export interface ThrowSample {
+interface ThrowSample {
   h: number
   vy: number
   vx: number
 }
 
-export interface ThrowFlight {
+interface ThrowFlight {
   frames: Keyframe[]
   duration: number
 }

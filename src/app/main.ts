@@ -43,10 +43,6 @@ import { sampleDirections, sampleThrow } from './throw'
 const STORAGE_KEY = 'fruit-box.records.v1'
 const TOTAL_CELLS = BOARD_ROWS * BOARD_COLS
 const SVG_NS = 'http://www.w3.org/2000/svg'
-const MODE_TIME_LIMIT: Partial<Record<Mode, number>> = {
-  classic: 120_000,
-  blitz: 60_000,
-}
 
 const appRoot = document.getElementById('app')
 if (!appRoot) throw new Error('missing #app root')
@@ -914,7 +910,7 @@ function startGame(mode: Mode, options: { seed?: string; board?: Board } = {}): 
 
   view?.destroy()
   view = new BoardView(boardHost, game.board, commit, {
-    timer: MODE_TIME_LIMIT[mode] !== undefined,
+    timer: game.timeLeft !== null,
   })
   updateHud()
   // a board that opens with no move raises the stuck alert at once

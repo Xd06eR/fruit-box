@@ -1,4 +1,4 @@
-export interface OverlayMotionTarget {
+interface OverlayMotionTarget {
   hidden: boolean | string
   readonly offsetWidth: number
   classList: {
@@ -7,7 +7,7 @@ export interface OverlayMotionTarget {
   }
 }
 
-export interface OverlayMotionOptions {
+interface OverlayMotionOptions {
   reduced: () => boolean
   exitMs?: number
   setTimer?: (fn: () => void, ms: number) => number

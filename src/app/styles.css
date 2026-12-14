@@ -24,7 +24,6 @@
   --ink: #5b3a1e;
   /* WCAG AA 4.5:1 floor for small hint text on the darkest paper gradient stop (#ffe4b0) */
   --muted: #82623e;
-  --sel: #ffea00;
   --cyan: #06b6d4;
   --band-w: 2px;
   --band-radius: 4px;
@@ -415,11 +414,11 @@ button:focus-visible {
   transition: transform var(--duration-fast) var(--ease-out);
 }
 
-/* a latched chip rides beside the mode name and the user ruled it stays on
-   that line; when the rows' own column runs narrow — the wide layout's right
-   column at mid-size windows, or any narrow layout — the row tightens:
-   slimmer share button and Play pill, narrower gaps, before the chip may
-   wrap below the name */
+/* a latched chip rides beside the mode name and never leaves the name's
+   line (ADR-0068); when the rows' own column runs narrow — the wide layout's
+   right column at mid-size windows, or any narrow layout — the row tightens:
+   slimmer share button and Play pill, narrower gaps, so the chip stays on
+   the name's line */
 @container rows (max-width: 420px) {
   .menu-row {
     gap: 8px;
@@ -569,8 +568,8 @@ button:focus-visible {
 /* the footer is display: contents into the menu grid: its children are grid
    items and would stretch to the tallest row companion — at mid-size windows
    the pills wrap onto two lines and would drag the seed card's controls to
-   match; the card keeps its own height (ADR-0051's pills clause, extended to
-   the card) while the pills ride centered against it */
+   match; neither card nor pills stretch (ADR-0057): the card keeps its own
+   height while the pills ride centered against it */
 .menu-footer > * {
   align-self: start;
 }
@@ -1293,17 +1292,18 @@ html[data-motion='reduce'] .hint-ants rect {
   color: var(--wood);
 }
 
-/* the first-run prompt tracks the screen like the result menu — the user's
-   ruling. Its title mirrors the end overlay title's clamp, resolved against
-   #app (the prompt is #app's direct child); the panel and its buttons take
-   the end overlay's scoped clamps, so the two dialogs read as one design */
+/* the first-run prompt sizes with its screen like the result menu (ADR-0069):
+   its title, panel, and button clamps resolve against #app (the prompt is
+   #app's direct child) rather than the game container; it keeps its own
+   thicker panel and shares the button clamps and gap with the end overlay so
+   the two dialogs read as one design */
 #app > .overlay .overlay-title {
   font-size: clamp(1.5rem, 2.4cqw, 1.85rem);
 }
 
 #app > .overlay .overlay-panel {
-  /* a smaller coefficient and floor than the result menu's — the user ruled
-    the prompt reads as a thick rectangle, its height-to-width ratio larger */
+  /* a smaller coefficient and floor than the result menu's, so the prompt
+    reads as a thick rectangle with a larger height-to-width ratio (ADR-0069) */
   width: clamp(16rem, 32cqw, 26rem);
   max-width: 100%;
   padding: clamp(16px, 1.9cqw, 24px);
@@ -1313,8 +1313,8 @@ html[data-motion='reduce'] .hint-ants rect {
 #app > .overlay .overlay-panel button {
   min-height: clamp(44px, 4.4cqw, 54px);
   padding: clamp(8px, 0.8cqw, 12px) clamp(12px, 1.5cqw, 16px);
-  /* the 14px floor is the overlays' shared read — 13px under-read against the
-    wood title; the user ruled both dialogs' buttons keep it */
+  /* both dialogs' buttons share the 14px floor (ADR-0069): 13px under-reads
+    against the wood title */
   font-size: clamp(14px, 1.4cqw, 17px);
 }
 
@@ -1432,8 +1432,8 @@ html[data-colors='light'] .overlay-medal-of {
 .game-screen .overlay-panel button {
   min-height: clamp(44px, 4.4cqw, 54px);
   padding: clamp(8px, 0.8cqw, 12px) clamp(12px, 1.5cqw, 16px);
-  /* the 14px floor is the overlays' shared read — 13px under-read against the
-    wood title; the user ruled both dialogs' buttons keep it */
+  /* both dialogs' buttons share the 14px floor (ADR-0069): 13px under-reads
+    against the wood title */
   font-size: clamp(14px, 1.4cqw, 17px);
 }
 

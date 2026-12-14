@@ -3,7 +3,7 @@
 import { formatTimeTenths } from '../src/features/records/clearTime.js'
 import { decodeShareCode, isPerfect, perfectTimeTenths } from '../src/features/records/shareCode.js'
 
-export interface ResultMeta {
+interface ResultMeta {
   title: string
   description: string
   imageAlt: string

@@ -18,10 +18,11 @@ function clearBox(cells: (number | null)[], box: Rect): (number | null)[] {
 }
 
 // bounded backtracking search over public valid boxes: proves a board can be
-// cleared to 170/170 without access to any generator-internal witness. Dial D1
-// intentionally punishes greedy adjacent-pair play, so no fast heuristic solves
-// every seed; full-clear assertions run on pinned reference seeds chosen to
-// exercise every construction branch (re-pin if Dial parameters intentionally change).
+// cleared to 170/170 without access to any generator-internal witness. The
+// pair-chain generator intentionally punishes greedy adjacent-pair play, so no
+// fast heuristic solves every seed; full-clear assertions run on pinned
+// reference seeds chosen to exercise every construction branch (re-pin if the
+// pair-chain parameters intentionally change).
 function findFullClear(board: Board, maxNodes: number): Rect[] | null {
   const dead = new Set<string>()
   let nodes = 0

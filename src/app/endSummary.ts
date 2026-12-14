@@ -1,12 +1,12 @@
 import type { GameState } from '@/features/game'
 import { elapsedTimeTenths, formatTimeTenths } from '@/features/records'
 
-export interface EndChip {
+interface EndChip {
   kind: 'time' | 'seed' | 'best'
   label: string
 }
 
-export interface EndSummary {
+interface EndSummary {
   title: 'Perfect!' | 'No moves left' | 'Game over'
   score: number
   totalCells: number

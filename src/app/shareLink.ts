@@ -1,7 +1,7 @@
 import { encodeShareCode } from '@/features/records'
 import type { SharePayload } from '@/features/records'
 
-export function resultUrl(payload: SharePayload): string {
+function resultUrl(payload: SharePayload): string {
   return `${location.origin}/r/${encodeShareCode(payload)}`
 }
 
