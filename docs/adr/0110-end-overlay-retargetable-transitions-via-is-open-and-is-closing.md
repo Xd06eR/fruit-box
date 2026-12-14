@@ -1,0 +1,11 @@
+# 0110 — The end overlay drives retargetable motion through `.is-open` and `.is-closing`
+
+**Status:** accepted
+
+**Context.** The end overlay first appeared and disappeared instantly. A first `@keyframes` pass used a 160ms / 8px exit that read as a plain fade and jumped back to full opacity when closed mid-entrance or teleported when reopened mid-exit; collapsing exit onto the single pre-open base state to fix retargeting then lost the approved +14px / 0.9 exit settle. Asynchronous dismissal also let a second click on Reveal during the exit fade clear the marks it had just drawn, and let a pending hide callback steal focus onto a newly started game.
+
+**Decision.** Drive `.is-open` (open target and entrance timing) and `.is-closing` (exit target and exit timing) with CSS transitions over a pre-open base state on `.game-screen .overlay`, its panel, and its medallion: entry scrim 180ms, panel `translateY(-32px)` 380ms, medallion `scale(0.85)` 440ms with 40ms delay; exit scrim 220ms, panel `translateY(14px)` 220ms, medallion `scale(0.9)` 200ms, all on `--ease-out`. `overlayMotion.ts` commits one pre-open frame (`offsetWidth`) on unhide, swaps `.is-open` for `.is-closing` on close, cancels pending hides on reopen, hides 220ms after close and removes `.is-closing`, and hides synchronously under Reduced motion; Reveal ignores presses once `.is-open` is removed, and the × close callback refocuses Results only while the game is still over and the overlay is still mounted. Canonical spec: [DESIGN.md §Motion](../../DESIGN.md#motion), [game.md §End of game](../design/game.md#end-of-game).
+
+**Considered options.** Swapping `@keyframes` (rejected: the new animation's implicit `from` reads the un-animated base style, flashing mid-flight). A single base closed state without `.is-closing` (rejected: forces the exit to retrace `-32px` / `0.85` rather than settling down). Instant hide (rejected: no dismissal feedback). A 160ms / 8px exit (rejected: imperceptible as motion). Game Saien's 30-tick click gate (rejected: blocks immediate dismissal). Guarding Reveal on `hidden` (rejected: `hidden` stays false until the 220ms exit ends).
+
+**Consequences.** `overlayMotion.ts`'s default `exitMs = 220` is coupled to the CSS `.is-closing` 220ms transition. Reopening via Results retargets from the current frame.

@@ -1,4 +1,4 @@
-# 0065 — The end overlay shows the score only
+# 0065 — The end overlay omits the duplicate apples-cleared stat
 
 **Status:** accepted
 
@@ -9,3 +9,5 @@
 **Considered options.** Keep both figures (rejected: identical numbers side by side read as a bug). Show the apples count instead of the score (rejected: the /170 denominator is the progress signal the player reads).
 
 **Consequences.** None beyond the line itself.
+
+**Amendment.** The stat list gains a timed Perfect! `Time <t>s` chip ahead of the seed and New-best chips (ADR-0109, [game.md §End of game](../design/game.md#end-of-game), [DESIGN.md §Layout](../../DESIGN.md#layout)). What stands: no separate apples-cleared figure appears, because scoring is 1 point per cleared apple; the title is retitled to match.
