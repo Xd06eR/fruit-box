@@ -20,14 +20,17 @@ Requires Node.js ^20.19 or >=22.12 (Vite 8). The dev server (`npm run dev`) runs
 | Path | Role |
 |---|---|
 | `api/` | Vercel serverless functions: result-route meta injection + OG card PNG rendering |
-| `public/fonts/` | self-hosted variable woff2 fonts (SIL OFL) |
+| [docs/adr/](docs/adr/) | decision snapshots |
+| [docs/design/](docs/design/) | canonical system design |
+| [docs/lean/](docs/lean/) | standalone Lean 4 formal models |
+| [docs/board-generation.md](docs/board-generation.md) | board-generation algorithm walkthrough and Lean 4 proof |
+| `public/` | static assets: self-hosted variable woff2 fonts (SIL OFL), favicon, robots.txt |
+| `src/app/` | DOM wiring |
 | `src/features/game/` | board generation, game engine, types |
 | `src/features/records/` | localStorage records, share-code codec, result-payload mapping |
-| `src/app/` | DOM wiring |
-| `index.html` | app shell; defines the apple SVG symbol (`#apple`) |
-| [docs/design/](docs/design/) | canonical system design |
-| [docs/adr/](docs/adr/) | decision snapshots |
+| [CLAUDE.md](CLAUDE.md) | agent rules and repo traps (AGENTS.md symlinks here) |
 | [DESIGN.md](DESIGN.md) | canonical visual design system |
+| `index.html` | app shell; defines the apple SVG symbol (`#apple`) |
 | [OPEN-QUESTIONS.md](OPEN-QUESTIONS.md) | live register of design questions |
 | `vercel.json` | rewrite `/r/:code` → `/api/result?code=:code`; `includeFiles` for the OG renderer's untraced assets |
 

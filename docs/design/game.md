@@ -68,6 +68,7 @@ Fruit Box is a web recreation of [Game Saien's Fruit Box](https://en.gamesaien.c
 - **Blind-sweep check:** when `40 <= open <= 70` and `adj <= 44`, a strategy-free sweep repeatedly clears the valid rectangle with the smallest `(top-left cell index, area)` key until stuck, clearing `bot` apples. A sweep that clears all 170 apples scores strictly below any candidate that misses the opening texture band: the penalty is 1000 for a texture miss, 100000 for `bot = 170`, and `1.2 * max(0, bot - 132)` otherwise.
 - **Candidate score and selection:** `score = 0.4 * randSum + 20 * fulls - 0.8 * abs(open - 54) - 1.5 * max(0, adj - 38) - botPenalty`. Attempt `0` is accepted immediately when `fulls >= 1`, `44 <= open <= 64`, `adj <= 38`, and `bot <= 132`; otherwise attempt `1` runs and the higher-scoring candidate wins (ties keep attempt `0`). Neither construction nor the gate filters on digit histogram or mean.
 - **Runtime and recovery bounds:** generation runs synchronously on the main thread with non-reentrant module scratch tables fully rewritten per call, bounded to at most 2 constructions, 6 rollouts, and 2 blind sweeps. A guaranteed full clear does not make every move order safe: play can still reach a stuck board ([§Stuck handling](#stuck-handling)), where Undo and End are the exits.
+- Algorithm walkthrough, empirical baselines, and the core-only Lean 4 formal model: [Guaranteed full-clear board generation](../board-generation.md).
 
 ## Sound
 
