@@ -9,6 +9,7 @@ const recordEntrySchema = z.object({
   cleared: z.array(z.boolean()).length(BOARD_CELLS),
   digits: z.string().regex(/^[1-9]{170}$/),
   date: z.string().min(1),
+  timeTenths: z.number().int().min(0).max(65_535).optional(),
 })
 
 const recordsSchema = z.object({
@@ -44,8 +45,17 @@ export function updateBest(
   entry: RecordEntry,
 ): Records {
   const current = records[mode]
-  if (current !== undefined && entry.score <= current.score) {
-    return records
+  if (current !== undefined) {
+    if (entry.score < current.score) return records
+    if (entry.score === current.score) {
+      // Only a timed 170/170 can improve on an equal score; a time-less legacy
+      // 170/170 has no baseline to defend, so the first timed clear sets it.
+      const fasterPerfect =
+        entry.score === BOARD_CELLS &&
+        entry.timeTenths !== undefined &&
+        (current.timeTenths === undefined || entry.timeTenths < current.timeTenths)
+      if (!fasterPerfect) return records
+    }
   }
   return { ...records, [mode]: entry }
 }

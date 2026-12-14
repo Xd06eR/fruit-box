@@ -1,6 +1,7 @@
 import { createElement as h, type ReactElement } from 'react'
 
-import { isPerfect, type SharePayload } from '../src/features/records/shareCode.js'
+import { formatTimeTenths } from '../src/features/records/clearTime.js'
+import { isPerfect, perfectTimeTenths, type SharePayload } from '../src/features/records/shareCode.js'
 
 import { DIGIT_PATHS } from './ogDigitPaths.js'
 
@@ -439,6 +440,7 @@ function resultBoard(payload: SharePayload): ReactElement {
 }
 
 function resultCard(payload: SharePayload): ReactElement {
+  const timeTenths = perfectTimeTenths(payload)
   const sublineStyle = {
     fontSize: 25,
     fontWeight: 800,
@@ -489,7 +491,7 @@ function resultCard(payload: SharePayload): ReactElement {
             marginBottom: 'auto',
             display: 'flex',
             flexDirection: 'column',
-            gap: 18,
+            gap: timeTenths === undefined ? 18 : 12,
           },
         },
         h(
@@ -510,6 +512,22 @@ function resultCard(payload: SharePayload): ReactElement {
           ),
           h('span', { style: { fontSize: 30, fontWeight: 800, color: MUTED } }, '/ 170'),
         ),
+        ...(timeTenths !== undefined
+          ? [
+              h(
+                'div',
+                {
+                  style: {
+                    fontSize: 28,
+                    fontWeight: 800,
+                    color: INK,
+                    lineHeight: 1.2,
+                  },
+                },
+                `Time ${formatTimeTenths(timeTenths)}`,
+              ),
+            ]
+          : []),
         isPerfect(payload)
           ? h(
               'div',

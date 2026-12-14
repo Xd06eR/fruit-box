@@ -3,12 +3,13 @@ import { describe, expect, it } from 'vitest'
 import { parseRecords, updateBest } from '@/features/records'
 import type { RecordEntry } from '@/features/records'
 
-function entry(score: number, date = '2026-11-22'): RecordEntry {
+function entry(score: number, date = '2026-11-22', timeTenths?: number): RecordEntry {
   return {
     score,
     cleared: new Array<boolean>(170).fill(false),
     digits: '4831'.repeat(42) + '12',
     date,
+    ...(timeTenths !== undefined ? { timeTenths } : {}),
   }
 }
 
@@ -40,6 +41,38 @@ describe('updateBest', () => {
     expect(updated.zen?.score).toBe(170)
     expect(updated.classic?.score).toBe(50)
   })
+
+  it('replaces a timed 170/170 record when a new 170/170 clear is strictly faster', () => {
+    const first = updateBest({}, 'classic', entry(170, '2026-11-20', 582))
+    const faster = updateBest(first, 'classic', entry(170, '2026-11-21', 473))
+    expect(faster).not.toBe(first)
+    expect(faster.classic?.timeTenths).toBe(473)
+    expect(faster.classic?.date).toBe('2026-11-21')
+  })
+
+  it('keeps the existing 170/170 record when the new clear is slower or ties at the same tenth', () => {
+    const first = updateBest({}, 'blitz', entry(170, '2026-11-20', 473))
+    expect(updateBest(first, 'blitz', entry(170, '2026-11-21', 475))).toBe(first)
+    expect(updateBest(first, 'blitz', entry(170, '2026-11-21', 473))).toBe(first)
+  })
+
+  it('establishes a time baseline when a timed 170/170 beats a legacy record without a time', () => {
+    const legacy = updateBest({}, 'classic', entry(170, '2026-11-20'))
+    const timed = updateBest(legacy, 'classic', entry(170, '2026-11-21', 582))
+    expect(timed).not.toBe(legacy)
+    expect(timed.classic?.timeTenths).toBe(582)
+    expect(timed.classic?.date).toBe('2026-11-21')
+  })
+
+  it('never tie-breaks equal non-perfect scores on time', () => {
+    const first = updateBest({}, 'blitz', entry(142, '2026-11-20', 900))
+    expect(updateBest(first, 'blitz', entry(142, '2026-11-21', 800))).toBe(first)
+  })
+
+  it('keeps an untimed Zen 170/170 record capped once set', () => {
+    const first = updateBest({}, 'zen', entry(170, '2026-11-20'))
+    expect(updateBest(first, 'zen', entry(170, '2026-11-21'))).toBe(first)
+  })
 })
 
 describe('parseRecords', () => {
@@ -63,5 +96,18 @@ describe('parseRecords', () => {
       zen: { score: 'lots', cleared: new Array<boolean>(170).fill(true), date: 'x' },
     })
     expect(Object.keys(parsed).sort()).toEqual(['classic'])
+  })
+
+  it('preserves valid timeTenths and drops only the mode whose timeTenths is invalid', () => {
+    const parsed = parseRecords({
+      classic: entry(170, '2026-11-22', 473),
+      blitz: entry(170, '2026-11-22', -1),
+      zen: entry(170),
+    })
+    expect(parsed.classic?.timeTenths).toBe(473)
+    expect(parsed.blitz).toBeUndefined()
+    expect(parsed.zen?.timeTenths).toBeUndefined()
+    expect(parseRecords({ classic: entry(170, '2026-11-22', 47.5) })).toEqual({})
+    expect(parseRecords({ classic: entry(170, '2026-11-22', 65_536) })).toEqual({})
   })
 })

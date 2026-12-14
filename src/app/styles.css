@@ -485,6 +485,7 @@ button:focus-visible {
 
 .mode-best {
   font-weight: 800;
+  font-variant-numeric: tabular-nums;
 }
 
 /* every surface that can render ∞ shares this stack: Nunito has no ∞ glyph,
@@ -498,7 +499,8 @@ button:focus-visible {
   font-family: 'Nunito', system-ui, sans-serif;
 }
 
-.hint-slot {
+.hint-slot,
+.best-slot {
   white-space: nowrap;
 }
 
@@ -1587,6 +1589,12 @@ html[data-colors='light'] .overlay-medal-of {
     inset 0 2px 0 #fff;
 }
 
+/* the timed-perfect Time chip adds a header row, so its height-fit reserve
+   grows by that row to keep header + board + actions in one viewport */
+.result-card-timed {
+  --result-reserve: 364px;
+}
+
 .result-head {
   display: flex;
   flex-direction: column;
@@ -1634,6 +1642,13 @@ html[data-colors='light'] .overlay-medal-of {
   color: var(--muted);
 }
 
+/* same Time pill as the end overlay, stepped up to hold its own under the
+   larger result score */
+.result-time-chip {
+  padding: 4px 12px;
+  font-size: clamp(0.9rem, 1.8cqw, 1.05rem);
+}
+
 /* the card owns the hard bottom lip; the nested non-interactive board keeps a
    soft seat and lets one-finger swipes scroll the page */
 .result-card .board-host {
@@ -1675,17 +1690,22 @@ html[data-colors='light'] .overlay-medal-of {
     inset 0 2px 0 rgba(255, 255, 255, 0.35);
 }
 
-/* same 641px #app switch and 92cqw width as the menu's single-column layout:
-   natural text-hugging buttons stacked on three centered rows, using the full
-   narrow width for larger apples and a seamless 640px -> 641px transition;
-   sits before .result-card-invalid so the compact invalid card keeps 22rem */
+/* same 641px #app switch and 92cqw width as the menu's single-column layout,
+   using the full narrow width for larger apples and a seamless 640px -> 641px
+   transition; sits before .result-card-invalid so the compact invalid card
+   keeps 22rem */
 @container (max-width: 640px) {
   .result-card {
     width: 92cqw;
     gap: 14px;
     padding: 16px;
   }
+}
 
+/* the three action pills measure 393px side by side; key their stack to the
+   card's own width so height-fitted cards on short, wide PC windows keep one
+   row (stacking adds ~108px and breaks the one-viewport fit) */
+@container (max-width: 400px) {
   .result-actions {
     flex-direction: column;
     width: 100%;

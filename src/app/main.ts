@@ -16,7 +16,15 @@ import {
   BOARD_ROWS,
 } from '@/features/game'
 import type { Board, GameState, Mode, Rect } from '@/features/game'
-import { boardFromPayload, decodeShareCode, parseRecords, payloadFromGame, updateBest } from '@/features/records'
+import {
+  boardFromPayload,
+  decodeShareCode,
+  formatTimeTenths,
+  parseRecords,
+  payloadFromGame,
+  perfectTimeTenths,
+  updateBest,
+} from '@/features/records'
 import type { Records, SharePayload } from '@/features/records'
 
 import { initBoardOrientation } from './boardOrientation'
@@ -522,7 +530,20 @@ function modeHint(slots: readonly [string, string, string]): HTMLElement {
 }
 
 function bestLine(best: ModeRecord | undefined): HTMLElement {
-  return el('span', 'mode-best', best ? `Best ${best.score}/${TOTAL_CELLS}` : 'No record yet')
+  const line = el('span', 'mode-best')
+  if (!best) {
+    line.textContent = 'No record yet'
+    return line
+  }
+  const slots = [`Best ${best.score}/${TOTAL_CELLS}`]
+  if (best.score === TOTAL_CELLS && best.timeTenths !== undefined) {
+    slots.push(formatTimeTenths(best.timeTenths))
+  }
+  slots.forEach((slot, index) => {
+    if (index > 0) line.append(document.createTextNode(' · '))
+    line.append(el('span', 'best-slot', slot))
+  })
+  return line
 }
 
 function appleArtwork(): SVGElement {
@@ -615,7 +636,13 @@ function shareButton(mode: Mode, best: ModeRecord): HTMLButtonElement {
   share.append(shareIcon())
   share.addEventListener('click', (event) => {
     event.stopPropagation()
-    shareResult({ mode, score: best.score, digits: best.digits, cleared: best.cleared })
+    shareResult({
+      mode,
+      score: best.score,
+      digits: best.digits,
+      cleared: best.cleared,
+      ...(best.timeTenths !== undefined ? { timeTenths: best.timeTenths } : {}),
+    })
   })
   return share
 }
@@ -1031,6 +1058,7 @@ function finish(): void {
     cleared: payload.cleared,
     digits: payload.digits,
     date,
+    ...(payload.timeTenths !== undefined ? { timeTenths: payload.timeTenths } : {}),
   })
   const isNewBest = next !== records
   records = next
@@ -1203,6 +1231,8 @@ function renderResult(payload: SharePayload | null): void {
   }
 
   const modeLabel = payload.mode.charAt(0).toUpperCase() + payload.mode.slice(1)
+  const timeTenths = perfectTimeTenths(payload)
+  if (timeTenths !== undefined) card.classList.add('result-card-timed')
   const head = el('div', 'result-head')
   head.append(el('span', 'result-mode', modeLabel))
   const score = el('p', 'result-score')
@@ -1211,6 +1241,15 @@ function renderResult(payload: SharePayload | null): void {
     el('span', 'result-score-of', `/ ${TOTAL_CELLS}`),
   )
   head.append(score)
+  if (timeTenths !== undefined) {
+    const time = el(
+      'span',
+      'overlay-chip overlay-chip-time result-time-chip',
+      `Time ${formatTimeTenths(timeTenths)}`,
+    )
+    time.prepend(clockIcon())
+    head.append(time)
+  }
   card.append(head)
 
   const boardHost = el('div', 'board-host')

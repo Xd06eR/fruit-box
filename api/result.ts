@@ -1,6 +1,7 @@
 // Node ESM on Vercel rejects directory imports, so the codec is imported by
 // file path instead of through the records barrel.
-import { decodeShareCode, isPerfect } from '../src/features/records/shareCode.js'
+import { formatTimeTenths } from '../src/features/records/clearTime.js'
+import { decodeShareCode, isPerfect, perfectTimeTenths } from '../src/features/records/shareCode.js'
 
 export interface ResultMeta {
   title: string
@@ -207,6 +208,17 @@ export function metaFor(code: string | null, origin: string): ResultMeta {
     }
   }
   const label = MODE_LABEL[payload.mode]
+  const timeTenths = perfectTimeTenths(payload)
+  if (timeTenths !== undefined) {
+    const time = formatTimeTenths(timeTenths)
+    return {
+      title: `Fruit Box — ${label} ${payload.score}/170`,
+      description: `I cleared all 170 apples in ${label} in ${time}! Can you do it too?`,
+      imageAlt: `Fruit Box ${label} board with 170 of 170 apples cleared in ${time}`,
+      url: `${origin}/r/${code}`,
+      image: `${origin}/api/og?c=${code}`,
+    }
+  }
   return {
     title: `Fruit Box — ${label} ${payload.score}/170`,
     description: isPerfect(payload)

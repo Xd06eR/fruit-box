@@ -1,4 +1,5 @@
 import type { GameState } from '@/features/game'
+import { elapsedTimeTenths, formatTimeTenths } from '@/features/records'
 
 export interface EndChip {
   kind: 'time' | 'seed' | 'best'
@@ -25,9 +26,9 @@ export function buildEndSummary(
   const perfect = game.applesCleared === totalCells
   const title = perfect ? 'Perfect!' : game.stuck ? 'No moves left' : 'Game over'
   const chips: EndChip[] = []
-  if (perfect && game.timeLeft !== null && game.timeGranted !== null) {
-    const tenths = Math.max(0, Math.floor((game.timeGranted - game.timeLeft) / 100))
-    chips.push({ kind: 'time', label: `Time ${(tenths / 10).toFixed(1)}s` })
+  const tenths = perfect ? elapsedTimeTenths(game.timeGranted, game.timeLeft) : undefined
+  if (tenths !== undefined) {
+    chips.push({ kind: 'time', label: `Time ${formatTimeTenths(tenths)}` })
   }
   if (game.seed !== null) chips.push({ kind: 'seed', label: game.seed })
   if (isNewBest && game.score > 0) chips.push({ kind: 'best', label: 'New best!' })

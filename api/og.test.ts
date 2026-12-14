@@ -173,6 +173,37 @@ describe('buildCardElement', () => {
     expect(leaves.filter((t) => /^[1-9]$/.test(t))).toHaveLength(170)
   })
 
+  it('shows elapsed clear time on a timed perfect card and omits it when time is absent or forged', () => {
+    const allCleared = Array.from({ length: 170 }, () => true)
+    const timed = buildCardElement({ ...PAYLOAD, score: 170, cleared: allCleared, timeTenths: 473 })
+    expect(textLeaves(timed)).toContain('Time 47.3s')
+    const timeLine = findByText(timed, 'Time 47.3s')
+    expect(timeLine?.props.style).toMatchObject({
+      fontSize: 28,
+      fontWeight: 800,
+      color: '#5b3a1e',
+      lineHeight: 1.2,
+    })
+    const timedStack = elementsWithStyle(timed, { marginTop: 'auto', marginBottom: 'auto', gap: 12 })
+    expect(timedStack).toHaveLength(1)
+    const stackChildren = timedStack[0].props.children as StyledElement[]
+    expect(textLeaves(stackChildren[0]).join(' ')).toBe('170 / 170')
+    expect(textLeaves(stackChildren[1]).join(' ')).toBe('Time 47.3s')
+    expect(textLeaves(stackChildren[2]).join(' ')).toBe('Perfect! Can you do it too?')
+
+    const timeLess = buildCardElement({ ...PAYLOAD, score: 170, cleared: allCleared })
+    expect(textLeaves(timeLess).join(' ')).not.toContain('Time ')
+    expect(elementsWithStyle(timeLess, { marginTop: 'auto', marginBottom: 'auto', gap: 18 })).toHaveLength(1)
+
+    const forged = buildCardElement({
+      ...PAYLOAD,
+      score: 170,
+      cleared: Array.from({ length: 170 }, (_, i) => i < 10),
+      timeTenths: 473,
+    })
+    expect(textLeaves(forged).join(' ')).not.toContain('Time ')
+  })
+
   it('keeps live cells and the standard challenge CTA when a crafted payload claims 170 without clearing every cell', () => {
     const forged = {
       ...PAYLOAD,

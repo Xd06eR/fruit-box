@@ -41,16 +41,37 @@ describe('metaFor', () => {
     })
   })
 
+  it('includes elapsed time in perfect description and imageAlt while keeping the uniform title', () => {
+    const timedPerfectCode = encodeShareCode({
+      mode: 'blitz',
+      score: 170,
+      digits: Array.from({ length: 170 }, (_, i) => String((i % 9) + 1)).join(''),
+      cleared: Array.from({ length: 170 }, () => true),
+      timeTenths: 418,
+    })
+    expect(metaFor(timedPerfectCode, 'https://fruit-box.example')).toEqual({
+      title: 'Fruit Box — Blitz 170/170',
+      description: 'I cleared all 170 apples in Blitz in 41.8s! Can you do it too?',
+      imageAlt: 'Fruit Box Blitz board with 170 of 170 apples cleared in 41.8s',
+      url: `https://fruit-box.example/r/${timedPerfectCode}`,
+      image: `https://fruit-box.example/api/og?c=${timedPerfectCode}`,
+    })
+  })
+
   it('does not celebrate a forged 170 score when cells remain uncleared', () => {
     const forgedCode = encodeShareCode({
       mode: 'classic',
       score: 170,
       digits: Array.from({ length: 170 }, (_, i) => String((i % 9) + 1)).join(''),
       cleared: Array.from({ length: 170 }, (_, i) => i < 10),
+      timeTenths: 473,
     })
-    expect(metaFor(forgedCode, 'https://fruit-box.example').description).toBe(
+    const meta = metaFor(forgedCode, 'https://fruit-box.example')
+    expect(forgedCode).toHaveLength(147)
+    expect(meta.description).toBe(
       'I cleared 170 of 170 apples in Classic. Can you clear them all?',
     )
+    expect(meta.imageAlt).toBe('Fruit Box Classic board with 170 of 170 apples cleared')
   })
 
   it('falls back to generic meta for a missing or invalid code', () => {

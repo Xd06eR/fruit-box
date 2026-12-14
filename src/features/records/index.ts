@@ -1,5 +1,6 @@
+export { elapsedTimeTenths, formatTimeTenths } from './clearTime'
 export { parseRecords, updateBest } from './records'
 export type { RecordEntry, Records } from './records'
-export { decodeShareCode, encodeShareCode, isPerfect } from './shareCode'
+export { decodeShareCode, encodeShareCode, isPerfect, perfectTimeTenths } from './shareCode'
 export type { SharePayload } from './shareCode'
 export { boardFromPayload, payloadFromGame } from './sharePayload'
