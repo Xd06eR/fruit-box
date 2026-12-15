@@ -146,8 +146,8 @@ describe('settings sound effects', () => {
     expect(third.getSettings().sfxMuted).toBe(false)
   })
 
-  it('falls back to 100 for out-of-range, fractional, or non-numeric stored sfxVolume', async () => {
-    for (const bad of [-5, 205, 50.5, '80', null, true]) {
+  it('falls back to 100 for off-grid, out-of-range, fractional, or non-numeric stored sfxVolume', async () => {
+    for (const bad of [-5, 205, 83, 199, 50.5, '80', null, true]) {
       vi.resetModules()
       stubDom(new Map([['fruit-box.settings.v1', JSON.stringify({ sfxVolume: bad })]]))
       const settings = await import('./settings')

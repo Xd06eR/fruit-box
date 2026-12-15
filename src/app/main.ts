@@ -832,7 +832,9 @@ function renderSettings(): void {
     volumeSlider.value = String(s.sfxVolume)
     volumeReadout.textContent = off ? 'Off' : `${s.sfxVolume}%`
   }
-  wireButtonSound(muteToggle, () => {
+  // Commits on click (not pointerdown) so a touch scroll or drag-off cancels;
+  // unmuting confirms after the mute gate lifts, while muting goes silent at once
+  muteToggle.addEventListener('click', () => {
     const s = getSettings()
     if (s.sfxMuted || s.sfxVolume === 0) {
       const restored = s.sfxVolume > 0 ? s.sfxVolume : lastAudibleSfxVolume

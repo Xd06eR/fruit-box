@@ -43,9 +43,9 @@ function parseZoom(value: unknown): number {
   return typeof value === 'number' && ZOOM_LEVELS.includes(value) ? value : DEFAULTS.zoom
 }
 
-// off-range or fractional values fall to the default, never clamp or snap
+// off-grid, off-range, or fractional values fall to the default, never clamp or snap
 function parseSfxVolume(value: unknown): number {
-  return typeof value === 'number' && Number.isInteger(value) && value >= 0 && value <= 200
+  return typeof value === 'number' && Number.isInteger(value) && value >= 0 && value <= 200 && value % 5 === 0
     ? value
     : DEFAULTS.sfxVolume
 }
