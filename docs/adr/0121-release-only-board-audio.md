@@ -1,0 +1,11 @@
+# 0121 — Board audio fires only on drag-release verdicts
+
+**Status:** accepted
+
+**Context.** The sum-10 lock tick fired mid-drag on every red-flip edge, adding a high-pitched tick to every drag wiggle, while a real drag released wholly outside the grid (`rect === null`) was silently dropped in `commit` even though it cleared no apples.
+
+**Decision.** Board audio follows a release-only verdict model: dragging across sum 10 turns the band red visually with no sound, and `playSum10Lock` and `BoardView.onSum10Change` are removed. During `playing`, any drag release that clears nothing plays the shared `playInvalid()` knock, whether it encloses cell centers without reaching a valid clear or encloses zero cell centers (`rect === null`); only releases that enclose cell centers without clearing write `Doesn't add up to 10` to the polite live region, while a zero-cell drag release plays the cue without a live-region write. Post-game self-test drags and releases stay silent. Canonical spec: [game.md §Sound](../design/game.md#sound), [game.md §End of game](../design/game.md#end-of-game), [game.md §Non-goals](../design/game.md#non-goals).
+
+**Considered options.** Keeping the rising-edge sum-10 lock tick during drag (rejected: the user found the mid-drag tick unnecessary; the visual red flip and apple edges already confirm sum 10, and release-only verdicts keep the board quieter). Keeping zero-cell drag releases silent as a cancel gesture (rejected: the user ruled that any real drag failing to clear apples, in the margin or outside the board, should play the invalid cue). Splitting the board invalid voice from Share clipboard failure (rejected: ADR-0059's shared gentle failure voice stands, and the shipped `playInvalid()` recipe already serves both).
+
+**Consequences.** `playInvalid()` keeps its exact shipped synthesis ([game.md §Sound](../design/game.md#sound)) and remains shared with Share rejection ([sharing.md §Share payload](../design/sharing.md#share-payload)). The post-game self-test keeps its visual red band with zero audio on drag or release. Amends ADR-0117's mid-drag sum-10 lock clause and its silent-margin-drag Consequences clause. ADR-0031 stands unchanged: its post-game board still turns red at sum 10 and never plays a sound on release. Tap classification at the `BoardView` boundary is decided separately in ADR-0123.
