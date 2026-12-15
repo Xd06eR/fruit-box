@@ -9,3 +9,5 @@
 **Considered options.** Keeping Motion above Display (rejected: Display needs no playback to evaluate, so placing it directly under the stage keeps the live re-skin in view at more zoom levels while Motion still previews on the same stage); keeping the throw-only Reduced hint (rejected: Reduced also stills the hint's march and transitions, and "No animations" mirrors Full's "Play all animations").
 
 **Consequences.** ADR-0030's single shared stage and one-shot Motion preview are unchanged; selecting any Display option still re-skins the stage and the whole app instantly.
+
+**Amendment.** ADR-0119 inserts a Sound fieldset in third position, so Settings orders its fieldsets Display, Motion, Sound, Zoom below the shared showcase, moving Zoom from third to fourth. Display directly below the showcase and Motion previews on the same stage still stand, as do all option-hint copy rulings; placing Sound below Zoom was rejected so the three non-layout-shifting sensory controls stay grouped above the geometry-rescaling Zoom control. Current spec: [DESIGN.md §Settings](../../DESIGN.md#settings); [app.md §Settings screen](../design/app.md#settings-screen).
