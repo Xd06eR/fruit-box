@@ -95,6 +95,75 @@ describe('settings zoom', () => {
   })
 })
 
+describe('settings sound effects', () => {
+  beforeEach(() => {
+    vi.resetModules()
+  })
+
+  afterEach(() => {
+    vi.unstubAllGlobals()
+  })
+
+  it('defaults sfxVolume to 100 and sfxMuted to false when storage is empty or predates them', async () => {
+    stubDom(new Map())
+    const empty = await import('./settings')
+    empty.initSettings()
+    expect(empty.getSettings().sfxVolume).toBe(100)
+    expect(empty.getSettings().sfxMuted).toBe(false)
+
+    vi.resetModules()
+    stubDom(new Map([['fruit-box.settings.v1', JSON.stringify({ motion: 'on', zoom: 125 })]]))
+    const legacy = await import('./settings')
+    legacy.initSettings()
+    expect(legacy.getSettings().sfxVolume).toBe(100)
+    expect(legacy.getSettings().sfxMuted).toBe(false)
+  })
+
+  it('keeps a stored 80 volume as a user choice rather than resetting it to 100', async () => {
+    stubDom(new Map([['fruit-box.settings.v1', JSON.stringify({ sfxVolume: 80 })]]))
+    const settings = await import('./settings')
+    settings.initSettings()
+    expect(settings.getSettings().sfxVolume).toBe(80)
+  })
+
+  it('round-trips sfxVolume and sfxMuted through storage, including 0 and 200', async () => {
+    const storage = new Map<string, string>()
+    stubDom(storage)
+    const first = await import('./settings')
+    first.initSettings()
+    first.updateSettings({ sfxVolume: 200, sfxMuted: true })
+    vi.resetModules()
+    const second = await import('./settings')
+    second.initSettings()
+    expect(second.getSettings().sfxVolume).toBe(200)
+    expect(second.getSettings().sfxMuted).toBe(true)
+
+    second.updateSettings({ sfxVolume: 0, sfxMuted: false })
+    vi.resetModules()
+    const third = await import('./settings')
+    third.initSettings()
+    expect(third.getSettings().sfxVolume).toBe(0)
+    expect(third.getSettings().sfxMuted).toBe(false)
+  })
+
+  it('falls back to 100 for out-of-range, fractional, or non-numeric stored sfxVolume', async () => {
+    for (const bad of [-5, 205, 50.5, '80', null, true]) {
+      vi.resetModules()
+      stubDom(new Map([['fruit-box.settings.v1', JSON.stringify({ sfxVolume: bad })]]))
+      const settings = await import('./settings')
+      settings.initSettings()
+      expect(settings.getSettings().sfxVolume).toBe(100)
+    }
+  })
+
+  it('falls back to false when stored sfxMuted is not a boolean', async () => {
+    stubDom(new Map([['fruit-box.settings.v1', JSON.stringify({ sfxMuted: 'yes' })]]))
+    const settings = await import('./settings')
+    settings.initSettings()
+    expect(settings.getSettings().sfxMuted).toBe(false)
+  })
+})
+
 describe('settings storage failures', () => {
   beforeEach(() => {
     vi.resetModules()
@@ -118,7 +187,14 @@ describe('settings storage failures', () => {
     vi.stubGlobal('document', { documentElement: root, body: { style: { setProperty: () => {} } } })
     const blocked = await import('./settings')
     blocked.initSettings()
-    expect(blocked.getSettings()).toEqual({ motion: 'auto', colors: 'normal', zoom: 100, helpSeen: false })
+    expect(blocked.getSettings()).toEqual({
+      motion: 'auto',
+      colors: 'normal',
+      zoom: 100,
+      helpSeen: false,
+      sfxVolume: 100,
+      sfxMuted: false,
+    })
     expect(root.dataset.motion).toBe('full')
     expect(errorSpy).toHaveBeenCalledTimes(1)
 

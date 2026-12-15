@@ -35,7 +35,16 @@ import type { HelpSceneSpec } from './helpScenes'
 import { createHudSync } from './hudSync'
 import { buildEndSummary } from './endSummary'
 import { createOverlayMotion } from './overlayMotion'
-import { playClear, playClick, playInvalid } from './sound'
+import {
+  playButtonVoice,
+  playClear,
+  playEndStinger,
+  playInvalid,
+  playStuckCue,
+  playSum10Lock,
+  playToolVoice,
+} from './sound'
+import type { EndingKind } from './sound'
 import { matchResultPath, shareResultLink } from './shareLink'
 import { getSettings, initSettings, motionReduced, updateSettings, ZOOM_LEVELS } from './settings'
 import type { Settings } from './settings'
@@ -55,6 +64,8 @@ let hudSync: ReturnType<typeof createHudSync> | null = null
 // the seed latch: a committed code deals that board from every mode entry
 // until cleared; session memory only, a reload resets it
 let latchedSeed: string | null = null
+// last non-zero SFX slider level, so unmuting from 0% restores what the player had
+let lastAudibleSfxVolume = 100
 // a board-override game's opening board, copied at start for the overlay's
 // replay — createGame stores a passed board by reference, so replay keeps
 // its own copy
@@ -73,6 +84,19 @@ function el(tag: string, className?: string, text?: string): HTMLElement {
 
 function btn(className?: string, text?: string): HTMLButtonElement {
   return el('button', className, text) as HTMLButtonElement
+}
+
+// Pointer presses sound on pointerdown (synced with the 3px :active press);
+// keyboard or assistive clicks (detail === 0) sound on click. Release never
+// double-plays, and the action itself still commits on click so drag-off cancels.
+function wireButtonSound(button: HTMLButtonElement, play: () => void): void {
+  button.addEventListener('pointerdown', (event) => {
+    if (event.button !== 0 || button.disabled) return
+    play()
+  })
+  button.addEventListener('click', (event) => {
+    if (event.detail === 0 && !button.disabled) play()
+  })
 }
 
 // The Settings motion preview: a full mini clear on the two showcase apples —
@@ -325,11 +349,11 @@ function toast(message: string, failed = false): void {
 }
 
 function shareResult(payload: SharePayload): void {
-  // Two-argument then: only a clipboard rejection takes the failure path, never
-  // an error thrown while playing the success feedback
+  // Share's click blip confirms the clipboard outcome (ADR-0059), so it plays
+  // on resolve rather than pointerdown; failure plays only the invalid voice
   shareResultLink(payload).then(
     () => {
-      playClick()
+      playButtonVoice('iconBtn')
       toast('Link copied to clipboard')
     },
     (error: unknown) => {
@@ -379,13 +403,17 @@ function renderMenu(): void {
     'aria-label',
     latchedSeed ? `Play Classic with seed ${latchedSeed}` : 'Play Classic',
   )
+  wireButtonSound(disc, () => playButtonVoice('heroDisc'))
   disc.addEventListener('click', (event) => {
     event.stopPropagation()
     startGame('classic', seeded())
   })
   hero.append(disc)
   if (records.classic) hero.append(shareButton('classic', records.classic))
-  hero.addEventListener('click', () => startGame('classic', seeded()))
+  hero.addEventListener('click', () => {
+    playButtonVoice('cardTarget')
+    startGame('classic', seeded())
+  })
   menu.append(hero)
 
   // the other modes stand in thin rows under one label, same click contract
@@ -407,12 +435,16 @@ function renderMenu(): void {
       'aria-label',
       latchedSeed ? `Play ${label} with seed ${latchedSeed}` : `Play ${label}`,
     )
+    wireButtonSound(play, () => playButtonVoice('woodPill'))
     play.addEventListener('click', (event) => {
       event.stopPropagation()
       startGame(mode, seeded())
     })
     row.append(play)
-    row.addEventListener('click', () => startGame(mode, seeded()))
+    row.addEventListener('click', () => {
+      playButtonVoice('cardTarget')
+      startGame(mode, seeded())
+    })
     rows.append(row)
   }
   menu.append(rows)
@@ -428,19 +460,25 @@ function renderMenu(): void {
   seedInput.setAttribute('aria-label', 'Seed code')
   if (latchedSeed) seedInput.value = latchedSeed
   const seedBtn = btn('pill-btn', 'Use seed')
+  const validSeed = () => normalizeSeedCode(seedInput.value).slice(0, 6)
   // committing latches the sanitized code for the mode entries
   const useSeed = () => {
-    const code = normalizeSeedCode(seedInput.value).slice(0, 6)
+    const code = validSeed()
     if (code.length === 0) return
-    playClick()
     latchedSeed = code
     renderMenu()
     document.getElementById('seed-code')?.focus()
   }
+  wireButtonSound(seedBtn, () => {
+    if (validSeed().length > 0) playButtonVoice('woodPill')
+  })
   seedBtn.addEventListener('click', useSeed)
   seedInput.addEventListener('keydown', (e) => {
     if (e.isComposing) return
-    if (e.key === 'Enter') useSeed()
+    if (e.key === 'Enter' && validSeed().length > 0) {
+      playButtonVoice('woodPill')
+      useSeed()
+    }
   })
   // filter to the seed alphabet as characters land; an IME composition is
   // sanitized when it commits, never mid-composition. The length cap runs
@@ -462,8 +500,8 @@ function renderMenu(): void {
   if (latchedSeed) {
     const clear = btn('seed-clear', '✕')
     clear.setAttribute('aria-label', 'Clear seed')
+    wireButtonSound(clear, () => playButtonVoice('iconBtn'))
     clear.addEventListener('click', () => {
-      playClick()
       latchedSeed = null
       renderMenu()
       document.getElementById('seed-code')?.focus()
@@ -473,13 +511,13 @@ function renderMenu(): void {
   footer.append(seedCard)
   const menuActions = el('div', 'menu-pills')
   const helpBtn = btn('ghost-btn', 'How to play')
+  wireButtonSound(helpBtn, () => playButtonVoice('ghostPill'))
   helpBtn.addEventListener('click', () => {
-    playClick()
     renderHelp()
   })
   const settingsBtn = btn('ghost-btn', 'Settings')
+  wireButtonSound(settingsBtn, () => playButtonVoice('ghostPill'))
   settingsBtn.addEventListener('click', () => {
-    playClick()
     renderSettings()
   })
   menuActions.append(helpBtn, settingsBtn)
@@ -611,6 +649,19 @@ function homeIcon(): SVGElement {
   )
 }
 
+function speakerIcon(muted: boolean): SVGElement {
+  const cone = svgPart('path', {
+    d: 'M11 5 6.5 9H3.5v6h3L11 19V5Z',
+    fill: 'currentColor',
+    stroke: 'currentColor',
+    'stroke-width': '1.6',
+    'stroke-linejoin': 'round',
+  })
+  return muted
+    ? icon(cone, stroke('m16 9.5 5 5M21 9.5l-5 5'))
+    : icon(cone, stroke('M15.5 9.2a4 4 0 0 1 0 5.6M18.2 6.6a7.6 7.6 0 0 1 0 10.8'))
+}
+
 function shareButton(mode: Mode, best: ModeRecord): HTMLButtonElement {
   const share = btn('share-btn')
   const label = mode.charAt(0).toUpperCase() + mode.slice(1)
@@ -636,14 +687,14 @@ function buildIntroPrompt(menu: HTMLElement): HTMLElement {
   const panel = el('div', 'overlay-panel')
   panel.append(el('h2', 'overlay-title', 'New to Fruit Box?'))
   const learn = btn('intro-learn', 'How to play')
+  wireButtonSound(learn, () => playButtonVoice('paperBtn'))
   learn.addEventListener('click', () => {
-    playClick()
     updateSettings({ helpSeen: true })
     renderHelp()
   })
   const skip = btn('intro-skip', 'Skip')
+  wireButtonSound(skip, () => playButtonVoice('paperBtn'))
   skip.addEventListener('click', () => {
-    playClick()
     updateSettings({ helpSeen: true })
     menu.inert = false
     overlay.remove()
@@ -703,7 +754,7 @@ function renderSettings(): void {
     let changeFired = false
     radio.addEventListener('change', () => {
       changeFired = true
-      playClick()
+      playButtonVoice('selectRow')
       onPick()
       onPreview?.()
     })
@@ -711,7 +762,7 @@ function renderSettings(): void {
       if (onPreview === undefined) return
       window.setTimeout(() => {
         if (!changeFired) {
-          playClick()
+          playButtonVoice('selectRow')
           onPreview()
         }
         changeFired = false
@@ -756,6 +807,58 @@ function renderSettings(): void {
     )
   }
 
+  // Sound: instant auditory feedback, no layout shift, so it sits with Display
+  // and Motion above Zoom (which rescales page geometry)
+  if (settings.sfxVolume > 0) lastAudibleSfxVolume = settings.sfxVolume
+  const soundGroup = el('fieldset', 'settings-group')
+  soundGroup.append(el('legend', undefined, 'Sound'))
+  const soundRow = el('div', 'settings-sound-row')
+  const muteToggle = btn('share-btn')
+  muteToggle.setAttribute('aria-label', 'Mute sound effects')
+  const volumeSlider = document.createElement('input')
+  volumeSlider.type = 'range'
+  volumeSlider.id = 'sfx-volume'
+  volumeSlider.name = 'sfxVolume'
+  volumeSlider.min = '0'
+  volumeSlider.max = '200'
+  volumeSlider.step = '5'
+  volumeSlider.setAttribute('aria-label', 'Sound effects volume')
+  const volumeReadout = el('span', 'settings-sound-value')
+  const syncSoundRow = () => {
+    const s = getSettings()
+    const off = s.sfxMuted || s.sfxVolume === 0
+    muteToggle.replaceChildren(speakerIcon(off))
+    muteToggle.setAttribute('aria-pressed', String(off))
+    volumeSlider.value = String(s.sfxVolume)
+    volumeReadout.textContent = off ? 'Off' : `${s.sfxVolume}%`
+  }
+  wireButtonSound(muteToggle, () => {
+    const s = getSettings()
+    if (s.sfxMuted || s.sfxVolume === 0) {
+      const restored = s.sfxVolume > 0 ? s.sfxVolume : lastAudibleSfxVolume
+      updateSettings({ sfxMuted: false, sfxVolume: restored })
+      syncSoundRow()
+      playButtonVoice('iconBtn')
+      return
+    }
+    lastAudibleSfxVolume = s.sfxVolume
+    updateSettings({ sfxMuted: true })
+    syncSoundRow()
+  })
+  volumeSlider.value = String(settings.sfxVolume)
+  volumeSlider.addEventListener('input', () => {
+    const level = Number(volumeSlider.value)
+    if (level > 0) lastAudibleSfxVolume = level
+    updateSettings({ sfxVolume: level, sfxMuted: level === 0 })
+    syncSoundRow()
+  })
+  volumeSlider.addEventListener('change', () => {
+    if (!getSettings().sfxMuted) playButtonVoice('selectRow')
+  })
+  syncSoundRow()
+  soundRow.append(muteToggle, volumeSlider, volumeReadout)
+  soundGroup.append(soundRow)
+
   const zoomGroup = el('fieldset', 'settings-group')
   zoomGroup.append(el('legend', undefined, 'Zoom'))
   const zoomRow = el('div', 'settings-choice settings-zoom')
@@ -778,18 +881,18 @@ function renderSettings(): void {
   zoomSelect.value = String(settings.zoom)
   zoomSelect.addEventListener('change', () => {
     updateSettings({ zoom: Number(zoomSelect.value) })
-    playClick()
+    playButtonVoice('selectRow')
   })
   zoomRow.append(zoomText, zoomSelect)
   zoomGroup.append(zoomRow)
 
   const back = btn('settings-back', 'Back')
+  wireButtonSound(back, () => playButtonVoice('paperBtn'))
   back.addEventListener('click', () => {
-    playClick()
     renderMenu()
   })
 
-  screen.append(displayGroup, motionGroup, zoomGroup, back)
+  screen.append(displayGroup, motionGroup, soundGroup, zoomGroup, back)
   app.append(screen)
   title.focus()
 }
@@ -821,8 +924,8 @@ function renderHelp(): void {
   const sceneFigure = (spec: HelpSceneSpec): HTMLElement => {
     const scene = buildHelpScene(spec)
     const replay = btn('help-replay', 'Replay animation')
+    wireButtonSound(replay, () => playButtonVoice('paperBtn'))
     replay.addEventListener('click', () => {
-      playClick()
       scene.play()
     })
     const figure = el('div', 'help-figure')
@@ -857,8 +960,8 @@ function renderHelp(): void {
   )
 
   const back = btn('help-back', 'Back')
+  wireButtonSound(back, () => playButtonVoice('paperBtn'))
   back.addEventListener('click', () => {
-    playClick()
     helpObserver.disconnect()
     updateSettings({ helpSeen: true })
     renderMenu()
@@ -897,6 +1000,9 @@ function startGame(mode: Mode, options: { seed?: string; board?: Board } = {}): 
   view?.destroy()
   view = new BoardView(boardHost, game.board, commit, {
     timer: game.timeLeft !== null,
+    onSum10Change: (sum10) => {
+      if (sum10) playSum10Lock()
+    },
   })
   updateHud()
   // a board that opens with no move raises the stuck alert at once
@@ -918,11 +1024,13 @@ function renderHud(mode: Mode): HTMLElement {
 
   const undo = btn('hud-undo')
   undo.append(document.createTextNode('Undo'), el('span', 'hud-quota'))
+  wireButtonSound(undo, () => {
+    if (game && canUndo(game)) playToolVoice('undo')
+  })
   undo.addEventListener('click', () => {
     if (!game) return
     const result = undoMove(game)
     if (result.event.type !== 'undo') return
-    playClick()
     game = result.state
     view?.setBoard(game.board)
     view?.setHint(hintOnBoard(game))
@@ -932,19 +1040,23 @@ function renderHud(mode: Mode): HTMLElement {
 
   const hint = btn('hud-hint')
   hint.append(document.createTextNode('Hint'), el('span', 'hud-quota'))
+  wireButtonSound(hint, () => {
+    if (game && canHint(game)) playToolVoice('hint')
+  })
   hint.addEventListener('click', () => {
     if (!game || !view) return
-    const { state, hint: rect } = useHint(game)
+    const { state } = useHint(game)
     game = state
     view.setHint(hintOnBoard(game))
-    if (rect) playClick()
     updateHud()
   })
 
   const end = btn('hud-end', 'End')
+  wireButtonSound(end, () => {
+    if (game) playButtonVoice('paperBtn')
+  })
   end.addEventListener('click', () => {
     if (!game) return
-    playClick()
     if (game.status === 'over') {
       // the same top-right button is the way back to the results once the game is over
       const overlay = document.querySelector<HTMLElement>('.overlay')
@@ -1014,6 +1126,7 @@ function showBanner(): void {
   if (!game) return
   const banner = document.querySelector<HTMLElement>('.banner')
   if (!banner) return
+  if (banner.hidden) playStuckCue()
   banner.replaceChildren(el('span', 'banner-text', 'No moves left'))
   // role="alert" announces on unhide — a live-region write here would double-announce
   banner.hidden = false
@@ -1050,11 +1163,15 @@ function finish(): void {
   if (!overlay) return
   overlay.replaceChildren()
   const summary = buildEndSummary(game, isNewBest, TOTAL_CELLS)
+  const endingKind: EndingKind =
+    summary.title === 'Perfect!' ? 'perfect' : summary.title === 'No moves left' ? 'stuck' : 'over'
+  playEndStinger(endingKind, summary.chips.some((chip) => chip.kind === 'best'))
   overlay.setAttribute('aria-label', summary.title)
   const panel = el('div', 'overlay-panel')
 
   const close = btn('share-btn overlay-close', '✕')
   close.setAttribute('aria-label', 'Close')
+  wireButtonSound(close, () => playButtonVoice('iconBtn'))
   panel.append(close)
 
   // same #apple symbol and digit shadow token as the board, so every Display
@@ -1083,12 +1200,14 @@ function finish(): void {
 
   const again = btn('overlay-again', 'Play again')
   again.prepend(againIcon())
+  wireButtonSound(again, () => playButtonVoice('primaryWood'))
   again.addEventListener('click', () => {
     const replay = game?.seed ? { seed: game.seed } : replayBoard ? { board: replayBoard } : {}
     startGame(mode, replay)
   })
   const fresh = btn('overlay-fresh', 'New game')
   fresh.prepend(diceIcon())
+  wireButtonSound(fresh, () => playButtonVoice('paperBtn'))
   fresh.addEventListener('click', () => {
     clearResultUrl()
     startGame(mode)
@@ -1107,12 +1226,14 @@ function finish(): void {
   reveal.setAttribute('aria-label', 'Reveal solution')
   reveal.setAttribute('aria-pressed', 'false')
   reveal.append(lightbulbIcon())
+  wireButtonSound(reveal, () => {
+    if (overlay.classList.contains('is-open')) playButtonVoice('iconBtn')
+  })
   reveal.addEventListener('click', () => {
     // ignore presses during the exit fade so a double-click cannot undo the reveal
     if (!overlay.classList.contains('is-open')) return
     const on = reveal.getAttribute('aria-pressed') === 'true'
     if (on) {
-      playClick()
       view?.clearMarks()
       reveal.setAttribute('aria-pressed', 'false')
       return
@@ -1126,6 +1247,7 @@ function finish(): void {
   const menu = btn('share-btn overlay-menu')
   menu.setAttribute('aria-label', 'Menu')
   menu.append(homeIcon())
+  wireButtonSound(menu, () => playButtonVoice('iconBtn'))
   menu.addEventListener('click', () => {
     clearResultUrl()
     renderMenu()
@@ -1134,7 +1256,6 @@ function finish(): void {
   // dismissing the dialog leaves the board as it is — marks included;
   // clearing them is the Reveal toggle's job
   close.addEventListener('click', () => {
-    playClick()
     overlayMotion.close(overlay, () => {
       // a screen switch during the exit fade must not pull focus back to the HUD
       if (game?.status === 'over' && overlay.isConnected) {
@@ -1200,8 +1321,8 @@ function renderResult(payload: SharePayload | null): void {
     card.append(el('h1', 'result-title', 'Fruit Box'))
     card.append(el('p', 'result-sub', "This result link isn't valid."))
     const menu = btn('result-back pill-btn', 'Back to menu')
+    wireButtonSound(menu, () => playButtonVoice('woodPill'))
     menu.addEventListener('click', () => {
-      playClick()
       clearResultUrl()
       renderMenu()
     })
@@ -1243,21 +1364,21 @@ function renderResult(payload: SharePayload | null): void {
 
   const actions = el('div', 'result-actions')
   const playBoard = btn('result-play-board', 'Play this board')
+  wireButtonSound(playBoard, () => playButtonVoice('primaryWood'))
   playBoard.addEventListener('click', () => {
-    playClick()
     const cells = Array.from({ length: TOTAL_CELLS }, (_, i) => Number(payload.digits[i]))
     const board: Board = { rows: BOARD_ROWS, cols: BOARD_COLS, cells }
     startGame(payload.mode, { board })
   })
   const play = btn('result-play', 'New board')
+  wireButtonSound(play, () => playButtonVoice('paperBtn'))
   play.addEventListener('click', () => {
-    playClick()
     clearResultUrl()
     startGame(payload.mode)
   })
   const menu = btn('result-menu', 'Menu')
+  wireButtonSound(menu, () => playButtonVoice('paperBtn'))
   menu.addEventListener('click', () => {
-    playClick()
     clearResultUrl()
     renderMenu()
   })

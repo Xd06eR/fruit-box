@@ -1876,6 +1876,37 @@ label.settings-choice {
   outline-offset: 2px;
 }
 
+/* Sound row: mute icon button + native range slider + tabular percentage */
+.settings-sound-row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: 44px;
+}
+
+.settings-sound-row input[type='range'] {
+  flex: 1;
+  min-width: 0;
+  height: 28px;
+  margin: 0;
+  accent-color: var(--wood);
+  cursor: pointer;
+}
+
+.settings-sound-row input[type='range']:focus-visible {
+  outline: 3px solid var(--focus);
+  outline-offset: 2px;
+}
+
+.settings-sound-value {
+  min-width: 42px;
+  text-align: right;
+  font-weight: 800;
+  font-size: 0.9rem;
+  font-variant-numeric: tabular-nums;
+  color: var(--muted);
+}
+
 /* under high zoom on a narrow window, the zoom label and the 44px select
    exceed the card's inner width on one line — tighten the card's side
    padding (the seed card's narrow tier) and wrap the select onto its own
@@ -1888,6 +1919,15 @@ label.settings-choice {
 
   .settings-zoom {
     flex-wrap: wrap;
+  }
+
+  .settings-sound-row {
+    flex-wrap: wrap;
+  }
+
+  .settings-sound-row input[type='range'] {
+    flex-basis: 100%;
+    order: 3;
   }
 }
 

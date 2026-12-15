@@ -12,6 +12,7 @@ const SVG_NS = 'http://www.w3.org/2000/svg'
 interface BoardViewOptions {
   interactive?: boolean
   timer?: boolean
+  onSum10Change?: (sum10: boolean) => void
 }
 
 export class BoardView {
@@ -44,6 +45,7 @@ export class BoardView {
   private readonly marks: { node: HTMLElement | SVGElement; rect: Rect; inset: number }[] = []
   // the hint on the board, if any
   private hint: Rect | null = null
+  private sum10Active = false
   private readonly selected = new Set<number>()
   private readonly flying = new Set<number>()
   // flight removals batch into one sweeper per wave: N staggered per-apple
@@ -62,7 +64,7 @@ export class BoardView {
     host: HTMLElement,
     private board: Board,
     private readonly onCommit: (rect: Rect | null) => void,
-    options: BoardViewOptions = {},
+    private readonly options: BoardViewOptions = {},
   ) {
     const cloth = document.createElement('div')
     cloth.className = 'board-cloth'
@@ -392,6 +394,10 @@ export class BoardView {
       }
     }
     const sum10 = sum === 10 && enclosed.length >= 2
+    if (sum10 !== this.sum10Active) {
+      this.sum10Active = sum10
+      this.options.onSum10Change?.(sum10)
+    }
     const next = new Set(enclosed)
     for (const i of this.selected) {
       if (!next.has(i)) this.appleCells[i].classList.remove('selected')

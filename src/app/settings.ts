@@ -17,12 +17,21 @@ export interface Settings {
   colors: 'normal' | 'light' | 'high'
   zoom: number
   helpSeen: boolean
+  sfxVolume: number
+  sfxMuted: boolean
 }
 
 export const ZOOM_LEVELS: readonly number[] = [50, 75, 100, 125, 150, 175, 200]
 
 const STORAGE_KEY = 'fruit-box.settings.v1'
-const DEFAULTS: Settings = { motion: 'auto', colors: 'normal', zoom: 100, helpSeen: false }
+const DEFAULTS: Settings = {
+  motion: 'auto',
+  colors: 'normal',
+  zoom: 100,
+  helpSeen: false,
+  sfxVolume: 100,
+  sfxMuted: false,
+}
 
 const osMotion = window.matchMedia('(prefers-reduced-motion: reduce)')
 
@@ -32,6 +41,13 @@ let current: Settings = DEFAULTS
 // migration code by another name
 function parseZoom(value: unknown): number {
   return typeof value === 'number' && ZOOM_LEVELS.includes(value) ? value : DEFAULTS.zoom
+}
+
+// off-range or fractional values fall to the default, never clamp or snap
+function parseSfxVolume(value: unknown): number {
+  return typeof value === 'number' && Number.isInteger(value) && value >= 0 && value <= 200
+    ? value
+    : DEFAULTS.sfxVolume
 }
 
 // tolerant parse: recognized fields apply, anything the current shape does
@@ -44,6 +60,8 @@ function parseSettings(raw: unknown): Settings {
     colors: s.colors === 'light' || s.colors === 'high' ? s.colors : 'normal',
     zoom: parseZoom(s.zoom),
     helpSeen: s.helpSeen === true,
+    sfxVolume: parseSfxVolume(s.sfxVolume),
+    sfxMuted: s.sfxMuted === true,
   }
 }
 
