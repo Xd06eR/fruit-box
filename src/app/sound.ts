@@ -53,7 +53,7 @@ interface NoiseSpec {
 }
 
 // Tactile voice tuning (pitch / duration / volume / click-snap multipliers per family)
-const TUNE: Record<ButtonFamily | 'clear' | 'invalid', VoiceTune> = {
+const TUNE: Record<ButtonFamily | 'invalid', VoiceTune> = {
   primaryWood: { pitch: 0.95, dur: 1.1, vol: 1.1, snap: 1.05 },
   paperBtn: { pitch: 0.95, dur: 0.9, vol: 0.95, snap: 0.85 },
   heroDisc: { pitch: 1.0, dur: 0.95, vol: 1.05, snap: 0.9 },
@@ -62,7 +62,6 @@ const TUNE: Record<ButtonFamily | 'clear' | 'invalid', VoiceTune> = {
   ghostPill: { pitch: 1.0, dur: 0.9, vol: 1.05, snap: 0.85 },
   cardTarget: { pitch: 1.0, dur: 0.9, vol: 1.05, snap: 0.75 },
   selectRow: { pitch: 0.95, dur: 0.8, vol: 0.85, snap: 0.75 },
-  clear: { pitch: 1.0, dur: 1.05, vol: 1.1, snap: 1.0 },
   invalid: { pitch: 1.1, dur: 1.0, vol: 1.0, snap: 1.0 },
 }
 
@@ -226,28 +225,15 @@ export function playToolVoice(tool: 'undo' | 'hint'): void {
   })
 }
 
-export function playSum10Lock(): void {
+export function playClear(): void {
   safePlay((ctx) => {
-    tone(ctx, { f: 880, to: 1174.66, dur: 0.05, vol: 0.06 })
-    noise(ctx, { dur: 0.012, vol: 0.02, type: 'highpass', f: 2400 })
-  })
-}
-
-export function playClear(count: number): void {
-  safePlay((ctx) => {
-    const t = TUNE.clear
-    const base = (470 + Math.min(count, 10) * 30) * t.pitch
-    tone(ctx, { f: base, to: 165 * t.pitch, dur: 0.12 * t.dur, vol: 0.15 * t.vol })
-    noise(ctx, {
-      dur: 0.15 * t.dur,
-      vol: 0.05 * t.vol,
-      f: 480 * t.pitch,
-      to: (1900 + count * 80) * t.pitch,
-      q: 1.2,
-    })
-    if (count >= 4) {
-      tone(ctx, { f: base * 1.5, to: base * 2, dur: 0.16 * t.dur, vol: 0.055 * t.vol, at: 0.03 })
-    }
+    // two-pip clip resolving G6 -> C7 into the C-major root; a 32ms gap keeps both pips distinct on phone speakers
+    noise(ctx, { dur: 0.007, vol: 0.048, f: 3400, to: 2200, q: 0.9 })
+    tone(ctx, { f: 1567.98, to: 1460, type: 'triangle', dur: 0.038, vol: 0.105, attack: 0.002 })
+    tone(ctx, { f: 1567.98, dur: 0.04, vol: 0.075, attack: 0.002 })
+    noise(ctx, { dur: 0.007, vol: 0.048, f: 3800, to: 2500, q: 0.9, at: 0.032 })
+    tone(ctx, { f: 2093, to: 1920, type: 'triangle', dur: 0.055, vol: 0.11, at: 0.032, attack: 0.002 })
+    tone(ctx, { f: 2093, dur: 0.058, vol: 0.08, at: 0.032, attack: 0.002 })
   })
 }
 
@@ -291,7 +277,8 @@ export function playEndStinger(kind: EndingKind, isNewBest: boolean): void {
 
 export function playStuckCue(): void {
   safePlay((ctx) => {
-    tone(ctx, { f: 392, dur: 0.12, vol: 0.08 })
-    tone(ctx, { f: 311.13, dur: 0.22, vol: 0.08, at: 0.12 })
+    // whole-step D4 -> C4 mallet descent stays distinct from the stuck end stinger's minor third
+    tone(ctx, { f: 293.66, type: 'triangle', dur: 0.11, vol: 0.085, attack: 0.008 })
+    tone(ctx, { f: 261.63, type: 'triangle', dur: 0.22, vol: 0.09, at: 0.12, attack: 0.008 })
   })
 }

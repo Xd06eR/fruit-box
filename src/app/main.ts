@@ -41,7 +41,6 @@ import {
   playEndStinger,
   playInvalid,
   playStuckCue,
-  playSum10Lock,
   playToolVoice,
 } from './sound'
 import type { EndingKind } from './sound'
@@ -1002,9 +1001,6 @@ function startGame(mode: Mode, options: { seed?: string; board?: Board } = {}): 
   view?.destroy()
   view = new BoardView(boardHost, game.board, commit, {
     timer: game.timeLeft !== null,
-    onSum10Change: (sum10) => {
-      if (sum10) playSum10Lock()
-    },
   })
   updateHud()
   // a board that opens with no move raises the stuck alert at once
@@ -1107,14 +1103,19 @@ function updateHud(): void {
 }
 
 function commit(rect: Rect | null): void {
-  if (!game || !view || game.status !== 'playing' || rect === null) return
+  if (!game || !view || game.status !== 'playing') return
+  if (rect === null) {
+    // a release enclosing no cell centers still cleared nothing, so it gets the same failure cue
+    playInvalid()
+    return
+  }
   const result = applySelection(game, rect)
   game = result.state
   if (result.event.type !== 'cleared') {
     playInvalid()
     announce("Doesn't add up to 10")
   } else {
-    playClear(result.event.count)
+    playClear()
     announce(`Cleared ${result.event.count} apples. Score ${game.score}`)
     view.setBoard(game.board)
     view.setHint(hintOnBoard(game))

@@ -8,11 +8,12 @@ import { sampleDirections, sampleThrow } from './throw'
 import { createTimerFill } from './timerFill'
 
 const SVG_NS = 'http://www.w3.org/2000/svg'
+// pointer travel up to 8 CSS px is a tap, never a drag selection
+const TAP_SLOP_PX = 8
 
 interface BoardViewOptions {
   interactive?: boolean
   timer?: boolean
-  onSum10Change?: (sum10: boolean) => void
 }
 
 export class BoardView {
@@ -45,7 +46,6 @@ export class BoardView {
   private readonly marks: { node: HTMLElement | SVGElement; rect: Rect; inset: number }[] = []
   // the hint on the board, if any
   private hint: Rect | null = null
-  private sum10Active = false
   private readonly selected = new Set<number>()
   private readonly flying = new Set<number>()
   // flight removals batch into one sweeper per wave: N staggered per-apple
@@ -54,6 +54,8 @@ export class BoardView {
   private sweeper: number | null = null
   private readonly abort = new AbortController()
   private start: { x: number; y: number } | null = null
+  private downClient: { x: number; y: number } | null = null
+  private dragged = false
   private activePointer: number | null = null
   // every tracked touch pointer and its last client position; while two or
   // more are down the centroid scrolls the page (one finger still selects)
@@ -64,7 +66,7 @@ export class BoardView {
     host: HTMLElement,
     private board: Board,
     private readonly onCommit: (rect: Rect | null) => void,
-    private readonly options: BoardViewOptions = {},
+    options: BoardViewOptions = {},
   ) {
     const cloth = document.createElement('div')
     cloth.className = 'board-cloth'
@@ -394,10 +396,6 @@ export class BoardView {
       }
     }
     const sum10 = sum === 10 && enclosed.length >= 2
-    if (sum10 !== this.sum10Active) {
-      this.sum10Active = sum10
-      this.options.onSum10Change?.(sum10)
-    }
     const next = new Set(enclosed)
     for (const i of this.selected) {
       if (!next.has(i)) this.appleCells[i].classList.remove('selected')
@@ -506,6 +504,8 @@ export class BoardView {
     if (this.scrollCentroid !== null || this.activePointer !== null) return
     this.activePointer = e.pointerId
     this.start = this.toLocal(e)
+    this.downClient = { x: e.clientX, y: e.clientY }
+    this.dragged = false
     // before setPointerCapture: synthetic pointers throw there, and the band
     // must still sync for scripted drags
     this.syncBand()
@@ -525,6 +525,9 @@ export class BoardView {
       return
     }
     if (e.pointerId !== this.activePointer || !this.start) return
+    if (this.downClient !== null && Math.hypot(e.clientX - this.downClient.x, e.clientY - this.downClient.y) > TAP_SLOP_PX) {
+      this.dragged = true
+    }
     this.drawSelection(this.start, this.toLocal(e))
   }
 
@@ -538,10 +541,14 @@ export class BoardView {
     }
     if (e.pointerId !== this.activePointer || !this.start) return
     const rect = this.dragRect(this.start, this.toLocal(e))
+    const dragged = this.dragged || (this.downClient !== null && Math.hypot(e.clientX - this.downClient.x, e.clientY - this.downClient.y) > TAP_SLOP_PX)
     this.activePointer = null
     this.start = null
+    this.downClient = null
+    this.dragged = false
     this.drawSelection(null, null)
-    this.onCommit(rect)
+    // a tap can never enclose two cell centers, so only real drags commit a verdict
+    if (dragged) this.onCommit(rect)
   }
 
   private handleCancel = (e: PointerEvent): void => {
@@ -562,6 +569,8 @@ export class BoardView {
   private dropSelection(): void {
     this.activePointer = null
     this.start = null
+    this.downClient = null
+    this.dragged = false
     this.drawSelection(null, null)
   }
 

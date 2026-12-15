@@ -116,12 +116,11 @@ describe('sound', () => {
   it('stays silent without throwing when AudioContext is unavailable', async () => {
     stubAudioContext(undefined)
     const errorSpy = vi.spyOn(console, 'error').mockImplementation(() => {})
-    const { playButtonVoice, playClear, playInvalid, playSum10Lock, playToolVoice, playEndStinger, playStuckCue } = await import('./sound')
+    const { playButtonVoice, playClear, playInvalid, playToolVoice, playEndStinger, playStuckCue } = await import('./sound')
     expect(() => {
       playButtonVoice('paperBtn')
-      playClear(4)
+      playClear()
       playInvalid()
-      playSum10Lock()
       playToolVoice('undo')
       playEndStinger('perfect', true)
       playStuckCue()
@@ -139,7 +138,7 @@ describe('sound', () => {
 
     expect(() => {
       playButtonVoice('paperBtn')
-      playClear(2)
+      playClear()
     }).not.toThrow()
     expect(ctor).toHaveBeenCalledTimes(1)
     expect(errorSpy).toHaveBeenCalledTimes(1)
@@ -239,14 +238,14 @@ describe('sound', () => {
   it('disconnects oscillator, buffer source, filter, and gain nodes when playback ends', async () => {
     const ctx = stubRunningContext(0)
     stubAudioContext(ctx.Ctor)
-    const { playSum10Lock } = await import('./sound')
+    const { playClear } = await import('./sound')
 
-    playSum10Lock()
+    playClear()
     const osc = ctx.oscillators[0]
     const src = ctx.sources[0]
     const filter = ctx.filters[0]
-    const oscGain = ctx.gains[1]
-    const noiseGain = ctx.gains[2]
+    const oscGain = ctx.gains[2]
+    const noiseGain = ctx.gains[1]
 
     osc?.onended?.()
     src?.onended?.()
@@ -257,31 +256,44 @@ describe('sound', () => {
     expect(noiseGain?.disconnect).toHaveBeenCalledTimes(1)
   })
 
-  it('schedules the tuned clear pop, whoosh, and 4+ lift', async () => {
+  it('schedules the fixed two-pip orchard clear resolving G6 to C7', async () => {
     const ctx = stubRunningContext(2)
     stubAudioContext(ctx.Ctor)
     const { playClear } = await import('./sound')
 
-    playClear(4)
-    const pop = ctx.oscillators[0]
-    expect(pop?.frequency.setValueAtTime).toHaveBeenCalledWith(expect.closeTo(590, 5), 2)
-    expect(pop?.frequency.exponentialRampToValueAtTime).toHaveBeenCalledWith(expect.closeTo(165, 5), expect.closeTo(2.126, 6))
-    expect(pop?.start).toHaveBeenCalledWith(2)
-    expect(pop?.stop).toHaveBeenCalledWith(expect.closeTo(2.146, 6))
-    // Lift chime scheduled at +30ms for a 4-apple clear
-    const lift = ctx.oscillators[1]
-    expect(lift?.frequency.setValueAtTime).toHaveBeenCalledWith(expect.closeTo(590 * 1.5, 5), expect.closeTo(2.03, 6))
-    expect(ctx.sources.length).toBeGreaterThan(0)
-    expect(ctx.filters[0]?.frequency.setValueAtTime).toHaveBeenCalledWith(expect.closeTo(480, 5), 2)
-  })
+    playClear()
+    expect(ctx.oscillators).toHaveLength(4)
+    expect(ctx.sources).toHaveLength(2)
+    expect(ctx.filters).toHaveLength(2)
 
-  it('omits the lift chime on 2-apple clears', async () => {
-    const ctx = stubRunningContext(2)
-    stubAudioContext(ctx.Ctor)
-    const { playClear } = await import('./sound')
+    const pip1Body = ctx.oscillators[0]
+    expect(pip1Body?.type).toBe('triangle')
+    expect(pip1Body?.frequency.setValueAtTime).toHaveBeenCalledWith(expect.closeTo(1567.98, 5), 2)
+    expect(pip1Body?.frequency.exponentialRampToValueAtTime).toHaveBeenCalledWith(expect.closeTo(1460, 5), expect.closeTo(2.038, 6))
+    expect(pip1Body?.start).toHaveBeenCalledWith(2)
+    expect(ctx.oscillators[1]?.frequency.setValueAtTime).toHaveBeenCalledWith(expect.closeTo(1567.98, 5), 2)
 
-    playClear(2)
-    expect(ctx.oscillators).toHaveLength(1)
+    const pip2Body = ctx.oscillators[2]
+    expect(pip2Body?.type).toBe('triangle')
+    expect(pip2Body?.frequency.setValueAtTime).toHaveBeenCalledWith(expect.closeTo(2093, 5), expect.closeTo(2.032, 6))
+    expect(pip2Body?.frequency.exponentialRampToValueAtTime).toHaveBeenCalledWith(expect.closeTo(1920, 5), expect.closeTo(2.087, 6))
+    expect(pip2Body?.start).toHaveBeenCalledWith(expect.closeTo(2.032, 6))
+    expect(pip2Body?.stop).toHaveBeenCalledWith(expect.closeTo(2.107, 6))
+    expect(ctx.oscillators[3]?.frequency.setValueAtTime).toHaveBeenCalledWith(expect.closeTo(2093, 5), expect.closeTo(2.032, 6))
+
+    expect(ctx.filters[0]?.frequency.setValueAtTime).toHaveBeenCalledWith(expect.closeTo(3400, 5), 2)
+    expect(ctx.filters[0]?.frequency.exponentialRampToValueAtTime).toHaveBeenCalledWith(expect.closeTo(2200, 5), expect.closeTo(2.007, 6))
+    expect(ctx.filters[1]?.frequency.setValueAtTime).toHaveBeenCalledWith(expect.closeTo(3800, 5), expect.closeTo(2.032, 6))
+    expect(ctx.filters[1]?.frequency.exponentialRampToValueAtTime).toHaveBeenCalledWith(expect.closeTo(2500, 5), expect.closeTo(2.039, 6))
+    expect(ctx.filters[0]?.Q.value).toBe(0.9)
+    expect(ctx.filters[1]?.Q.value).toBe(0.9)
+    expect(ctx.sources[1]?.start).toHaveBeenCalledWith(expect.closeTo(2.032, 6))
+
+    const pipVols = [0.048, 0.105, 0.075, 0.048, 0.11, 0.08]
+    for (const [i, vol] of pipVols.entries()) {
+      const t0 = i < 3 ? 2 : 2.032
+      expect(ctx.gains[i + 1]?.gain.exponentialRampToValueAtTime).toHaveBeenCalledWith(vol, expect.closeTo(t0 + 0.002, 6))
+    }
   })
 
   it('schedules the tuned invalid knock phone edge at 748 -> 506 Hz', async () => {
@@ -311,15 +323,12 @@ describe('sound', () => {
     expect(ctx.oscillators[1]?.frequency.exponentialRampToValueAtTime).toHaveBeenCalledWith(expect.closeTo(340, 5), expect.closeTo(1 + 0.07 * 0.95 * 0.7, 6))
   })
 
-  it('schedules sum-10 lock, Undo/Hint tails, end stingers, and the mid-game stuck cue', async () => {
+  it('schedules Undo/Hint tails, end stingers, and the step-down mid-game stuck cue', async () => {
     const ctx = stubRunningContext(0)
     stubAudioContext(ctx.Ctor)
-    const { playSum10Lock, playToolVoice, playEndStinger, playStuckCue } = await import('./sound')
+    const { playToolVoice, playEndStinger, playStuckCue } = await import('./sound')
     const hasFreq = (target: number): boolean =>
       ctx.oscillators.some((o) => o.frequency.setValueAtTime.mock.calls.some(([f]) => typeof f === 'number' && Math.abs(f - target) < 1e-4))
-
-    playSum10Lock()
-    expect(ctx.oscillators.at(-1)?.frequency.setValueAtTime).toHaveBeenCalledWith(expect.closeTo(880, 5), 0)
 
     playToolVoice('undo')
     const rewind = ctx.oscillators.find((o) => o.frequency.setValueAtTime.mock.calls.some(([f]) => typeof f === 'number' && Math.abs(f - 280) < 1e-4))
@@ -344,7 +353,14 @@ describe('sound', () => {
     expect(hasFreq(329.63)).toBe(true)
 
     playStuckCue()
-    expect(ctx.oscillators.at(-1)?.frequency.setValueAtTime).toHaveBeenCalledWith(expect.closeTo(311.13, 5), expect.closeTo(0.12, 6))
+    const stuckFirst = ctx.oscillators.at(-2)
+    const stuckSecond = ctx.oscillators.at(-1)
+    expect(stuckFirst?.type).toBe('triangle')
+    expect(stuckFirst?.frequency.setValueAtTime).toHaveBeenCalledWith(expect.closeTo(293.66, 5), 0)
+    expect(stuckSecond?.type).toBe('triangle')
+    expect(stuckSecond?.frequency.setValueAtTime).toHaveBeenCalledWith(expect.closeTo(261.63, 5), expect.closeTo(0.12, 6))
+    expect(ctx.gains.at(-2)?.gain.exponentialRampToValueAtTime).toHaveBeenCalledWith(0.085, expect.closeTo(0.008, 6))
+    expect(ctx.gains.at(-1)?.gain.exponentialRampToValueAtTime).toHaveBeenCalledWith(0.09, expect.closeTo(0.128, 6))
   })
 
   it('mutes all voices and skips node scheduling when sfxMuted is true', async () => {
@@ -355,7 +371,7 @@ describe('sound', () => {
     const { playButtonVoice, playClear } = await import('./sound')
 
     playButtonVoice('paperBtn')
-    playClear(4)
+    playClear()
     expect(ctx.oscillators).toHaveLength(0)
     expect(ctx.getMasterGain()?.gain.setTargetAtTime).toHaveBeenCalledWith(0, 2, 0.01)
   })
