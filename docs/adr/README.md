@@ -128,3 +128,9 @@
 | [0124](0124-congratulatory-orchard-end-stingers.md) | End-of-game stingers play congratulatory Orchard mallet fanfares with a delayed New best crown | accepted | [game.md §Sound](../design/game.md#sound), [game.md §End of game](../design/game.md#end-of-game) |
 | [0125](0125-wooden-button-double-clack.md) | Wooden button families play a two-pulse wooden double-clack | accepted | [game.md §Sound](../design/game.md#sound) |
 | [0126](0126-settings-perfect-sfx-preview.md) | Settings Sound slider previews the Perfect fanfare on a replaceable bus | accepted | [game.md §Sound](../design/game.md#sound); [app.md §Settings screen](../design/app.md#settings-screen) |
+| [0127](0127-in-game-only-bgm-lifecycle.md) | In-game-only background music lifecycle | accepted | [game.md §Sound](../design/game.md#sound) |
+| [0128](0128-dedicated-music-gain-and-bgm-fusion-chain.md) | Dedicated musicGain bus and shared wooden-room BGM fusion chain | accepted | [game.md §Sound](../design/game.md#sound), [app.md §Settings store](../design/app.md#settings-store) |
+| [0129](0129-three-original-acoustic-bgm-tracks.md) | Three original acoustic dance BGM tracks with restrained percussion | accepted | [game.md §Sound](../design/game.md#sound) |
+| [0130](0130-settings-music-track-picker.md) | Settings Music fieldset with plain-voice track radio trio | accepted | [app.md §Settings screen](../design/app.md#settings-screen), [app.md §Settings store](../design/app.md#settings-store); [DESIGN.md §Settings](../../DESIGN.md#settings) |
+| [0131](0131-settings-bgm-preview-and-sfx-mutual-exclusion.md) | One-shot Settings BGM preview with SFX and Music mutual exclusion | accepted | [game.md §Sound](../design/game.md#sound); [app.md §Settings screen](../design/app.md#settings-screen) |
+| [0132](0132-balanced-tactile-sfx-loudness.md) | Balanced Tactile SFX loudness ladder under prominent reward voices | accepted | [game.md §Sound](../design/game.md#sound) |
