@@ -164,6 +164,76 @@ describe('settings sound effects', () => {
   })
 })
 
+describe('settings music', () => {
+  beforeEach(() => {
+    vi.resetModules()
+  })
+
+  afterEach(() => {
+    vi.unstubAllGlobals()
+  })
+
+  it('defaults musicVolume to 100, musicMuted to false, and bgmTrack to picnic-dash on empty or legacy storage', async () => {
+    stubDom(new Map())
+    const empty = await import('./settings')
+    empty.initSettings()
+    expect(empty.getSettings().musicVolume).toBe(100)
+    expect(empty.getSettings().musicMuted).toBe(false)
+    expect(empty.getSettings().bgmTrack).toBe('picnic-dash')
+
+    vi.resetModules()
+    stubDom(new Map([['fruit-box.settings.v1', JSON.stringify({ sfxVolume: 80, sfxMuted: true })]]))
+    const legacy = await import('./settings')
+    legacy.initSettings()
+    expect(legacy.getSettings().musicVolume).toBe(100)
+    expect(legacy.getSettings().musicMuted).toBe(false)
+    expect(legacy.getSettings().bgmTrack).toBe('picnic-dash')
+    expect(legacy.getSettings().sfxVolume).toBe(80)
+  })
+
+  it('round-trips musicVolume, musicMuted, and bgmTrack through storage', async () => {
+    const storage = new Map<string, string>()
+    stubDom(storage)
+    const first = await import('./settings')
+    first.initSettings()
+    first.updateSettings({ musicVolume: 150, musicMuted: true, bgmTrack: 'orchard-hop' })
+    vi.resetModules()
+    const second = await import('./settings')
+    second.initSettings()
+    expect(second.getSettings().musicVolume).toBe(150)
+    expect(second.getSettings().musicMuted).toBe(true)
+    expect(second.getSettings().bgmTrack).toBe('orchard-hop')
+
+    second.updateSettings({ musicVolume: 0, musicMuted: false, bgmTrack: 'music-box-parade' })
+    vi.resetModules()
+    const third = await import('./settings')
+    third.initSettings()
+    expect(third.getSettings().musicVolume).toBe(0)
+    expect(third.getSettings().musicMuted).toBe(false)
+    expect(third.getSettings().bgmTrack).toBe('music-box-parade')
+  })
+
+  it('falls back to music defaults for invalid stored music fields without touching valid ones', async () => {
+    for (const badVolume of [-5, 205, 83, 50.5, '80', null]) {
+      vi.resetModules()
+      stubDom(
+        new Map([
+          [
+            'fruit-box.settings.v1',
+            JSON.stringify({ musicVolume: badVolume, musicMuted: 'yes', bgmTrack: 'unknown-track', sfxVolume: 65 }),
+          ],
+        ]),
+      )
+      const settings = await import('./settings')
+      settings.initSettings()
+      expect(settings.getSettings().musicVolume).toBe(100)
+      expect(settings.getSettings().musicMuted).toBe(false)
+      expect(settings.getSettings().bgmTrack).toBe('picnic-dash')
+      expect(settings.getSettings().sfxVolume).toBe(65)
+    }
+  })
+})
+
 describe('settings storage failures', () => {
   beforeEach(() => {
     vi.resetModules()
@@ -194,6 +264,9 @@ describe('settings storage failures', () => {
       helpSeen: false,
       sfxVolume: 100,
       sfxMuted: false,
+      musicVolume: 100,
+      musicMuted: false,
+      bgmTrack: 'picnic-dash',
     })
     expect(root.dataset.motion).toBe('full')
     expect(errorSpy).toHaveBeenCalledTimes(1)

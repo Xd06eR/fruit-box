@@ -1,4 +1,8 @@
-import { getSettings } from './settings'
+import { getSettings, onSettingsChange } from './settings'
+import { makeBgmChain, makeRunChain } from './bgm/toolkit'
+import type { BgmFusionChain, RunHandle } from './bgm/toolkit'
+import { BGM_TRACK_MODULES } from './bgm/tracks'
+import { DEFAULT_BGM_TUNE } from './bgm/types'
 
 export type ButtonFamily =
   | 'primaryWood'
@@ -90,15 +94,49 @@ const WOOD_CLACKS: Record<WoodButtonFamily, WoodClackSpec> = {
   cardTarget: { bodyF: 130, snapF: 2200, bodyVol: 0.15, snapVol: 0.052 },
 }
 
+const SFX_BOOST = {
+  clear: 3.2,
+  wood: 2.6,
+  click: 3.0,
+  invalid: 2.4,
+  stinger: 1.05,
+  tool: 2.2,
+  stuck: 1.0,
+} as const
+
+const MUSIC_SCALE = 0.34
+
 let context: AudioContext | null = null
+let comp: DynamicsCompressorNode | null = null
 let masterGain: GainNode | null = null
 let previewBus: GainNode | null = null
+let musicGain: GainNode | null = null
+let bgmChain: BgmFusionChain | null = null
+let bgmRun: RunHandle | null = null
+let bgmTimer: ReturnType<typeof setInterval> | null = null
 let noiseBuffer: AudioBuffer | null = null
 let audioDisabled = false
 
 function audibleGain(): number {
   const { sfxMuted, sfxVolume } = getSettings()
-  return sfxMuted ? 0 : (sfxVolume / 100) * 0.5
+  return sfxMuted ? 0 : (sfxVolume / 100) * 0.8
+}
+
+function musicAudibleGain(): number {
+  const { musicMuted, musicVolume } = getSettings()
+  return musicMuted ? 0 : (musicVolume / 100) * MUSIC_SCALE
+}
+
+function syncChannelGains(ctx: AudioContext): void {
+  const now = ctx.currentTime
+  if (masterGain !== null) {
+    masterGain.gain.cancelScheduledValues(now)
+    masterGain.gain.setTargetAtTime(audibleGain(), now, 0.01)
+  }
+  if (musicGain !== null) {
+    musicGain.gain.cancelScheduledValues(now)
+    musicGain.gain.setTargetAtTime(musicAudibleGain(), now, 0.02)
+  }
 }
 
 function ensureContext(): AudioContext | null {
@@ -108,22 +146,28 @@ function ensureContext(): AudioContext | null {
       const Ctor = window.AudioContext
       if (Ctor === undefined) return null
       context = new Ctor()
-      const comp = context.createDynamicsCompressor()
-      comp.threshold.value = -14
-      comp.knee.value = 18
-      comp.ratio.value = 5
-      comp.attack.value = 0.003
-      comp.release.value = 0.18
+      onSettingsChange(() => {
+        if (context !== null && !audioDisabled) syncChannelGains(context)
+      })
+      const compNode = context.createDynamicsCompressor()
+      comp = compNode
+      compNode.threshold.value = -14
+      compNode.knee.value = 18
+      compNode.ratio.value = 5
+      compNode.attack.value = 0.003
+      compNode.release.value = 0.18
       masterGain = context.createGain()
-      // set the initial gain directly so the first transient never ramps down from WebAudio's 1.0 default
-      masterGain.gain.setValueAtTime(audibleGain(), context.currentTime)
-      masterGain.connect(comp).connect(context.destination)
+      // Direct value assignment before any automation exists: cancelling at the same
+      // timestamp in Blink would discard the initial value and start from 1.0.
+      masterGain.gain.value = audibleGain()
+      masterGain.connect(compNode).connect(context.destination)
       const length = Math.floor(context.sampleRate * 0.5)
       noiseBuffer = context.createBuffer(1, length, context.sampleRate)
       const data = noiseBuffer.getChannelData(0)
       for (let i = 0; i < length; i++) data[i] = Math.random() * 2 - 1
+    } else {
+      syncChannelGains(context)
     }
-    masterGain?.gain.setTargetAtTime(audibleGain(), context.currentTime, 0.01)
     if (context.state === 'suspended') {
       // best-effort: a rejected resume just leaves the next blip silent
       context.resume().catch((error: unknown) => console.error('audio resume failed', error))
@@ -189,24 +233,28 @@ function noise(ctx: AudioContext, spec: NoiseSpec): void {
 function clickSynth(ctx: AudioContext, t: VoiceTune, spec: ClickSpec): void {
   const d = spec.dur * t.dur
   const p = t.pitch
+  const boost = SFX_BOOST.click
   noise(ctx, {
     dur: 0.014 * t.dur,
-    vol: spec.snapVol * t.snap * t.vol,
+    vol: spec.snapVol * t.snap * t.vol * boost,
     f: spec.snapF * p,
     to: spec.snapTo * p,
     q: 0.9,
   })
-  tone(ctx, { f: spec.bodyF * p, to: spec.bodyTo * p, type: spec.type ?? 'triangle', dur: d, vol: spec.bodyVol * t.vol })
+  tone(ctx, { f: spec.bodyF * p, to: spec.bodyTo * p, type: spec.type ?? 'triangle', dur: d, vol: spec.bodyVol * t.vol * boost })
   tone(ctx, {
     f: (spec.subF ?? spec.bodyTo * 0.55) * p,
     to: (spec.subTo ?? spec.bodyTo * 0.45) * p,
     dur: d * 0.7,
-    vol: spec.bodyVol * 0.35 * t.vol,
+    vol: spec.bodyVol * 0.35 * t.vol * boost,
   })
 }
 
 function woodClack(ctx: AudioContext, spec: WoodClackSpec): void {
-  const { bodyF, snapF, bodyVol, snapVol } = spec
+  const bodyF = spec.bodyF
+  const snapF = spec.snapF
+  const bodyVol = spec.bodyVol * SFX_BOOST.wood
+  const snapVol = spec.snapVol * SFX_BOOST.wood
   tone(ctx, { f: bodyF * 1.4, to: bodyF * 0.85, type: 'triangle', dur: 0.042, vol: bodyVol, attack: 0.004 })
   tone(ctx, { f: bodyF * 0.75, dur: 0.05, vol: bodyVol * 0.85, attack: 0.005 })
   noise(ctx, { dur: 0.014, vol: snapVol, f: snapF, to: snapF * 0.6, q: 0.9 })
@@ -250,45 +298,49 @@ export function playButtonVoice(family: ButtonFamily): void {
 export function playToolVoice(tool: 'undo' | 'hint'): void {
   safePlay((ctx) => {
     clickSynth(ctx, TUNE.paperBtn, BUTTON_CLICKS.paperBtn)
+    const boost = SFX_BOOST.tool
     if (tool === 'undo') {
-      tone(ctx, { f: 280, to: 560, dur: 0.11, vol: 0.045, at: 0.02 })
-      noise(ctx, { dur: 0.11, vol: 0.025, f: 500, to: 1800, q: 2, at: 0.02 })
+      tone(ctx, { f: 280, to: 560, dur: 0.11, vol: 0.045 * boost, at: 0.02 })
+      noise(ctx, { dur: 0.11, vol: 0.025 * boost, f: 500, to: 1800, q: 2, at: 0.02 })
       return
     }
-    tone(ctx, { f: 659.25, dur: 0.13, vol: 0.05, at: 0.03 })
-    tone(ctx, { f: 830.61, dur: 0.2, vol: 0.05, at: 0.1 })
+    tone(ctx, { f: 659.25, dur: 0.13, vol: 0.05 * boost, at: 0.03 })
+    tone(ctx, { f: 830.61, dur: 0.2, vol: 0.05 * boost, at: 0.1 })
   })
 }
 
 export function playClear(): void {
   safePlay((ctx) => {
     // two-pip clip resolving G6 -> C7 into the C-major root; a 32ms gap keeps both pips distinct on phone speakers
-    noise(ctx, { dur: 0.007, vol: 0.048, f: 3400, to: 2200, q: 0.9 })
-    tone(ctx, { f: 1567.98, to: 1460, type: 'triangle', dur: 0.038, vol: 0.105, attack: 0.002 })
-    tone(ctx, { f: 1567.98, dur: 0.04, vol: 0.075, attack: 0.002 })
-    noise(ctx, { dur: 0.007, vol: 0.048, f: 3800, to: 2500, q: 0.9, at: 0.032 })
-    tone(ctx, { f: 2093, to: 1920, type: 'triangle', dur: 0.055, vol: 0.11, at: 0.032, attack: 0.002 })
-    tone(ctx, { f: 2093, dur: 0.058, vol: 0.08, at: 0.032, attack: 0.002 })
+    const boost = SFX_BOOST.clear
+    noise(ctx, { dur: 0.007, vol: 0.048 * boost, f: 3400, to: 2200, q: 0.9 })
+    tone(ctx, { f: 1567.98, to: 1460, type: 'triangle', dur: 0.038, vol: 0.105 * boost, attack: 0.002 })
+    tone(ctx, { f: 1567.98, dur: 0.04, vol: 0.075 * boost, attack: 0.002 })
+    noise(ctx, { dur: 0.007, vol: 0.048 * boost, f: 3800, to: 2500, q: 0.9, at: 0.032 })
+    tone(ctx, { f: 2093, to: 1920, type: 'triangle', dur: 0.055, vol: 0.11 * boost, at: 0.032, attack: 0.002 })
+    tone(ctx, { f: 2093, dur: 0.058, vol: 0.08 * boost, at: 0.032, attack: 0.002 })
   })
 }
 
 export function playInvalid(): void {
   safePlay((ctx) => {
     const t = TUNE.invalid
-    tone(ctx, { f: 210 * t.pitch, to: 130 * t.pitch, dur: 0.09 * t.dur, vol: 0.095 * t.vol })
-    noise(ctx, { dur: 0.03 * t.dur, vol: 0.04 * t.vol, type: 'lowpass', f: 460 * t.pitch, to: 220 * t.pitch })
-    tone(ctx, { f: 680 * t.pitch, to: 460 * t.pitch, dur: 0.045 * t.dur, vol: 0.032 * t.vol })
+    const boost = SFX_BOOST.invalid
+    tone(ctx, { f: 210 * t.pitch, to: 130 * t.pitch, dur: 0.09 * t.dur, vol: 0.095 * t.vol * boost })
+    noise(ctx, { dur: 0.03 * t.dur, vol: 0.04 * t.vol * boost, type: 'lowpass', f: 460 * t.pitch, to: 220 * t.pitch })
+    tone(ctx, { f: 680 * t.pitch, to: 460 * t.pitch, dur: 0.045 * t.dur, vol: 0.032 * t.vol * boost })
   })
 }
 
 function orchardMallet(ctx: AudioContext, spec: MalletSpec): void {
   const { f, at, dur, vol, tick, dest } = spec
+  const boost = SFX_BOOST.stinger
   if (tick > 0) {
-    noise(ctx, { dur: 0.006, vol: tick, f: 3200, to: 2200, q: 0.9, at, dest })
+    noise(ctx, { dur: 0.006, vol: tick * boost, f: 3200, to: 2200, q: 0.9, at, dest })
   }
-  tone(ctx, { f, type: 'triangle', dur, vol, at, attack: 0.006, dest })
-  tone(ctx, { f, dur: dur * 1.1, vol: vol * 0.72, at, attack: 0.008, dest })
-  tone(ctx, { f: f * 2, type: 'triangle', dur: dur * 0.45, vol: vol * 0.18, at, attack: 0.006, dest })
+  tone(ctx, { f, type: 'triangle', dur, vol: vol * boost, at, attack: 0.006, dest })
+  tone(ctx, { f, dur: dur * 1.1, vol: vol * 0.72 * boost, at, attack: 0.008, dest })
+  tone(ctx, { f: f * 2, type: 'triangle', dur: dur * 0.45, vol: vol * 0.18 * boost, at, attack: 0.006, dest })
 }
 
 // Shared congratulatory G4 -> C5 -> E5 -> G5 rise over C5 + C4 for both Game over and No moves left
@@ -321,7 +373,7 @@ function playPerfectFanfare(ctx: AudioContext, dest?: AudioNode): void {
   for (const f of [523.25, 659.25, 783.99]) {
     orchardMallet(ctx, { f, at: 0.62, dur: 0.34, vol: 0.042, tick: 0.014 * 0.3, dest })
   }
-  noise(ctx, { dur: 0.28, vol: 0.014, f: 2600, to: 5200, q: 0.8, at: 0.62, dest })
+  noise(ctx, { dur: 0.28, vol: 0.014 * SFX_BOOST.stinger, f: 2600, to: 5200, q: 0.8, at: 0.62, dest })
 }
 
 export function playEndStinger(kind: EndingKind, isNewBest: boolean): void {
@@ -344,6 +396,7 @@ export function playEndStinger(kind: EndingKind, isNewBest: boolean): void {
 export function playSfxPreview(): void {
   safePlay((ctx) => {
     if (masterGain === null) return
+    stopBgm()
     if (previewBus !== null) {
       // Fade out a previous Settings preview quickly so rapid slider releases never stack fanfares
       const old = previewBus
@@ -373,7 +426,97 @@ export function stopSfxPreview(): void {
 export function playStuckCue(): void {
   safePlay((ctx) => {
     // whole-step D4 -> C4 mallet descent stays distinct from the stuck end stinger's rising G4 -> C5 -> E5 -> G5 phrase
-    tone(ctx, { f: 293.66, type: 'triangle', dur: 0.11, vol: 0.085, attack: 0.008 })
-    tone(ctx, { f: 261.63, type: 'triangle', dur: 0.22, vol: 0.09, at: 0.12, attack: 0.008 })
+    const boost = SFX_BOOST.stuck
+    tone(ctx, { f: 293.66, type: 'triangle', dur: 0.11, vol: 0.085 * boost, attack: 0.008 })
+    tone(ctx, { f: 261.63, type: 'triangle', dur: 0.22, vol: 0.09 * boost, at: 0.12, attack: 0.008 })
   })
+}
+
+function ensureBgmChain(ctx: AudioContext): BgmFusionChain | null {
+  if (comp === null) return null
+  if (bgmChain === null) {
+    musicGain = ctx.createGain()
+    musicGain.gain.value = musicAudibleGain()
+    const musicCeiling = ctx.createBiquadFilter()
+    musicCeiling.type = 'lowpass'
+    musicCeiling.frequency.value = DEFAULT_BGM_TUNE.tone
+    musicCeiling.Q.value = 0.5
+    musicGain.connect(musicCeiling).connect(comp)
+    bgmChain = makeBgmChain(ctx, musicGain, DEFAULT_BGM_TUNE.room)
+  } else {
+    syncChannelGains(ctx)
+  }
+  return bgmChain
+}
+
+function startBgmRun(loop: boolean): void {
+  stopBgm()
+  const ctx = ensureContext()
+  if (ctx === null || audioDisabled || noiseBuffer === null) return
+  const chain = ensureBgmChain(ctx)
+  if (chain === null || musicAudibleGain() === 0) return
+  stopSfxPreview()
+  const noise = noiseBuffer
+  const track = BGM_TRACK_MODULES[getSettings().bgmTrack]
+  const run = makeRunChain(ctx, chain, DEFAULT_BGM_TUNE.room)
+  bgmRun = run
+  const spb = track.meta.stepsPerBeat
+  const stepsPerBar = track.meta.beatsPerBar * spb
+  const stepDur = 60 / track.meta.bpm / spb
+  const startStep = loop ? 0 : Math.floor(track.meta.bars / 2) * stepsPerBar
+  const endStep = loop ? Infinity : track.meta.bars * stepsPerBar
+  let step = startStep
+  let nextTime = ctx.currentTime + 0.04
+
+  const tick = (): void => {
+    if (bgmRun !== run || audioDisabled) return
+    try {
+      while (nextTime < ctx.currentTime + 0.35 && step < endStep) {
+        track.scheduleStep(ctx, run.chain, noise, step, nextTime, DEFAULT_BGM_TUNE)
+        step += 1
+        nextTime += stepDur
+      }
+      if (!loop && step >= endStep && ctx.currentTime >= nextTime) {
+        if (bgmTimer !== null) clearInterval(bgmTimer)
+        bgmTimer = null
+        bgmRun = null
+        run.fadeOut(nextTime + 0.35, 0.12)
+        setTimeout(() => run.dispose(), Math.max(0, (nextTime - ctx.currentTime + 1.2) * 1000))
+      }
+    } catch (error) {
+      audioDisabled = true
+      console.error('audio playback failed', error)
+      stopBgm()
+    }
+  }
+
+  tick()
+  if (!audioDisabled && (loop || step < endStep)) {
+    bgmTimer = setInterval(tick, 90)
+  }
+}
+
+export function startBgm(): void {
+  startBgmRun(true)
+}
+
+export function playBgmPreview(): void {
+  startBgmRun(false)
+}
+
+export function stopBgm(): void {
+  if (bgmTimer !== null) {
+    clearInterval(bgmTimer)
+    bgmTimer = null
+  }
+  if (bgmRun !== null) {
+    const old = bgmRun
+    bgmRun = null
+    if (context !== null) {
+      old.fadeOut(context.currentTime, 0.008)
+      setTimeout(() => old.dispose(), 90)
+    } else {
+      old.dispose()
+    }
+  }
 }

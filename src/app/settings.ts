@@ -12,6 +12,9 @@
 // Board orientation keys on the zoom-invariant viewport aspect (data-board).
 // Also persists the first-run helpSeen flag: storage only, never an attribute.
 
+import { DEFAULT_BGM_TRACK, isBgmTrackId } from './bgmTracks'
+import type { BgmTrackId } from './bgmTracks'
+
 export interface Settings {
   motion: 'auto' | 'on' | 'off'
   colors: 'normal' | 'light' | 'high'
@@ -19,6 +22,9 @@ export interface Settings {
   helpSeen: boolean
   sfxVolume: number
   sfxMuted: boolean
+  musicVolume: number
+  musicMuted: boolean
+  bgmTrack: BgmTrackId
 }
 
 export const ZOOM_LEVELS: readonly number[] = [50, 75, 100, 125, 150, 175, 200]
@@ -31,6 +37,9 @@ const DEFAULTS: Settings = {
   helpSeen: false,
   sfxVolume: 100,
   sfxMuted: false,
+  musicVolume: 100,
+  musicMuted: false,
+  bgmTrack: DEFAULT_BGM_TRACK,
 }
 
 const osMotion = window.matchMedia('(prefers-reduced-motion: reduce)')
@@ -44,10 +53,10 @@ function parseZoom(value: unknown): number {
 }
 
 // off-grid, off-range, or fractional values fall to the default, never clamp or snap
-function parseSfxVolume(value: unknown): number {
+function parseVolume(value: unknown, fallback: number): number {
   return typeof value === 'number' && Number.isInteger(value) && value >= 0 && value <= 200 && value % 5 === 0
     ? value
-    : DEFAULTS.sfxVolume
+    : fallback
 }
 
 // tolerant parse: recognized fields apply, anything the current shape does
@@ -60,8 +69,11 @@ function parseSettings(raw: unknown): Settings {
     colors: s.colors === 'light' || s.colors === 'high' ? s.colors : 'normal',
     zoom: parseZoom(s.zoom),
     helpSeen: s.helpSeen === true,
-    sfxVolume: parseSfxVolume(s.sfxVolume),
+    sfxVolume: parseVolume(s.sfxVolume, DEFAULTS.sfxVolume),
     sfxMuted: s.sfxMuted === true,
+    musicVolume: parseVolume(s.musicVolume, DEFAULTS.musicVolume),
+    musicMuted: s.musicMuted === true,
+    bgmTrack: isBgmTrackId(s.bgmTrack) ? s.bgmTrack : DEFAULTS.bgmTrack,
   }
 }
 
@@ -115,6 +127,17 @@ export function updateSettings(patch: Partial<Settings>): void {
   }
   current = next
   apply()
+  for (const listener of listeners) listener(current)
+}
+
+type SettingsListener = (settings: Settings) => void
+const listeners = new Set<SettingsListener>()
+
+export function onSettingsChange(listener: SettingsListener): () => void {
+  listeners.add(listener)
+  return () => {
+    listeners.delete(listener)
+  }
 }
 
 export function motionReduced(): boolean {

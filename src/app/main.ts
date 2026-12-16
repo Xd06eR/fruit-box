@@ -36,6 +36,7 @@ import { createHudSync } from './hudSync'
 import { buildEndSummary } from './endSummary'
 import { createOverlayMotion } from './overlayMotion'
 import {
+  playBgmPreview,
   playButtonVoice,
   playClear,
   playEndStinger,
@@ -43,9 +44,12 @@ import {
   playStuckCue,
   playSfxPreview,
   playToolVoice,
+  startBgm,
+  stopBgm,
   stopSfxPreview,
 } from './sound'
 import type { EndingKind } from './sound'
+import { BGM_TRACKS } from './bgmTracks'
 import { matchResultPath, shareResultLink } from './shareLink'
 import { getSettings, initSettings, motionReduced, updateSettings, ZOOM_LEVELS } from './settings'
 import type { Settings } from './settings'
@@ -67,6 +71,8 @@ let hudSync: ReturnType<typeof createHudSync> | null = null
 let latchedSeed: string | null = null
 // last non-zero SFX slider level, so unmuting from 0% restores what the player had
 let lastAudibleSfxVolume = 100
+// last non-zero Music slider level, restored on unmute from 0%
+let lastAudibleMusicVolume = 100
 // a board-override game's opening board, copied at start for the overlay's
 // replay — createGame stores a passed board by reference, so replay keeps
 // its own copy
@@ -367,6 +373,7 @@ function shareResult(payload: SharePayload): void {
 
 function renderMenu(): void {
   stopTimer()
+  stopBgm()
   game = null
   view?.destroy()
   view = null
@@ -663,6 +670,11 @@ function speakerIcon(muted: boolean): SVGElement {
     : icon(cone, stroke('M15.5 9.2a4 4 0 0 1 0 5.6M18.2 6.6a7.6 7.6 0 0 1 0 10.8'))
 }
 
+function musicNoteIcon(muted: boolean): SVGElement {
+  const note = stroke('M9 18V6l10-2v12M6 21a3 3 0 1 0 0-6 3 3 0 0 0 0 6Zm10-3a3 3 0 1 0 0-6 3 3 0 0 0 0 6Z')
+  return muted ? icon(note, stroke('m3 3 18 18')) : icon(note)
+}
+
 function shareButton(mode: Mode, best: ModeRecord): HTMLButtonElement {
   const share = btn('share-btn')
   const label = mode.charAt(0).toUpperCase() + mode.slice(1)
@@ -708,6 +720,7 @@ function buildIntroPrompt(menu: HTMLElement): HTMLElement {
 
 function renderSettings(): void {
   stopTimer()
+  stopBgm()
   game = null
   view?.destroy()
   view = null
@@ -811,58 +824,129 @@ function renderSettings(): void {
   // Sound: instant auditory feedback, no layout shift, so it sits with Display
   // and Motion above Zoom (which rescales page geometry)
   if (settings.sfxVolume > 0) lastAudibleSfxVolume = settings.sfxVolume
+  if (settings.musicVolume > 0) lastAudibleMusicVolume = settings.musicVolume
   const soundGroup = el('fieldset', 'settings-group')
   soundGroup.append(el('legend', undefined, 'Sound'))
-  const soundRow = el('div', 'settings-sound-row')
-  const muteToggle = btn('share-btn')
-  muteToggle.setAttribute('aria-label', 'Mute sound effects')
-  const volumeSlider = document.createElement('input')
-  volumeSlider.type = 'range'
-  volumeSlider.id = 'sfx-volume'
-  volumeSlider.name = 'sfxVolume'
-  volumeSlider.min = '0'
-  volumeSlider.max = '200'
-  volumeSlider.step = '5'
-  volumeSlider.setAttribute('aria-label', 'Sound effects volume')
-  const volumeReadout = el('span', 'settings-sound-value')
-  const syncSoundRow = () => {
-    const s = getSettings()
-    const off = s.sfxMuted || s.sfxVolume === 0
-    muteToggle.replaceChildren(speakerIcon(off))
-    muteToggle.setAttribute('aria-pressed', String(off))
-    volumeSlider.value = String(s.sfxVolume)
-    volumeReadout.textContent = off ? 'Off' : `${s.sfxVolume}%`
-  }
-  // Commits on click (not pointerdown) so a touch scroll or drag-off cancels;
-  // unmuting confirms after the mute gate lifts, while muting goes silent at once
-  muteToggle.addEventListener('click', () => {
-    const s = getSettings()
-    if (s.sfxMuted || s.sfxVolume === 0) {
-      const restored = s.sfxVolume > 0 ? s.sfxVolume : lastAudibleSfxVolume
-      updateSettings({ sfxMuted: false, sfxVolume: restored })
-      syncSoundRow()
-      playButtonVoice('iconBtn')
-      return
+
+  const soundRow = (opts: {
+    inputId: string
+    inputName: string
+    muteLabel: string
+    sliderLabel: string
+    icon: (muted: boolean) => SVGElement
+    read: () => { volume: number; muted: boolean }
+    write: (patch: { volume?: number; muted?: boolean }) => void
+    getLastAudible: () => number
+    setLastAudible: (v: number) => void
+    stopPreview: () => void
+    preview: () => void
+  }): HTMLElement => {
+    const row = el('div', 'settings-sound-row')
+    const muteToggle = btn('share-btn')
+    muteToggle.setAttribute('aria-label', opts.muteLabel)
+    const volumeSlider = document.createElement('input')
+    volumeSlider.type = 'range'
+    volumeSlider.id = opts.inputId
+    volumeSlider.name = opts.inputName
+    volumeSlider.min = '0'
+    volumeSlider.max = '200'
+    volumeSlider.step = '5'
+    volumeSlider.setAttribute('aria-label', opts.sliderLabel)
+    const volumeReadout = el('span', 'settings-sound-value')
+    const syncRow = () => {
+      const s = opts.read()
+      const off = s.muted || s.volume === 0
+      muteToggle.replaceChildren(opts.icon(off))
+      muteToggle.setAttribute('aria-pressed', String(off))
+      volumeSlider.value = String(s.volume)
+      volumeReadout.textContent = off ? 'Off' : `${s.volume}%`
     }
-    lastAudibleSfxVolume = s.sfxVolume
-    updateSettings({ sfxMuted: true })
-    stopSfxPreview()
-    syncSoundRow()
-  })
-  volumeSlider.value = String(settings.sfxVolume)
-  volumeSlider.addEventListener('input', () => {
-    const level = Number(volumeSlider.value)
-    if (level > 0) lastAudibleSfxVolume = level
-    updateSettings({ sfxVolume: level, sfxMuted: level === 0 })
-    if (level === 0) stopSfxPreview()
-    syncSoundRow()
-  })
-  volumeSlider.addEventListener('change', () => {
-    if (!getSettings().sfxMuted) playSfxPreview()
-  })
-  syncSoundRow()
-  soundRow.append(muteToggle, volumeSlider, volumeReadout)
-  soundGroup.append(soundRow)
+    // Commits on click (not pointerdown) so a touch scroll or drag-off cancels;
+    // unmuting confirms after the mute gate lifts, while muting goes silent at once
+    muteToggle.addEventListener('click', () => {
+      const s = opts.read()
+      if (s.muted || s.volume === 0) {
+        const restored = s.volume > 0 ? s.volume : opts.getLastAudible()
+        opts.write({ muted: false, volume: restored })
+        syncRow()
+        playButtonVoice('iconBtn')
+        return
+      }
+      opts.setLastAudible(s.volume)
+      opts.write({ muted: true })
+      opts.stopPreview()
+      syncRow()
+    })
+    volumeSlider.value = String(opts.read().volume)
+    volumeSlider.addEventListener('input', () => {
+      const level = Number(volumeSlider.value)
+      if (level > 0) opts.setLastAudible(level)
+      opts.write({ volume: level, muted: level === 0 })
+      if (level === 0) opts.stopPreview()
+      syncRow()
+    })
+    volumeSlider.addEventListener('change', () => {
+      if (!opts.read().muted) opts.preview()
+    })
+    syncRow()
+    row.append(muteToggle, volumeSlider, volumeReadout)
+    return row
+  }
+
+  soundGroup.append(
+    soundRow({
+      inputId: 'sfx-volume',
+      inputName: 'sfxVolume',
+      muteLabel: 'Mute sound effects',
+      sliderLabel: 'Sound effects volume',
+      icon: speakerIcon,
+      read: () => ({ volume: getSettings().sfxVolume, muted: getSettings().sfxMuted }),
+      write: (patch) =>
+        updateSettings({
+          ...(patch.volume !== undefined ? { sfxVolume: patch.volume } : {}),
+          ...(patch.muted !== undefined ? { sfxMuted: patch.muted } : {}),
+        }),
+      getLastAudible: () => lastAudibleSfxVolume,
+      setLastAudible: (v) => { lastAudibleSfxVolume = v },
+      stopPreview: stopSfxPreview,
+      preview: playSfxPreview,
+    }),
+    soundRow({
+      inputId: 'music-volume',
+      inputName: 'musicVolume',
+      muteLabel: 'Mute music',
+      sliderLabel: 'Music volume',
+      icon: musicNoteIcon,
+      read: () => ({ volume: getSettings().musicVolume, muted: getSettings().musicMuted }),
+      write: (patch) =>
+        updateSettings({
+          ...(patch.volume !== undefined ? { musicVolume: patch.volume } : {}),
+          ...(patch.muted !== undefined ? { musicMuted: patch.muted } : {}),
+        }),
+      getLastAudible: () => lastAudibleMusicVolume,
+      setLastAudible: (v) => { lastAudibleMusicVolume = v },
+      stopPreview: stopBgm,
+      preview: playBgmPreview,
+    }),
+  )
+
+  const musicGroup = el('fieldset', 'settings-group')
+  musicGroup.append(el('legend', undefined, 'Music'))
+  for (const track of BGM_TRACKS) {
+    choiceRow(
+      musicGroup,
+      'bgmTrack',
+      track.id,
+      track.label,
+      track.hint,
+      settings.bgmTrack === track.id,
+      () => updateSettings({ bgmTrack: track.id }),
+      () => {
+        const s = getSettings()
+        if (!s.musicMuted && s.musicVolume > 0) playBgmPreview()
+      },
+    )
+  }
 
   const zoomGroup = el('fieldset', 'settings-group')
   zoomGroup.append(el('legend', undefined, 'Zoom'))
@@ -897,13 +981,14 @@ function renderSettings(): void {
     renderMenu()
   })
 
-  screen.append(displayGroup, motionGroup, soundGroup, zoomGroup, back)
+  screen.append(displayGroup, motionGroup, soundGroup, musicGroup, zoomGroup, back)
   app.append(screen)
   title.focus()
 }
 
 function renderHelp(): void {
   stopTimer()
+  stopBgm()
   game = null
   view?.destroy()
   view = null
@@ -1010,6 +1095,7 @@ function startGame(mode: Mode, options: { seed?: string; board?: Board } = {}): 
   // a board that opens with no move raises the stuck alert at once
   if (game.stuck) showBanner()
   if (game.timeLeft !== null) startTimer()
+  if (game.status === 'playing') startBgm()
 }
 
 function renderHud(mode: Mode): HTMLElement {
@@ -1147,6 +1233,7 @@ function hideBanner(): void {
 function finish(): void {
   if (!game) return
   stopTimer()
+  stopBgm()
   hideBanner()
   // play-time marks are stale once the game is over: the finished board renders clean
   view?.clearMarks()
@@ -1315,6 +1402,7 @@ function clearResultUrl(): void {
 
 function renderResult(payload: SharePayload | null): void {
   stopTimer()
+  stopBgm()
   game = null
   view?.destroy()
   view = null
