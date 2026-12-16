@@ -4,6 +4,10 @@
 
 A web recreation of [Game Saien's Fruit Box](https://en.gamesaien.com/game/fruit_box/): drag a box around apples that add up to 10 to clear them.
 
+<p align="center">
+  <img src="docs/screenshots/gameplay.gif" alt="Sum-10 drag in Classic" width="800" />
+</p>
+
 Features beyond the official game:
 
 - Three modes: [Classic, Blitz, and Zen](docs/design/game.md#modes) (120s, 60s with +1s per clear, and untimed), with Undo, Hint, and stuck detection.
@@ -21,6 +25,18 @@ npm run dev
 ```
 
 Requires Node.js `^20.19.0` or `>=22.12.0` (Vite 8). The dev server (`npm run dev`) runs the SPA only; the serverless functions (`/r/:code` meta injection, `/api/og`) run on Vercel after deploy, or locally via the Vercel CLI (`vercel dev`).
+
+## Screenshots
+
+<p align="center">
+  <img src="docs/screenshots/menu.png" alt="Fruit Box menu" width="800" /><br />
+  <sub>Menu with per-mode local bests, share buttons, and seed entry</sub>
+</p>
+
+<p align="center">
+  <img src="docs/screenshots/perfect-clear.png" alt="Perfect clear overlay" width="800" /><br />
+  <sub>Timed Classic Perfect clear with elapsed time, seed, and New best</sub>
+</p>
 
 ## Layout
 
