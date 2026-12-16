@@ -359,6 +359,17 @@ export function playSfxPreview(): void {
   })
 }
 
+export function stopSfxPreview(): void {
+  if (context === null || audioDisabled) return
+  const ctx = ensureContext()
+  if (ctx === null || previewBus === null) return
+  const old = previewBus
+  previewBus = null
+  old.gain.cancelScheduledValues(ctx.currentTime)
+  old.gain.setTargetAtTime(0.0001, ctx.currentTime, 0.004)
+  setTimeout(() => old.disconnect(), 50)
+}
+
 export function playStuckCue(): void {
   safePlay((ctx) => {
     // whole-step D4 -> C4 mallet descent stays distinct from the stuck end stinger's rising G4 -> C5 -> E5 -> G5 phrase

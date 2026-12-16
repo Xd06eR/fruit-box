@@ -560,6 +560,44 @@ describe('sound', () => {
     expect(previewBusCount(ctx)).toBe(0)
   })
 
+  it('stopSfxPreview applies the mute gate at once and fades out and disconnects an in-flight preview', async () => {
+    const ctx = stubRunningContext(2)
+    stubAudioContext(ctx.Ctor)
+    const { initSettings, updateSettings } = await import('./settings')
+    initSettings()
+    const { playSfxPreview, stopSfxPreview } = await import('./sound')
+
+    playSfxPreview()
+    const master = ctx.getMasterGain()
+    expect(master?.gain.setTargetAtTime).toHaveBeenLastCalledWith(0.5, 2, 0.01)
+    const firstBus = ctx.gains.find((g) => g !== master && g.connect.mock.calls.some(([dest]) => dest === master))
+    expect(firstBus).toBeDefined()
+
+    vi.useFakeTimers()
+    updateSettings({ sfxMuted: true })
+    stopSfxPreview()
+    expect(master?.gain.setTargetAtTime).toHaveBeenLastCalledWith(0, 2, 0.01)
+    expect(firstBus?.gain.cancelScheduledValues).toHaveBeenCalledWith(2)
+    expect(firstBus?.gain.setTargetAtTime).toHaveBeenCalledWith(0.0001, 2, 0.004)
+    expect(firstBus?.disconnect).not.toHaveBeenCalled()
+    vi.advanceTimersByTime(50)
+    expect(firstBus?.disconnect).toHaveBeenCalledTimes(1)
+
+    playSfxPreview()
+    expect(ctx.oscillators).toHaveLength(30)
+  })
+
+  it('stopSfxPreview never creates an AudioContext when no sound has played yet', async () => {
+    const ctx = stubRunningContext(0)
+    stubAudioContext(ctx.Ctor)
+    const errorSpy = vi.spyOn(console, 'error').mockImplementation(() => {})
+    const { stopSfxPreview } = await import('./sound')
+
+    expect(() => stopSfxPreview()).not.toThrow()
+    expect(ctx.Ctor).not.toHaveBeenCalled()
+    expect(errorSpy).not.toHaveBeenCalled()
+  })
+
   it('mutes all voices and skips node scheduling when sfxMuted is true', async () => {
     const ctx = stubRunningContext(2)
     stubAudioContext(ctx.Ctor, { sfxMuted: true })

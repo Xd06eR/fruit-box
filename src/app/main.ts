@@ -43,6 +43,7 @@ import {
   playStuckCue,
   playSfxPreview,
   playToolVoice,
+  stopSfxPreview,
 } from './sound'
 import type { EndingKind } from './sound'
 import { matchResultPath, shareResultLink } from './shareLink'
@@ -845,6 +846,7 @@ function renderSettings(): void {
     }
     lastAudibleSfxVolume = s.sfxVolume
     updateSettings({ sfxMuted: true })
+    stopSfxPreview()
     syncSoundRow()
   })
   volumeSlider.value = String(settings.sfxVolume)
@@ -852,6 +854,7 @@ function renderSettings(): void {
     const level = Number(volumeSlider.value)
     if (level > 0) lastAudibleSfxVolume = level
     updateSettings({ sfxVolume: level, sfxMuted: level === 0 })
+    if (level === 0) stopSfxPreview()
     syncSoundRow()
   })
   volumeSlider.addEventListener('change', () => {
