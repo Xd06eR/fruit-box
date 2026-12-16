@@ -20,6 +20,7 @@ interface FakeParam {
   setValueAtTime: ReturnType<typeof vi.fn>
   exponentialRampToValueAtTime: ReturnType<typeof vi.fn>
   setTargetAtTime: ReturnType<typeof vi.fn>
+  cancelScheduledValues: ReturnType<typeof vi.fn>
 }
 
 function fakeParam(): FakeParam {
@@ -27,6 +28,7 @@ function fakeParam(): FakeParam {
     setValueAtTime: vi.fn(),
     exponentialRampToValueAtTime: vi.fn(),
     setTargetAtTime: vi.fn(),
+    cancelScheduledValues: vi.fn(),
   }
 }
 
@@ -103,12 +105,18 @@ function stubRunningContext(currentTime = 2) {
   return { Ctor, oscillators, gains, sources, filters, compressors, getMasterGain: () => masterGain }
 }
 
+function previewBusCount(ctx: ReturnType<typeof stubRunningContext>): number {
+  const master = ctx.getMasterGain()
+  return ctx.gains.filter((g) => g.connect.mock.calls.some(([dest]) => dest === master)).length
+}
+
 describe('sound', () => {
   beforeEach(() => {
     vi.resetModules()
   })
 
   afterEach(() => {
+    vi.useRealTimers()
     vi.unstubAllGlobals()
     vi.restoreAllMocks()
   })
@@ -116,7 +124,7 @@ describe('sound', () => {
   it('stays silent without throwing when AudioContext is unavailable', async () => {
     stubAudioContext(undefined)
     const errorSpy = vi.spyOn(console, 'error').mockImplementation(() => {})
-    const { playButtonVoice, playClear, playInvalid, playToolVoice, playEndStinger, playStuckCue } = await import('./sound')
+    const { playButtonVoice, playClear, playInvalid, playToolVoice, playEndStinger, playStuckCue, playSfxPreview } = await import('./sound')
     expect(() => {
       playButtonVoice('paperBtn')
       playClear()
@@ -124,6 +132,7 @@ describe('sound', () => {
       playToolVoice('undo')
       playEndStinger('perfect', true)
       playStuckCue()
+      playSfxPreview()
     }).not.toThrow()
     expect(errorSpy).not.toHaveBeenCalled()
   })
@@ -308,27 +317,95 @@ describe('sound', () => {
     expect(edge?.frequency.exponentialRampToValueAtTime).toHaveBeenCalledWith(expect.closeTo(506, 5), expect.closeTo(1.045, 6))
   })
 
-  it('schedules the tuned primaryWood body and upward hero disc sub-layer', async () => {
+  it('schedules the wooden double-clack on primaryWood, woodPill, and cardTarget', async () => {
     const ctx = stubRunningContext(1)
     stubAudioContext(ctx.Ctor)
     const { playButtonVoice } = await import('./sound')
 
     playButtonVoice('primaryWood')
-    expect(ctx.oscillators[0]?.frequency.setValueAtTime).toHaveBeenCalledWith(expect.closeTo(285, 5), 1)
-    expect(ctx.oscillators[0]?.frequency.exponentialRampToValueAtTime).toHaveBeenCalledWith(expect.closeTo(161.5, 5), expect.closeTo(1.077, 6))
+    expect(ctx.oscillators).toHaveLength(3)
+    expect(ctx.sources).toHaveLength(2)
+    expect(ctx.filters).toHaveLength(2)
+
+    const ka = ctx.oscillators[0]
+    expect(ka?.type).toBe('triangle')
+    expect(ka?.frequency.setValueAtTime).toHaveBeenCalledWith(expect.closeTo(217, 5), 1)
+    expect(ka?.frequency.exponentialRampToValueAtTime).toHaveBeenCalledWith(expect.closeTo(131.75, 5), expect.closeTo(1.042, 6))
+    expect(ctx.gains[1]?.gain.exponentialRampToValueAtTime).toHaveBeenCalledWith(0.15, expect.closeTo(1.004, 6))
+
+    const body = ctx.oscillators[1]
+    expect(body?.type).toBe('sine')
+    expect(body?.frequency.setValueAtTime).toHaveBeenCalledWith(expect.closeTo(116.25, 5), 1)
+
+    expect(ctx.filters[0]?.frequency.setValueAtTime).toHaveBeenCalledWith(expect.closeTo(2500, 5), 1)
+    expect(ctx.filters[0]?.frequency.exponentialRampToValueAtTime).toHaveBeenCalledWith(expect.closeTo(1500, 5), expect.closeTo(1.014, 6))
+    expect(ctx.filters[0]?.Q.value).toBe(0.9)
+
+    const takNoise = ctx.filters[1]
+    expect(takNoise?.frequency.setValueAtTime).toHaveBeenCalledWith(expect.closeTo(3375, 5), expect.closeTo(1.048, 6))
+    expect(takNoise?.frequency.exponentialRampToValueAtTime).toHaveBeenCalledWith(expect.closeTo(2125, 5), expect.closeTo(1.07, 6))
+    expect(ctx.gains[4]?.gain.exponentialRampToValueAtTime).toHaveBeenCalledWith(expect.closeTo(0.0493, 5), expect.closeTo(1.05, 6))
+
+    const takBody = ctx.oscillators[2]
+    expect(takBody?.frequency.setValueAtTime).toHaveBeenCalledWith(expect.closeTo(186, 5), expect.closeTo(1.048, 6))
+    expect(takBody?.frequency.exponentialRampToValueAtTime).toHaveBeenCalledWith(expect.closeTo(124, 5), expect.closeTo(1.076, 6))
 
     ctx.oscillators.length = 0
-    playButtonVoice('heroDisc')
-    expect(ctx.oscillators[1]?.frequency.setValueAtTime).toHaveBeenCalledWith(expect.closeTo(230, 5), 1)
-    expect(ctx.oscillators[1]?.frequency.exponentialRampToValueAtTime).toHaveBeenCalledWith(expect.closeTo(340, 5), expect.closeTo(1 + 0.07 * 0.95 * 0.7, 6))
+    ctx.sources.length = 0
+    ctx.filters.length = 0
+    playButtonVoice('woodPill')
+    expect(ctx.oscillators).toHaveLength(3)
+    expect(ctx.sources).toHaveLength(2)
+    expect(ctx.oscillators[0]?.frequency.setValueAtTime).toHaveBeenCalledWith(expect.closeTo(238, 5), 1)
+    expect(ctx.oscillators[0]?.frequency.exponentialRampToValueAtTime).toHaveBeenCalledWith(expect.closeTo(144.5, 5), expect.closeTo(1.042, 6))
+    expect(ctx.oscillators[2]?.frequency.setValueAtTime).toHaveBeenCalledWith(expect.closeTo(204, 5), expect.closeTo(1.048, 6))
+
+    ctx.oscillators.length = 0
+    ctx.sources.length = 0
+    ctx.filters.length = 0
+    playButtonVoice('cardTarget')
+    expect(ctx.oscillators).toHaveLength(4)
+    expect(ctx.sources).toHaveLength(2)
+    expect(ctx.oscillators[0]?.frequency.setValueAtTime).toHaveBeenCalledWith(expect.closeTo(182, 5), 1)
+    expect(ctx.oscillators[0]?.frequency.exponentialRampToValueAtTime).toHaveBeenCalledWith(expect.closeTo(110.5, 5), expect.closeTo(1.042, 6))
+    expect(ctx.filters[0]?.frequency.setValueAtTime).toHaveBeenCalledWith(expect.closeTo(2200, 5), 1)
+    const cardChime = ctx.oscillators[3]
+    expect(cardChime?.type).toBe('sine')
+    expect(cardChime?.frequency.setValueAtTime).toHaveBeenCalledWith(expect.closeTo(659.25, 5), expect.closeTo(1.04, 6))
+    expect(ctx.gains.at(-1)?.gain.exponentialRampToValueAtTime).toHaveBeenCalledWith(0.047, expect.closeTo(1.043, 6))
   })
 
-  it('schedules Undo/Hint tails, end stingers, and the step-down mid-game stuck cue', async () => {
+  it('keeps single-click button families on their clickSynth voices', async () => {
+    const ctx = stubRunningContext(1)
+    stubAudioContext(ctx.Ctor)
+    const { playButtonVoice } = await import('./sound')
+
+    playButtonVoice('primaryWood')
+    expect(ctx.oscillators[0]?.frequency.setValueAtTime).toHaveBeenCalledWith(expect.closeTo(217, 5), 1)
+
+    ctx.oscillators.length = 0
+    ctx.sources.length = 0
+    playButtonVoice('heroDisc')
+    expect(ctx.oscillators).toHaveLength(2)
+    expect(ctx.sources).toHaveLength(1)
+    expect(ctx.oscillators[0]?.frequency.setValueAtTime).toHaveBeenCalledWith(expect.closeTo(460, 5), 1)
+    expect(ctx.oscillators[0]?.frequency.exponentialRampToValueAtTime).toHaveBeenCalledWith(expect.closeTo(680, 5), expect.closeTo(1 + 0.07 * 0.95, 6))
+    expect(ctx.oscillators[1]?.frequency.setValueAtTime).toHaveBeenCalledWith(expect.closeTo(230, 5), 1)
+    expect(ctx.oscillators[1]?.frequency.exponentialRampToValueAtTime).toHaveBeenCalledWith(expect.closeTo(340, 5), expect.closeTo(1 + 0.07 * 0.95 * 0.7, 6))
+
+    for (const family of ['paperBtn', 'iconBtn', 'ghostPill', 'selectRow'] as const) {
+      ctx.oscillators.length = 0
+      ctx.sources.length = 0
+      playButtonVoice(family)
+      expect(ctx.oscillators).toHaveLength(2)
+      expect(ctx.sources).toHaveLength(1)
+    }
+  })
+
+  it('schedules Undo/Hint tails and the step-down mid-game stuck cue', async () => {
     const ctx = stubRunningContext(0)
     stubAudioContext(ctx.Ctor)
-    const { playToolVoice, playEndStinger, playStuckCue } = await import('./sound')
-    const hasFreq = (target: number): boolean =>
-      ctx.oscillators.some((o) => o.frequency.setValueAtTime.mock.calls.some(([f]) => typeof f === 'number' && Math.abs(f - target) < 1e-4))
+    const { playToolVoice, playStuckCue } = await import('./sound')
 
     playToolVoice('undo')
     const rewind = ctx.oscillators.find((o) => o.frequency.setValueAtTime.mock.calls.some(([f]) => typeof f === 'number' && Math.abs(f - 280) < 1e-4))
@@ -336,31 +413,151 @@ describe('sound', () => {
     expect(rewind?.frequency.exponentialRampToValueAtTime).toHaveBeenCalledWith(expect.closeTo(560, 5), expect.closeTo(0.13, 6))
 
     playToolVoice('hint')
-    expect(hasFreq(659.25)).toBe(true)
+    const hint = ctx.oscillators.find((o) => o.frequency.setValueAtTime.mock.calls.some(([f]) => typeof f === 'number' && Math.abs(f - 659.25) < 1e-4))
+    expect(hint).toBeDefined()
 
     ctx.oscillators.length = 0
-    playEndStinger('over', false)
-    expect(hasFreq(392)).toBe(true)
-    expect(hasFreq(523.25)).toBe(true)
-    expect(hasFreq(2093)).toBe(false)
-
-    playEndStinger('perfect', true)
-    expect(hasFreq(2093)).toBe(true)
-    expect(ctx.oscillators.at(-1)?.frequency.setValueAtTime).toHaveBeenCalledWith(expect.closeTo(2093, 5), expect.closeTo(0.585, 6))
-    expect(ctx.oscillators.at(-1)?.start).toHaveBeenCalledWith(expect.closeTo(0.585, 6))
-
-    playEndStinger('stuck', false)
-    expect(hasFreq(329.63)).toBe(true)
-
+    ctx.gains.length = 0
     playStuckCue()
-    const stuckFirst = ctx.oscillators.at(-2)
-    const stuckSecond = ctx.oscillators.at(-1)
+    const stuckFirst = ctx.oscillators[0]
+    const stuckSecond = ctx.oscillators[1]
     expect(stuckFirst?.type).toBe('triangle')
     expect(stuckFirst?.frequency.setValueAtTime).toHaveBeenCalledWith(expect.closeTo(293.66, 5), 0)
     expect(stuckSecond?.type).toBe('triangle')
     expect(stuckSecond?.frequency.setValueAtTime).toHaveBeenCalledWith(expect.closeTo(261.63, 5), expect.closeTo(0.12, 6))
-    expect(ctx.gains.at(-2)?.gain.exponentialRampToValueAtTime).toHaveBeenCalledWith(0.085, expect.closeTo(0.008, 6))
-    expect(ctx.gains.at(-1)?.gain.exponentialRampToValueAtTime).toHaveBeenCalledWith(0.09, expect.closeTo(0.128, 6))
+    expect(ctx.gains[0]?.gain.exponentialRampToValueAtTime).toHaveBeenCalledWith(0.085, expect.closeTo(0.008, 6))
+    expect(ctx.gains[1]?.gain.exponentialRampToValueAtTime).toHaveBeenCalledWith(0.09, expect.closeTo(0.128, 6))
+  })
+
+  it('plays the shared congratulatory mallet rise over C5 + C4 for both over and stuck endings', async () => {
+    const ctx = stubRunningContext(0)
+    stubAudioContext(ctx.Ctor)
+    const { playEndStinger } = await import('./sound')
+
+    playEndStinger('over', false)
+    expect(ctx.oscillators).toHaveLength(18)
+    expect(ctx.sources).toHaveLength(5)
+
+    const overStarts = [0, 3, 6, 9, 12, 15].map((i) => ctx.oscillators[i]?.frequency.setValueAtTime.mock.calls[0]?.[0])
+    const overTimes = [0, 3, 6, 9, 12, 15].map((i) => ctx.oscillators[i]?.frequency.setValueAtTime.mock.calls[0]?.[1])
+    expect(overStarts.map((f) => Number(f?.toFixed(2)))).toEqual([392, 523.25, 659.25, 783.99, 523.25, 261.63])
+    for (const [i, t] of [0, 0.09, 0.18, 0.28, 0.28, 0.28].entries()) {
+      expect(overTimes[i]).toBeCloseTo(t, 6)
+    }
+    const g5Gain = ctx.gains.find((g) => ctx.oscillators[9]?.connect.mock.calls.some(([dest]) => dest === g))
+    expect(g5Gain?.gain.exponentialRampToValueAtTime).toHaveBeenCalledWith(0.1, expect.closeTo(0.286, 6))
+    expect(ctx.oscillators[9]?.stop).toHaveBeenCalledWith(expect.closeTo(0.58, 6))
+
+    ctx.oscillators.length = 0
+    ctx.sources.length = 0
+    playEndStinger('stuck', false)
+    const stuckStarts = [0, 3, 6, 9, 12, 15].map((i) => ctx.oscillators[i]?.frequency.setValueAtTime.mock.calls[0]?.[0])
+    expect(stuckStarts.map((f) => Number(f?.toFixed(2)))).toEqual([392, 523.25, 659.25, 783.99, 523.25, 261.63])
+    expect(ctx.oscillators.some((o) => o.frequency.setValueAtTime.mock.calls.some(([f]) => typeof f === 'number' && Math.abs(f - 329.63) < 1e-4))).toBe(false)
+  })
+
+  it('plays the grand seven-note perfect ascent with C-major chord ring and no crown by default', async () => {
+    const ctx = stubRunningContext(0)
+    stubAudioContext(ctx.Ctor)
+    const { playEndStinger } = await import('./sound')
+
+    playEndStinger('perfect', false)
+    expect(ctx.oscillators).toHaveLength(30)
+    expect(ctx.sources).toHaveLength(11)
+
+    const ascentIdx = [0, 3, 6, 9, 12, 15, 18]
+    const ascentFreqs = ascentIdx.map((i) => Number(ctx.oscillators[i]?.frequency.setValueAtTime.mock.calls[0]?.[0]?.toFixed(2)))
+    expect(ascentFreqs).toEqual([523.25, 698.46, 783.99, 1046.5, 1318.51, 1567.98, 2093])
+    const ascentTimes = ascentIdx.map((i) => ctx.oscillators[i]?.frequency.setValueAtTime.mock.calls[0]?.[1])
+    for (const [i, t] of [0, 0.1, 0.2, 0.3, 0.42, 0.52, 0.62].entries()) {
+      expect(ascentTimes[i]).toBeCloseTo(t, 6)
+    }
+    const c7Gain = ctx.gains.find((g) => ctx.oscillators[18]?.connect.mock.calls.some(([dest]) => dest === g))
+    expect(c7Gain?.gain.exponentialRampToValueAtTime).toHaveBeenCalledWith(0.11, expect.closeTo(0.626, 6))
+    expect(ctx.oscillators[18]?.stop).toHaveBeenCalledWith(expect.closeTo(0.98, 6))
+
+    const chordFreqs = [21, 24, 27].map((i) => Number(ctx.oscillators[i]?.frequency.setValueAtTime.mock.calls[0]?.[0]?.toFixed(2)))
+    expect(chordFreqs).toEqual([523.25, 659.25, 783.99])
+    expect(ctx.filters.at(-1)?.frequency.setValueAtTime).toHaveBeenCalledWith(expect.closeTo(2600, 5), expect.closeTo(0.62, 6))
+    expect(ctx.filters.at(-1)?.frequency.exponentialRampToValueAtTime).toHaveBeenCalledWith(expect.closeTo(5200, 5), expect.closeTo(0.9, 6))
+    expect(ctx.oscillators.some((o) => o.frequency.setValueAtTime.mock.calls.some(([f]) => typeof f === 'number' && Math.abs(f - 2637) < 1e-4))).toBe(false)
+  })
+
+  it('crowns any new best with E6-G6-C7-E7 in clean air after the base stinger', async () => {
+    const ctx = stubRunningContext(0)
+    stubAudioContext(ctx.Ctor)
+    const { playEndStinger } = await import('./sound')
+
+    playEndStinger('over', true)
+    expect(ctx.oscillators).toHaveLength(30)
+    const overCrownIdx = [18, 21, 24, 27]
+    expect(overCrownIdx.map((i) => Number(ctx.oscillators[i]?.frequency.setValueAtTime.mock.calls[0]?.[0]?.toFixed(2)))).toEqual([1318.51, 1567.98, 2093, 2637])
+    for (const [i, t] of [0.5, 0.565, 0.63, 0.695].entries()) {
+      expect(ctx.oscillators[overCrownIdx[i] ?? 0]?.start).toHaveBeenCalledWith(expect.closeTo(t, 6))
+    }
+
+    ctx.oscillators.length = 0
+    playEndStinger('perfect', true)
+    expect(ctx.oscillators).toHaveLength(42)
+    const perfectCrownIdx = [30, 33, 36, 39]
+    expect(perfectCrownIdx.map((i) => Number(ctx.oscillators[i]?.frequency.setValueAtTime.mock.calls[0]?.[0]?.toFixed(2)))).toEqual([1318.51, 1567.98, 2093, 2637])
+    for (const [i, t] of [0.88, 0.945, 1.01, 1.075].entries()) {
+      expect(ctx.oscillators[perfectCrownIdx[i] ?? 0]?.start).toHaveBeenCalledWith(expect.closeTo(t, 6))
+    }
+  })
+
+  it('plays the pure perfect fanfare on a preview bus that fades out and replaces the previous preview', async () => {
+    const ctx = stubRunningContext(2)
+    stubAudioContext(ctx.Ctor)
+    const { playSfxPreview } = await import('./sound')
+
+    playSfxPreview()
+    const master = ctx.getMasterGain()
+    expect(ctx.oscillators).toHaveLength(30)
+    expect(ctx.oscillators.some((o) => o.frequency.setValueAtTime.mock.calls.some(([f]) => typeof f === 'number' && Math.abs(f - 2637) < 1e-4))).toBe(false)
+
+    const previewBuses = () => ctx.gains.filter((g) => g.connect.mock.calls.some(([dest]) => dest === master))
+    expect(previewBuses()).toHaveLength(1)
+    const firstBus = previewBuses()[0]
+    expect(firstBus?.gain.setValueAtTime).toHaveBeenCalledWith(1, 2)
+    const firstBusVoiceGains = ctx.gains.filter((g) => g !== master && g !== firstBus)
+    expect(firstBusVoiceGains).toHaveLength(41)
+    for (const g of firstBusVoiceGains) {
+      expect(g.connect).toHaveBeenCalledWith(firstBus)
+    }
+
+    const gainsBeforeSecond = ctx.gains.length
+    vi.useFakeTimers()
+    playSfxPreview()
+    expect(firstBus?.gain.cancelScheduledValues).toHaveBeenCalledWith(2)
+    expect(firstBus?.gain.setTargetAtTime).toHaveBeenCalledWith(0.0001, 2, 0.008)
+    expect(previewBuses()).toHaveLength(2)
+    const secondCallGains = ctx.gains.slice(gainsBeforeSecond)
+    const secondBus = secondCallGains[0]
+    expect(secondBus?.connect).toHaveBeenCalledWith(master)
+    expect(secondBus?.gain.setValueAtTime).toHaveBeenCalledWith(1, 2)
+    expect(ctx.oscillators).toHaveLength(60)
+    const secondBusVoiceGains = secondCallGains.slice(1)
+    expect(secondBusVoiceGains).toHaveLength(41)
+    for (const g of secondBusVoiceGains) {
+      expect(g.connect).toHaveBeenCalledWith(secondBus)
+    }
+    expect(firstBus?.disconnect).not.toHaveBeenCalled()
+    vi.advanceTimersByTime(80)
+    expect(firstBus?.disconnect).toHaveBeenCalledTimes(1)
+    expect(secondBus?.disconnect).not.toHaveBeenCalled()
+  })
+
+  it.each([{ sfxMuted: true }, { sfxVolume: 0 }])('keeps the settings preview silent for %o', async (stored) => {
+    const ctx = stubRunningContext(2)
+    stubAudioContext(ctx.Ctor, stored)
+    const { initSettings } = await import('./settings')
+    initSettings()
+    const { playSfxPreview } = await import('./sound')
+
+    playSfxPreview()
+    expect(ctx.oscillators).toHaveLength(0)
+    expect(previewBusCount(ctx)).toBe(0)
   })
 
   it('mutes all voices and skips node scheduling when sfxMuted is true', async () => {

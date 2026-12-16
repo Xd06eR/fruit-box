@@ -41,6 +41,7 @@ import {
   playEndStinger,
   playInvalid,
   playStuckCue,
+  playSfxPreview,
   playToolVoice,
 } from './sound'
 import type { EndingKind } from './sound'
@@ -854,7 +855,7 @@ function renderSettings(): void {
     syncSoundRow()
   })
   volumeSlider.addEventListener('change', () => {
-    if (!getSettings().sfxMuted) playButtonVoice('selectRow')
+    if (!getSettings().sfxMuted) playSfxPreview()
   })
   syncSoundRow()
   soundRow.append(muteToggle, volumeSlider, volumeReadout)

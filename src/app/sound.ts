@@ -10,7 +10,26 @@ export type ButtonFamily =
   | 'cardTarget'
   | 'selectRow'
 
+type WoodButtonFamily = 'primaryWood' | 'woodPill' | 'cardTarget'
+type SingleButtonFamily = Exclude<ButtonFamily, WoodButtonFamily>
+
 export type EndingKind = 'perfect' | 'over' | 'stuck'
+
+interface WoodClackSpec {
+  bodyF: number
+  snapF: number
+  bodyVol: number
+  snapVol: number
+}
+
+interface MalletSpec {
+  f: number
+  at: number
+  dur: number
+  vol: number
+  tick: number
+  dest?: AudioNode
+}
 
 interface VoiceTune {
   pitch: number
@@ -40,6 +59,7 @@ interface ToneSpec {
   vol: number
   at?: number
   attack?: number
+  dest?: AudioNode
 }
 
 interface NoiseSpec {
@@ -50,23 +70,29 @@ interface NoiseSpec {
   to?: number
   q?: number
   at?: number
+  dest?: AudioNode
 }
 
-// Tactile voice tuning (pitch / duration / volume / click-snap multipliers per family)
-const TUNE: Record<ButtonFamily | 'invalid', VoiceTune> = {
-  primaryWood: { pitch: 0.95, dur: 1.1, vol: 1.1, snap: 1.05 },
+// Tactile voice tuning (pitch / duration / volume / click-snap multipliers per single-click family)
+const TUNE: Record<SingleButtonFamily | 'invalid', VoiceTune> = {
   paperBtn: { pitch: 0.95, dur: 0.9, vol: 0.95, snap: 0.85 },
   heroDisc: { pitch: 1.0, dur: 0.95, vol: 1.05, snap: 0.9 },
-  woodPill: { pitch: 1.0, dur: 0.85, vol: 1.0, snap: 1.1 },
   iconBtn: { pitch: 0.95, dur: 0.85, vol: 0.9, snap: 0.65 },
   ghostPill: { pitch: 1.0, dur: 0.9, vol: 1.05, snap: 0.85 },
-  cardTarget: { pitch: 1.0, dur: 0.9, vol: 1.05, snap: 0.75 },
   selectRow: { pitch: 0.95, dur: 0.8, vol: 0.85, snap: 0.75 },
   invalid: { pitch: 1.1, dur: 1.0, vol: 1.0, snap: 1.0 },
 }
 
+// Wooden double-clack ("ka-tak"): low-mid body at 0ms plus a lighter high tick at +48ms
+const WOOD_CLACKS: Record<WoodButtonFamily, WoodClackSpec> = {
+  primaryWood: { bodyF: 155, snapF: 2500, bodyVol: 0.15, snapVol: 0.058 },
+  woodPill: { bodyF: 170, snapF: 2500, bodyVol: 0.14, snapVol: 0.052 },
+  cardTarget: { bodyF: 130, snapF: 2200, bodyVol: 0.15, snapVol: 0.052 },
+}
+
 let context: AudioContext | null = null
 let masterGain: GainNode | null = null
+let previewBus: GainNode | null = null
 let noiseBuffer: AudioBuffer | null = null
 let audioDisabled = false
 
@@ -125,7 +151,7 @@ function tone(ctx: AudioContext, spec: ToneSpec): void {
   gain.gain.setValueAtTime(0.0001, t0)
   gain.gain.exponentialRampToValueAtTime(Math.max(0.0002, spec.vol), t0 + (spec.attack ?? 0.003))
   gain.gain.exponentialRampToValueAtTime(0.0001, t0 + dur)
-  osc.connect(gain).connect(masterGain)
+  osc.connect(gain).connect(spec.dest ?? masterGain)
   osc.start(t0)
   osc.stop(t0 + dur + 0.02)
   osc.onended = () => {
@@ -150,7 +176,7 @@ function noise(ctx: AudioContext, spec: NoiseSpec): void {
   gain.gain.setValueAtTime(0.0001, t0)
   gain.gain.exponentialRampToValueAtTime(Math.max(0.0002, spec.vol), t0 + 0.002)
   gain.gain.exponentialRampToValueAtTime(0.0001, t0 + dur)
-  src.connect(filter).connect(gain).connect(masterGain)
+  src.connect(filter).connect(gain).connect(spec.dest ?? masterGain)
   src.start(t0)
   src.stop(t0 + dur + 0.02)
   src.onended = () => {
@@ -179,6 +205,15 @@ function clickSynth(ctx: AudioContext, t: VoiceTune, spec: ClickSpec): void {
   })
 }
 
+function woodClack(ctx: AudioContext, spec: WoodClackSpec): void {
+  const { bodyF, snapF, bodyVol, snapVol } = spec
+  tone(ctx, { f: bodyF * 1.4, to: bodyF * 0.85, type: 'triangle', dur: 0.042, vol: bodyVol, attack: 0.004 })
+  tone(ctx, { f: bodyF * 0.75, dur: 0.05, vol: bodyVol * 0.85, attack: 0.005 })
+  noise(ctx, { dur: 0.014, vol: snapVol, f: snapF, to: snapF * 0.6, q: 0.9 })
+  noise(ctx, { dur: 0.022, vol: snapVol * 0.85, f: snapF * 1.35, to: snapF * 0.85, q: 0.9, at: 0.048 })
+  tone(ctx, { f: bodyF * 1.2, to: bodyF * 0.8, type: 'triangle', dur: 0.028, vol: bodyVol * 0.38, at: 0.048, attack: 0.003 })
+}
+
 function safePlay(play: (ctx: AudioContext) => void): void {
   const ctx = ensureContext()
   if (ctx === null || audibleGain() === 0) return
@@ -190,25 +225,25 @@ function safePlay(play: (ctx: AudioContext) => void): void {
   }
 }
 
-const BUTTON_CLICKS: Record<ButtonFamily, ClickSpec> = {
-  primaryWood: { bodyF: 300, bodyTo: 170, snapF: 1900, snapTo: 1100, dur: 0.07, bodyVol: 0.11, snapVol: 0.06 },
+const BUTTON_CLICKS: Record<SingleButtonFamily, ClickSpec> = {
   paperBtn: { bodyF: 520, bodyTo: 320, snapF: 2400, snapTo: 1300, dur: 0.045, bodyVol: 0.085, snapVol: 0.045 },
   heroDisc: { bodyF: 460, bodyTo: 680, snapF: 2400, snapTo: 1400, dur: 0.07, bodyVol: 0.1, snapVol: 0.05, type: 'sine', subF: 230, subTo: 340 },
-  woodPill: { bodyF: 390, bodyTo: 220, snapF: 2100, snapTo: 1200, dur: 0.06, bodyVol: 0.1, snapVol: 0.05 },
   iconBtn: { bodyF: 660, bodyTo: 430, snapF: 2800, snapTo: 1700, dur: 0.032, bodyVol: 0.065, snapVol: 0.04 },
   ghostPill: { bodyF: 440, bodyTo: 290, snapF: 1700, snapTo: 1000, dur: 0.045, bodyVol: 0.06, snapVol: 0.025, type: 'sine' },
-  cardTarget: { bodyF: 250, bodyTo: 140, snapF: 1300, snapTo: 700, dur: 0.09, bodyVol: 0.11, snapVol: 0.04, type: 'sine' },
   selectRow: { bodyF: 700, bodyTo: 520, snapF: 2600, snapTo: 1600, dur: 0.03, bodyVol: 0.06, snapVol: 0.03 },
 }
 
 export function playButtonVoice(family: ButtonFamily): void {
   safePlay((ctx) => {
-    const t = TUNE[family]
-    clickSynth(ctx, t, BUTTON_CLICKS[family])
-    if (family === 'cardTarget') {
-      // E5 is the major third of the C-major palette shared by the clear and end voices
-      tone(ctx, { f: 659.25 * t.pitch, dur: 0.18 * t.dur, vol: 0.045 * t.vol, at: 0.03 })
+    if (family === 'primaryWood' || family === 'woodPill' || family === 'cardTarget') {
+      woodClack(ctx, WOOD_CLACKS[family])
+      if (family === 'cardTarget') {
+        // E5 is the major third of the C-major palette shared by the clear and end voices
+        tone(ctx, { f: 659.25, dur: 0.162, vol: 0.047, at: 0.04 })
+      }
+      return
     }
+    clickSynth(ctx, TUNE[family], BUTTON_CLICKS[family])
   })
 }
 
@@ -246,38 +281,87 @@ export function playInvalid(): void {
   })
 }
 
+function orchardMallet(ctx: AudioContext, spec: MalletSpec): void {
+  const { f, at, dur, vol, tick, dest } = spec
+  if (tick > 0) {
+    noise(ctx, { dur: 0.006, vol: tick, f: 3200, to: 2200, q: 0.9, at, dest })
+  }
+  tone(ctx, { f, type: 'triangle', dur, vol, at, attack: 0.006, dest })
+  tone(ctx, { f, dur: dur * 1.1, vol: vol * 0.72, at, attack: 0.008, dest })
+  tone(ctx, { f: f * 2, type: 'triangle', dur: dur * 0.45, vol: vol * 0.18, at, attack: 0.006, dest })
+}
+
+// Shared congratulatory G4 -> C5 -> E5 -> G5 rise over C5 + C4 for both Game over and No moves left
+const CONGRATULATORY_NOTES: MalletSpec[] = [
+  { f: 392, at: 0, dur: 0.16, vol: 0.085, tick: 0.014 * 0.875 },
+  { f: 523.25, at: 0.09, dur: 0.16, vol: 0.085, tick: 0.014 * 0.875 },
+  { f: 659.25, at: 0.18, dur: 0.16, vol: 0.085, tick: 0.014 * 0.875 },
+  { f: 783.99, at: 0.28, dur: 0.28, vol: 0.1, tick: 0.014 * 0.875 },
+  { f: 523.25, at: 0.28, dur: 0.26, vol: 0.038, tick: 0.014 * 0.3 },
+  { f: 261.63, at: 0.28, dur: 0.28, vol: 0.03, tick: 0 },
+]
+
+const PERFECT_ASCENT = [523.25, 698.46, 783.99, 1046.5, 1318.51, 1567.98, 2093]
+const PERFECT_ASCENT_AT = [0, 0.1, 0.2, 0.3, 0.42, 0.52, 0.62]
+const NEW_BEST_CROWN = [1318.51, 1567.98, 2093, 2637]
+
+function playPerfectFanfare(ctx: AudioContext, dest?: AudioNode): void {
+  for (const [i, f] of PERFECT_ASCENT.entries()) {
+    const isFinal = i === PERFECT_ASCENT.length - 1
+    orchardMallet(ctx, {
+      f,
+      at: PERFECT_ASCENT_AT[i] ?? 0,
+      dur: isFinal ? 0.34 : 0.18,
+      vol: isFinal ? 0.11 : 0.09,
+      tick: 0.014 * 0.875,
+      dest,
+    })
+  }
+  // Tight C-major chord ring leaves clean air before a New best crown
+  for (const f of [523.25, 659.25, 783.99]) {
+    orchardMallet(ctx, { f, at: 0.62, dur: 0.34, vol: 0.042, tick: 0.014 * 0.3, dest })
+  }
+  noise(ctx, { dur: 0.28, vol: 0.014, f: 2600, to: 5200, q: 0.8, at: 0.62, dest })
+}
+
 export function playEndStinger(kind: EndingKind, isNewBest: boolean): void {
   safePlay((ctx) => {
     if (kind === 'perfect') {
-      const notes = [523.25, 659.25, 783.99, 1046.5]
-      for (const [i, f] of notes.entries()) {
-        const at = i * 0.09
-        tone(ctx, { f, type: 'triangle', dur: 0.26, vol: 0.095, at })
-        tone(ctx, { f: f * 2, dur: 0.18, vol: 0.03, at })
-      }
-      noise(ctx, { dur: 0.35, vol: 0.025, f: 2000, to: 4800, at: 0.27 })
-    } else if (kind === 'over') {
-      tone(ctx, { f: 392, type: 'triangle', dur: 0.16, vol: 0.09 })
-      tone(ctx, { f: 523.25, type: 'triangle', dur: 0.32, vol: 0.095, at: 0.13 })
-      tone(ctx, { f: 1046.5, dur: 0.28, vol: 0.03, at: 0.13 })
+      playPerfectFanfare(ctx)
     } else {
-      tone(ctx, { f: 329.63, dur: 0.15, vol: 0.08 })
-      tone(ctx, { f: 261.63, dur: 0.32, vol: 0.085, at: 0.14 })
+      for (const note of CONGRATULATORY_NOTES) orchardMallet(ctx, note)
     }
     if (isNewBest) {
-      // let the ending chord land before the record sparkle crowns it
-      const sparkleAt = kind === 'perfect' ? 0.42 : 0.18
-      const sparkle = [1046.5, 1318.51, 1567.98, 2093]
-      for (const [i, f] of sparkle.entries()) {
-        tone(ctx, { f, dur: 0.14, vol: 0.045, at: sparkleAt + i * 0.055 })
+      // E6-G6-C7-E7 crown enters after the base phrase has decayed
+      const at0 = kind === 'perfect' ? 0.88 : 0.5
+      for (const [i, f] of NEW_BEST_CROWN.entries()) {
+        orchardMallet(ctx, { f, at: at0 + i * 0.065, dur: 0.22, vol: 0.058, tick: 0.014 * 0.5 })
       }
     }
   })
 }
 
+export function playSfxPreview(): void {
+  safePlay((ctx) => {
+    if (masterGain === null) return
+    if (previewBus !== null) {
+      // Fade out a previous Settings preview quickly so rapid slider releases never stack fanfares
+      const old = previewBus
+      old.gain.cancelScheduledValues(ctx.currentTime)
+      old.gain.setTargetAtTime(0.0001, ctx.currentTime, 0.008)
+      setTimeout(() => old.disconnect(), 80)
+    }
+    const bus = ctx.createGain()
+    bus.gain.setValueAtTime(1, ctx.currentTime)
+    bus.connect(masterGain)
+    previewBus = bus
+    playPerfectFanfare(ctx, bus)
+  })
+}
+
 export function playStuckCue(): void {
   safePlay((ctx) => {
-    // whole-step D4 -> C4 mallet descent stays distinct from the stuck end stinger's minor third
+    // whole-step D4 -> C4 mallet descent stays distinct from the stuck end stinger's rising G4 -> C5 -> E5 -> G5 phrase
     tone(ctx, { f: 293.66, type: 'triangle', dur: 0.11, vol: 0.085, attack: 0.008 })
     tone(ctx, { f: 261.63, type: 'triangle', dur: 0.22, vol: 0.09, at: 0.12, attack: 0.008 })
   })
